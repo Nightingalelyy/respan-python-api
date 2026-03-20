@@ -1,0 +1,10 @@
+{
+  "cliVersion": "4.33.0",
+  "generatorName": "fernapi/fern-python-sdk",
+  "generatorVersion": "4.61.0",
+  "generatorConfig": {
+    "client_class_name": "RespanClient"
+  },
+  "originGitCommit": "a555f14a22b4a7585e479024395f3e9a1e218cf9",
+  "sdkVersion": "0.0.1"
+}
