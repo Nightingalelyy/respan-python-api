@@ -617,7 +617,7 @@ class RawLogsClient:
             You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
 
         customer_identifier : typing.Optional[str]
-            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details.
+            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded.
 
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Extended customer information (alternative to individual customer fields).
@@ -2144,6 +2144,66 @@ class RawLogsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def patch_log_span(
+        self,
+        unique_id: str,
+        *,
+        is_pinned: typing.Optional[bool] = OMIT,
+        positive_feedback: typing.Optional[bool] = OMIT,
+        note: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[None]:
+        """
+        Update fields on an existing span. Use this to pin spans, add feedback, or update metadata.
+
+        Parameters
+        ----------
+        unique_id : str
+            The unique identifier of the span
+
+        is_pinned : typing.Optional[bool]
+            Pin the span for infinite retention. Pinned spans are never deleted by retention TTL.
+
+        positive_feedback : typing.Optional[bool]
+            User feedback. true = positive, false = negative, null = remove.
+
+        note : typing.Optional[str]
+            Annotation note text.
+
+        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Custom key-value pairs to merge into existing metadata.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[None]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/request-logs/{jsonable_encoder(unique_id)}/",
+            method="PATCH",
+            json={
+                "is_pinned": is_pinned,
+                "positive_feedback": positive_feedback,
+                "note": note,
+                "metadata": metadata,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return HttpResponse(response=_response, data=None)
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     def ingest_spans_from_traces(
         self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -3019,7 +3079,7 @@ class AsyncRawLogsClient:
             You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
 
         customer_identifier : typing.Optional[str]
-            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details.
+            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded.
 
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Extended customer information (alternative to individual customer fields).
@@ -4544,6 +4604,66 @@ class AsyncRawLogsClient:
                         ),
                     ),
                 )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def patch_log_span(
+        self,
+        unique_id: str,
+        *,
+        is_pinned: typing.Optional[bool] = OMIT,
+        positive_feedback: typing.Optional[bool] = OMIT,
+        note: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[None]:
+        """
+        Update fields on an existing span. Use this to pin spans, add feedback, or update metadata.
+
+        Parameters
+        ----------
+        unique_id : str
+            The unique identifier of the span
+
+        is_pinned : typing.Optional[bool]
+            Pin the span for infinite retention. Pinned spans are never deleted by retention TTL.
+
+        positive_feedback : typing.Optional[bool]
+            User feedback. true = positive, false = negative, null = remove.
+
+        note : typing.Optional[str]
+            Annotation note text.
+
+        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Custom key-value pairs to merge into existing metadata.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[None]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/request-logs/{jsonable_encoder(unique_id)}/",
+            method="PATCH",
+            json={
+                "is_pinned": is_pinned,
+                "positive_feedback": positive_feedback,
+                "note": note,
+                "metadata": metadata,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return AsyncHttpResponse(response=_response, data=None)
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)

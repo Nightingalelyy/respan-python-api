@@ -20,6 +20,7 @@ if typing.TYPE_CHECKING:
     from .evaluators.client import AsyncEvaluatorsClient, EvaluatorsClient
     from .experiments.client import AsyncExperimentsClient, ExperimentsClient
     from .gateway.client import AsyncGatewayClient, GatewayClient
+    from .health.client import AsyncHealthClient, HealthClient
     from .log_scores.client import AsyncLogScoresClient, LogScoresClient
     from .logs.client import AsyncLogsClient, LogsClient
     from .models.client import AsyncModelsClient, ModelsClient
@@ -54,7 +55,7 @@ class RespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
+    token : typing.Optional[typing.Union[str, typing.Callable[[], str]]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -84,7 +85,7 @@ class RespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
+        token: typing.Optional[typing.Union[str, typing.Callable[[], str]]] = None,
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -107,6 +108,7 @@ class RespanClient:
             logging=logging,
         )
         self._raw_client = RawRespanClient(client_wrapper=self._client_wrapper)
+        self._health: typing.Optional[HealthClient] = None
         self._logs: typing.Optional[LogsClient] = None
         self._traces: typing.Optional[TracesClient] = None
         self._threads: typing.Optional[ThreadsClient] = None
@@ -534,6 +536,14 @@ class RespanClient:
         return _response.data
 
     @property
+    def health(self):
+        if self._health is None:
+            from .health.client import HealthClient  # noqa: E402
+
+            self._health = HealthClient(client_wrapper=self._client_wrapper)
+        return self._health
+
+    @property
     def logs(self):
         if self._logs is None:
             from .logs.client import LogsClient  # noqa: E402
@@ -704,7 +714,7 @@ class AsyncRespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
+    token : typing.Optional[typing.Union[str, typing.Callable[[], str]]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -734,7 +744,7 @@ class AsyncRespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
+        token: typing.Optional[typing.Union[str, typing.Callable[[], str]]] = None,
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -757,6 +767,7 @@ class AsyncRespanClient:
             logging=logging,
         )
         self._raw_client = AsyncRawRespanClient(client_wrapper=self._client_wrapper)
+        self._health: typing.Optional[AsyncHealthClient] = None
         self._logs: typing.Optional[AsyncLogsClient] = None
         self._traces: typing.Optional[AsyncTracesClient] = None
         self._threads: typing.Optional[AsyncThreadsClient] = None
@@ -1190,6 +1201,14 @@ class AsyncRespanClient:
         """
         _response = await self._raw_client.text_generation(request=request, request_options=request_options)
         return _response.data
+
+    @property
+    def health(self):
+        if self._health is None:
+            from .health.client import AsyncHealthClient  # noqa: E402
+
+            self._health = AsyncHealthClient(client_wrapper=self._client_wrapper)
+        return self._health
 
     @property
     def logs(self):

@@ -6,8 +6,13 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import TextGenerationResponse, TextGenerationResponseContentItem
-    from .errors import UnauthorizedError
+    from .types import (
+        ServiceUnavailableErrorBody,
+        ServiceUnavailableErrorBodyStatus,
+        TextGenerationResponse,
+        TextGenerationResponseContentItem,
+    )
+    from .errors import ServiceUnavailableError, UnauthorizedError
     from . import (
         automations,
         conditions,
@@ -16,6 +21,7 @@ if typing.TYPE_CHECKING:
         evaluators,
         experiments,
         gateway,
+        health,
         log_scores,
         logs,
         models,
@@ -125,6 +131,7 @@ if typing.TYPE_CHECKING:
         ExportExperimentSpansResponse,
     )
     from .gateway import CreateChatCompletionResponse, CreateChatCompletionResponseContentItem
+    from .health import HealthCheckResponse, HealthCheckResponseStatus
     from .log_scores import (
         RetrieveSpanScoreResponse,
         RetrieveSpanScoreResponseScores,
@@ -243,6 +250,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "EmbeddingsResponse": ".multimodal",
     "ExportExperimentSpansResponse": ".experiments",
     "GetSpansSummaryResponse": ".logs",
+    "HealthCheckResponse": ".health",
+    "HealthCheckResponseStatus": ".health",
     "IngestTracesFromLogsResponse": ".traces",
     "ListConditionsResponse": ".conditions",
     "ListConditionsResponseFiltersData": ".conditions",
@@ -290,6 +299,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "RunEvaluatorResponseInputsMetadata": ".evaluators",
     "RunEvaluatorResponseInputsMetrics": ".evaluators",
     "RunEvaluatorResponseInputsOutput": ".evaluators",
+    "ServiceUnavailableError": ".errors",
+    "ServiceUnavailableErrorBody": ".types",
+    "ServiceUnavailableErrorBodyStatus": ".types",
     "SpeechToTextResponse": ".multimodal",
     "TextGenerationResponse": ".types",
     "TextGenerationResponseContentItem": ".types",
@@ -337,6 +349,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "evaluators": ".evaluators",
     "experiments": ".experiments",
     "gateway": ".gateway",
+    "health": ".health",
     "log_scores": ".log_scores",
     "logs": ".logs",
     "models": ".models",
@@ -430,6 +443,8 @@ __all__ = [
     "EmbeddingsResponse",
     "ExportExperimentSpansResponse",
     "GetSpansSummaryResponse",
+    "HealthCheckResponse",
+    "HealthCheckResponseStatus",
     "IngestTracesFromLogsResponse",
     "ListConditionsResponse",
     "ListConditionsResponseFiltersData",
@@ -477,6 +492,9 @@ __all__ = [
     "RunEvaluatorResponseInputsMetadata",
     "RunEvaluatorResponseInputsMetrics",
     "RunEvaluatorResponseInputsOutput",
+    "ServiceUnavailableError",
+    "ServiceUnavailableErrorBody",
+    "ServiceUnavailableErrorBodyStatus",
     "SpeechToTextResponse",
     "TextGenerationResponse",
     "TextGenerationResponseContentItem",
@@ -524,6 +542,7 @@ __all__ = [
     "evaluators",
     "experiments",
     "gateway",
+    "health",
     "log_scores",
     "logs",
     "models",

@@ -6,8 +6,12 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .service_unavailable_error import ServiceUnavailableError
     from .unauthorized_error import UnauthorizedError
-_dynamic_imports: typing.Dict[str, str] = {"UnauthorizedError": ".unauthorized_error"}
+_dynamic_imports: typing.Dict[str, str] = {
+    "ServiceUnavailableError": ".service_unavailable_error",
+    "UnauthorizedError": ".unauthorized_error",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +35,4 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["UnauthorizedError"]
+__all__ = ["ServiceUnavailableError", "UnauthorizedError"]

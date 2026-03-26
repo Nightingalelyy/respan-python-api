@@ -6,9 +6,13 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .service_unavailable_error_body import ServiceUnavailableErrorBody
+    from .service_unavailable_error_body_status import ServiceUnavailableErrorBodyStatus
     from .text_generation_response import TextGenerationResponse
     from .text_generation_response_content_item import TextGenerationResponseContentItem
 _dynamic_imports: typing.Dict[str, str] = {
+    "ServiceUnavailableErrorBody": ".service_unavailable_error_body",
+    "ServiceUnavailableErrorBodyStatus": ".service_unavailable_error_body_status",
     "TextGenerationResponse": ".text_generation_response",
     "TextGenerationResponseContentItem": ".text_generation_response_content_item",
 }
@@ -35,4 +39,9 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["TextGenerationResponse", "TextGenerationResponseContentItem"]
+__all__ = [
+    "ServiceUnavailableErrorBody",
+    "ServiceUnavailableErrorBodyStatus",
+    "TextGenerationResponse",
+    "TextGenerationResponseContentItem",
+]
