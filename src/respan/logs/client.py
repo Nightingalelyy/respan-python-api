@@ -622,7 +622,7 @@ class LogsClient:
             You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
 
         customer_identifier : typing.Optional[str]
-            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details.
+            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded.
 
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Extended customer information (alternative to individual customer fields).
@@ -2042,6 +2042,64 @@ class LogsClient:
         _response = self._raw_client.retrieve_span(unique_id, request_options=request_options)
         return _response.data
 
+    def patch_log_span(
+        self,
+        unique_id: str,
+        *,
+        is_pinned: typing.Optional[bool] = OMIT,
+        positive_feedback: typing.Optional[bool] = OMIT,
+        note: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> None:
+        """
+        Update fields on an existing span. Use this to pin spans, add feedback, or update metadata.
+
+        Parameters
+        ----------
+        unique_id : str
+            The unique identifier of the span
+
+        is_pinned : typing.Optional[bool]
+            Pin the span for infinite retention. Pinned spans are never deleted by retention TTL.
+
+        positive_feedback : typing.Optional[bool]
+            User feedback. true = positive, false = negative, null = remove.
+
+        note : typing.Optional[str]
+            Annotation note text.
+
+        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Custom key-value pairs to merge into existing metadata.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient(
+            token="YOUR_TOKEN",
+        )
+        client.logs.patch_log_span(
+            unique_id="unique_id",
+        )
+        """
+        _response = self._raw_client.patch_log_span(
+            unique_id,
+            is_pinned=is_pinned,
+            positive_feedback=positive_feedback,
+            note=note,
+            metadata=metadata,
+            request_options=request_options,
+        )
+        return _response.data
+
     def ingest_spans_from_traces(
         self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
@@ -2906,7 +2964,7 @@ class AsyncLogsClient:
             You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
 
         customer_identifier : typing.Optional[str]
-            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details.
+            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded.
 
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Extended customer information (alternative to individual customer fields).
@@ -4357,6 +4415,72 @@ class AsyncLogsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.retrieve_span(unique_id, request_options=request_options)
+        return _response.data
+
+    async def patch_log_span(
+        self,
+        unique_id: str,
+        *,
+        is_pinned: typing.Optional[bool] = OMIT,
+        positive_feedback: typing.Optional[bool] = OMIT,
+        note: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> None:
+        """
+        Update fields on an existing span. Use this to pin spans, add feedback, or update metadata.
+
+        Parameters
+        ----------
+        unique_id : str
+            The unique identifier of the span
+
+        is_pinned : typing.Optional[bool]
+            Pin the span for infinite retention. Pinned spans are never deleted by retention TTL.
+
+        positive_feedback : typing.Optional[bool]
+            User feedback. true = positive, false = negative, null = remove.
+
+        note : typing.Optional[str]
+            Annotation note text.
+
+        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Custom key-value pairs to merge into existing metadata.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.logs.patch_log_span(
+                unique_id="unique_id",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.patch_log_span(
+            unique_id,
+            is_pinned=is_pinned,
+            positive_feedback=positive_feedback,
+            note=note,
+            metadata=metadata,
+            request_options=request_options,
+        )
         return _response.data
 
     async def ingest_spans_from_traces(
