@@ -12,6 +12,8 @@ from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..core.serialization import convert_and_respect_annotation_metadata
 from ..errors.unauthorized_error import UnauthorizedError
+from ..errors.unprocessable_entity_error import UnprocessableEntityError
+from .types.bulk_create_spans_response import BulkCreateSpansResponse
 from .types.create_span_request_input import CreateSpanRequestInput
 from .types.create_span_request_output import CreateSpanRequestOutput
 from .types.create_span_request_tool_choice import CreateSpanRequestToolChoice
@@ -617,7 +619,7 @@ class RawLogsClient:
             You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
 
         customer_identifier : typing.Optional[str]
-            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details.
+            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded.
 
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Extended customer information (alternative to individual customer fields).
@@ -2144,6 +2146,107 @@ class RawLogsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def patch_log_span(
+        self,
+        unique_id: str,
+        *,
+        is_pinned: typing.Optional[bool] = OMIT,
+        positive_feedback: typing.Optional[bool] = OMIT,
+        note: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[None]:
+        """
+        Updates mutable fields of a span. Currently supports pinning for infinite retention, feedback annotations, and metadata updates.
+        
+        ## Pin a span
+        
+        Set `is_pinned` to `true` to prevent the span from being deleted by your organization's retention TTL policy. Pinned spans are preserved indefinitely.
+        
+        ```Python Python
+        import requests
+        
+        url = "https://api.respan.ai/api/request-logs/{unique_id}/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        # Pin a span
+        response = requests.patch(url, headers=headers, json={"is_pinned": True})
+        print(response.json())
+        ```
+        
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/request-logs/{unique_id}/', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({ is_pinned: true })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+        
+        ## Unpin a span
+        
+        ```bash
+        curl -X PATCH "https://api.respan.ai/api/request-logs/{unique_id}/" \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "Content-Type: application/json" \\
+          -d '{"is_pinned": false}'
+        ```
+        
+        Parameters
+        ----------
+        unique_id : str
+            The unique identifier of the span
+        
+        is_pinned : typing.Optional[bool]
+            Pin the span for infinite retention. Pinned spans are never deleted by retention TTL.
+        
+        positive_feedback : typing.Optional[bool]
+            User feedback. true = positive, false = negative, null = remove.
+        
+        note : typing.Optional[str]
+            Annotation note text.
+        
+        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Custom key-value pairs to merge into existing metadata.
+        
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+        
+        Returns
+        -------
+        HttpResponse[None]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/request-logs/{jsonable_encoder(unique_id)}/",
+            method="PATCH",
+            json={
+                "is_pinned": is_pinned,
+                "positive_feedback": positive_feedback,
+                "note": note,
+                "metadata": metadata,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return HttpResponse(response=_response, data=None)
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     def ingest_spans_from_traces(
         self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -2412,6 +2515,142 @@ class RawLogsClient:
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def bulk_create_spans(
+        self,
+        *,
+        logs: typing.Sequence[typing.Dict[str, typing.Any]],
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[BulkCreateSpansResponse]:
+        """
+        Creates multiple span entries in a single request. Useful for batch imports and CSV upload workflows.
+
+        - Up to **500** spans per request
+        - Per-row error handling (partial failures do not abort the batch)
+
+
+        - `logs` *array* **required**: Array of span objects (max 500). Each follows the same schema as the [Create span](/api-reference/observe/logs/create-span) endpoint.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/request-logs/bulk/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "logs": [
+                {
+                    "model": "gpt-4o",
+                    "prompt_messages": [{"role": "user", "content": "What is 2+2?"}],
+                    "completion_message": {"role": "assistant", "content": "4"},
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 1}
+                },
+                {
+                    "model": "gpt-4o",
+                    "prompt_messages": [{"role": "user", "content": "Summarize this."}],
+                    "completion_message": {"role": "assistant", "content": "The document discusses..."},
+                    "usage": {"prompt_tokens": 150, "completion_tokens": 50}
+                }
+            ]
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/request-logs/bulk/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            logs: [
+              {
+                model: "gpt-4o",
+                prompt_messages: [{role: "user", content: "What is 2+2?"}],
+                completion_message: {role: "assistant", content: "4"},
+                usage: {prompt_tokens: 10, completion_tokens: 1}
+              },
+              {
+                model: "gpt-4o",
+                prompt_messages: [{role: "user", content: "Summarize this."}],
+                completion_message: {role: "assistant", content: "The document discusses..."},
+                usage: {prompt_tokens: 150, completion_tokens: 50}
+              }
+            ]
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        logs : typing.Sequence[typing.Dict[str, typing.Any]]
+            Array of span objects (max 500). Each follows the same schema as the Create span endpoint.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[BulkCreateSpansResponse]
+            Spans created (may include partial failures)
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "api/request-logs/bulk/",
+            method="POST",
+            json={
+                "logs": logs,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    BulkCreateSpansResponse,
+                    parse_obj_as(
+                        type_=BulkCreateSpansResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 422:
+                raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -3019,7 +3258,7 @@ class AsyncRawLogsClient:
             You can add any key-value pair to this metadata field for your reference. Useful for custom analytics and filtering.
 
         customer_identifier : typing.Optional[str]
-            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details.
+            An identifier for the customer that invoked this request. Helps with visualizing user activities. See customer identifier details. Max 254 characters; auto-truncated if exceeded.
 
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Extended customer information (alternative to individual customer fields).
@@ -4549,6 +4788,107 @@ class AsyncRawLogsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    async def patch_log_span(
+        self,
+        unique_id: str,
+        *,
+        is_pinned: typing.Optional[bool] = OMIT,
+        positive_feedback: typing.Optional[bool] = OMIT,
+        note: typing.Optional[str] = OMIT,
+        metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[None]:
+        """
+        Updates mutable fields of a span. Currently supports pinning for infinite retention, feedback annotations, and metadata updates.
+        
+        ## Pin a span
+        
+        Set `is_pinned` to `true` to prevent the span from being deleted by your organization's retention TTL policy. Pinned spans are preserved indefinitely.
+        
+        ```Python Python
+        import requests
+        
+        url = "https://api.respan.ai/api/request-logs/{unique_id}/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        # Pin a span
+        response = requests.patch(url, headers=headers, json={"is_pinned": True})
+        print(response.json())
+        ```
+        
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/request-logs/{unique_id}/', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({ is_pinned: true })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+        
+        ## Unpin a span
+        
+        ```bash
+        curl -X PATCH "https://api.respan.ai/api/request-logs/{unique_id}/" \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "Content-Type: application/json" \\
+          -d '{"is_pinned": false}'
+        ```
+        
+        Parameters
+        ----------
+        unique_id : str
+            The unique identifier of the span
+        
+        is_pinned : typing.Optional[bool]
+            Pin the span for infinite retention. Pinned spans are never deleted by retention TTL.
+        
+        positive_feedback : typing.Optional[bool]
+            User feedback. true = positive, false = negative, null = remove.
+        
+        note : typing.Optional[str]
+            Annotation note text.
+        
+        metadata : typing.Optional[typing.Dict[str, typing.Any]]
+            Custom key-value pairs to merge into existing metadata.
+        
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+        
+        Returns
+        -------
+        AsyncHttpResponse[None]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/request-logs/{jsonable_encoder(unique_id)}/",
+            method="PATCH",
+            json={
+                "is_pinned": is_pinned,
+                "positive_feedback": positive_feedback,
+                "note": note,
+                "metadata": metadata,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return AsyncHttpResponse(response=_response, data=None)
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     async def ingest_spans_from_traces(
         self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -4817,6 +5157,142 @@ class AsyncRawLogsClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def bulk_create_spans(
+        self,
+        *,
+        logs: typing.Sequence[typing.Dict[str, typing.Any]],
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[BulkCreateSpansResponse]:
+        """
+        Creates multiple span entries in a single request. Useful for batch imports and CSV upload workflows.
+
+        - Up to **500** spans per request
+        - Per-row error handling (partial failures do not abort the batch)
+
+
+        - `logs` *array* **required**: Array of span objects (max 500). Each follows the same schema as the [Create span](/api-reference/observe/logs/create-span) endpoint.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/request-logs/bulk/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "logs": [
+                {
+                    "model": "gpt-4o",
+                    "prompt_messages": [{"role": "user", "content": "What is 2+2?"}],
+                    "completion_message": {"role": "assistant", "content": "4"},
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 1}
+                },
+                {
+                    "model": "gpt-4o",
+                    "prompt_messages": [{"role": "user", "content": "Summarize this."}],
+                    "completion_message": {"role": "assistant", "content": "The document discusses..."},
+                    "usage": {"prompt_tokens": 150, "completion_tokens": 50}
+                }
+            ]
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/request-logs/bulk/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            logs: [
+              {
+                model: "gpt-4o",
+                prompt_messages: [{role: "user", content: "What is 2+2?"}],
+                completion_message: {role: "assistant", content: "4"},
+                usage: {prompt_tokens: 10, completion_tokens: 1}
+              },
+              {
+                model: "gpt-4o",
+                prompt_messages: [{role: "user", content: "Summarize this."}],
+                completion_message: {role: "assistant", content: "The document discusses..."},
+                usage: {prompt_tokens: 150, completion_tokens: 50}
+              }
+            ]
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        logs : typing.Sequence[typing.Dict[str, typing.Any]]
+            Array of span objects (max 500). Each follows the same schema as the Create span endpoint.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[BulkCreateSpansResponse]
+            Spans created (may include partial failures)
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "api/request-logs/bulk/",
+            method="POST",
+            json={
+                "logs": logs,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    BulkCreateSpansResponse,
+                    parse_obj_as(
+                        type_=BulkCreateSpansResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 422:
+                raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
