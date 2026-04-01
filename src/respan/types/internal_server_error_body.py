@@ -3,11 +3,14 @@
 import typing
 
 import pydantic
-from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 
-class GetSpansSummaryResponse(UniversalBaseModel):
-    start_time: typing.Optional[str] = None
+class InternalServerErrorBody(UniversalBaseModel):
+    error: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Error message
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
