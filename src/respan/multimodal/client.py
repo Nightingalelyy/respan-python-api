@@ -29,7 +29,11 @@ class MultimodalClient:
         return self._raw_client
 
     def embeddings(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> EmbeddingsResponse:
         """
         You could use Respan's unified LLM API to call Embeddings model to turn text into numbers, unlocking use cases like search.
@@ -286,6 +290,9 @@ class MultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -300,18 +307,23 @@ class MultimodalClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.multimodal.embeddings(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.embeddings(request=request, request_options=request_options)
+        _response = self._raw_client.embeddings(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def speech_to_text(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> SpeechToTextResponse:
         """
         You could use Respan's unified LLM API to call Speech-to-text model to turn audio into text.
@@ -612,6 +624,9 @@ class MultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -626,18 +641,23 @@ class MultimodalClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.multimodal.speech_to_text(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.speech_to_text(request=request, request_options=request_options)
+        _response = self._raw_client.speech_to_text(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def text_to_speech(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> TextToSpeechResponse:
         """
         You could use Respan's unified LLM API to call Text-to-speech model to turn text into lifelike spoken audio.
@@ -941,6 +961,9 @@ class MultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -955,18 +978,19 @@ class MultimodalClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.multimodal.text_to_speech(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.text_to_speech(request=request, request_options=request_options)
+        _response = self._raw_client.text_to_speech(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def assemblyai_integration(
-        self, transcript_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, transcript_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Use Respan gateway to call and log AssemblyAI speech-to-text models.
@@ -1024,6 +1048,9 @@ class MultimodalClient:
         transcript_id : str
             The AssemblyAI transcript ID to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1036,14 +1063,15 @@ class MultimodalClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.multimodal.assemblyai_integration(
             transcript_id="transcript_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.assemblyai_integration(transcript_id, request_options=request_options)
+        _response = self._raw_client.assemblyai_integration(
+            transcript_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
 
@@ -1063,7 +1091,11 @@ class AsyncMultimodalClient:
         return self._raw_client
 
     async def embeddings(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> EmbeddingsResponse:
         """
         You could use Respan's unified LLM API to call Embeddings model to turn text into numbers, unlocking use cases like search.
@@ -1320,6 +1352,9 @@ class AsyncMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -1336,24 +1371,29 @@ class AsyncMultimodalClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.multimodal.embeddings(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.embeddings(request=request, request_options=request_options)
+        _response = await self._raw_client.embeddings(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def speech_to_text(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> SpeechToTextResponse:
         """
         You could use Respan's unified LLM API to call Speech-to-text model to turn audio into text.
@@ -1654,6 +1694,9 @@ class AsyncMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -1670,24 +1713,29 @@ class AsyncMultimodalClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.multimodal.speech_to_text(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.speech_to_text(request=request, request_options=request_options)
+        _response = await self._raw_client.speech_to_text(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def text_to_speech(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> TextToSpeechResponse:
         """
         You could use Respan's unified LLM API to call Text-to-speech model to turn text into lifelike spoken audio.
@@ -1991,6 +2039,9 @@ class AsyncMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -2007,24 +2058,25 @@ class AsyncMultimodalClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.multimodal.text_to_speech(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.text_to_speech(request=request, request_options=request_options)
+        _response = await self._raw_client.text_to_speech(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def assemblyai_integration(
-        self, transcript_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, transcript_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Use Respan gateway to call and log AssemblyAI speech-to-text models.
@@ -2082,6 +2134,9 @@ class AsyncMultimodalClient:
         transcript_id : str
             The AssemblyAI transcript ID to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2096,18 +2151,19 @@ class AsyncMultimodalClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.multimodal.assemblyai_integration(
                 transcript_id="transcript_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.assemblyai_integration(transcript_id, request_options=request_options)
+        _response = await self._raw_client.assemblyai_integration(
+            transcript_id, authorization=authorization, request_options=request_options
+        )
         return _response.data

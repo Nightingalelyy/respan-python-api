@@ -26,7 +26,11 @@ class TestsetsClient:
         return self._raw_client
 
     def create_testset(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Create a new testset for evaluation.
@@ -112,6 +116,9 @@ class TestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -126,18 +133,23 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.create_testset(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.create_testset(request=request, request_options=request_options)
+        _response = self._raw_client.create_testset(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def list_testsets(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         List all testsets with optional filtering.
@@ -216,6 +228,9 @@ class TestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -230,18 +245,19 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.list_testsets(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.list_testsets(request=request, request_options=request_options)
+        _response = self._raw_client.list_testsets(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def retrieve_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific testset by ID.
@@ -298,6 +314,9 @@ class TestsetsClient:
         testset_id : str
             The ID of the testset to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -310,17 +329,20 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.retrieve_testset(
             testset_id="testset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_testset(testset_id, request_options=request_options)
+        _response = self._raw_client.retrieve_testset(
+            testset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    def delete_testset(self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_testset(
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Delete a testset.
         
@@ -367,6 +389,9 @@ class TestsetsClient:
         testset_id : str
             The ID of the testset to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -378,20 +403,22 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.delete_testset(
             testset_id="testset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_testset(testset_id, request_options=request_options)
+        _response = self._raw_client.delete_testset(
+            testset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_testset(
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -469,6 +496,9 @@ class TestsetsClient:
         testset_id : str
             The ID of the testset to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -483,19 +513,20 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.update_testset(
             testset_id="testset_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.update_testset(testset_id, request=request, request_options=request_options)
+        _response = self._raw_client.update_testset(
+            testset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def list_testset_rows(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all rows in a testset.
@@ -560,6 +591,9 @@ class TestsetsClient:
         testset_id : str
             The ID of the testset to list rows from.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -572,20 +606,22 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.list_testset_rows(
             testset_id="testset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.list_testset_rows(testset_id, request_options=request_options)
+        _response = self._raw_client.list_testset_rows(
+            testset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def create_testset_rows(
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -687,6 +723,9 @@ class TestsetsClient:
         testset_id : str
             The ID of the testset to add rows to.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -701,19 +740,25 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.create_testset_rows(
             testset_id="testset_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.create_testset_rows(testset_id, request=request, request_options=request_options)
+        _response = self._raw_client.create_testset_rows(
+            testset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def delete_testset_row(
-        self, testset_id: str, row_index: int, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        testset_id: str,
+        row_index: int,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> None:
         """
         Delete a specific row from a testset.
@@ -768,6 +813,9 @@ class TestsetsClient:
         row_index : int
             The index of the row to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -779,15 +827,16 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.delete_testset_row(
             testset_id="testset_id",
             row_index=1,
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_testset_row(testset_id, row_index, request_options=request_options)
+        _response = self._raw_client.delete_testset_row(
+            testset_id, row_index, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_testset_row(
@@ -795,6 +844,7 @@ class TestsetsClient:
         testset_id: str,
         row_index: int,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -888,6 +938,9 @@ class TestsetsClient:
         row_index : int
             The index of the row to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -902,17 +955,16 @@ class TestsetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.testsets.update_testset_row(
             testset_id="testset_id",
             row_index=1,
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
         _response = self._raw_client.update_testset_row(
-            testset_id, row_index, request=request, request_options=request_options
+            testset_id, row_index, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -933,7 +985,11 @@ class AsyncTestsetsClient:
         return self._raw_client
 
     async def create_testset(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Create a new testset for evaluation.
@@ -1019,6 +1075,9 @@ class AsyncTestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1035,24 +1094,29 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.create_testset(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_testset(request=request, request_options=request_options)
+        _response = await self._raw_client.create_testset(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def list_testsets(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         List all testsets with optional filtering.
@@ -1131,6 +1195,9 @@ class AsyncTestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1147,24 +1214,25 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.list_testsets(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_testsets(request=request, request_options=request_options)
+        _response = await self._raw_client.list_testsets(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific testset by ID.
@@ -1221,6 +1289,9 @@ class AsyncTestsetsClient:
         testset_id : str
             The ID of the testset to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1235,23 +1306,26 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.retrieve_testset(
                 testset_id="testset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_testset(testset_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_testset(
+            testset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    async def delete_testset(self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def delete_testset(
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Delete a testset.
         
@@ -1298,6 +1372,9 @@ class AsyncTestsetsClient:
         testset_id : str
             The ID of the testset to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1311,26 +1388,28 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.delete_testset(
                 testset_id="testset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_testset(testset_id, request_options=request_options)
+        _response = await self._raw_client.delete_testset(
+            testset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_testset(
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -1408,6 +1487,9 @@ class AsyncTestsetsClient:
         testset_id : str
             The ID of the testset to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1424,25 +1506,26 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.update_testset(
                 testset_id="testset_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_testset(testset_id, request=request, request_options=request_options)
+        _response = await self._raw_client.update_testset(
+            testset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def list_testset_rows(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all rows in a testset.
@@ -1507,6 +1590,9 @@ class AsyncTestsetsClient:
         testset_id : str
             The ID of the testset to list rows from.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1521,26 +1607,28 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.list_testset_rows(
                 testset_id="testset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_testset_rows(testset_id, request_options=request_options)
+        _response = await self._raw_client.list_testset_rows(
+            testset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def create_testset_rows(
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -1642,6 +1730,9 @@ class AsyncTestsetsClient:
         testset_id : str
             The ID of the testset to add rows to.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1658,14 +1749,13 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.create_testset_rows(
                 testset_id="testset_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -1673,12 +1763,17 @@ class AsyncTestsetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_testset_rows(
-            testset_id, request=request, request_options=request_options
+            testset_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
     async def delete_testset_row(
-        self, testset_id: str, row_index: int, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        testset_id: str,
+        row_index: int,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> None:
         """
         Delete a specific row from a testset.
@@ -1733,6 +1828,9 @@ class AsyncTestsetsClient:
         row_index : int
             The index of the row to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1746,21 +1844,22 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.delete_testset_row(
                 testset_id="testset_id",
                 row_index=1,
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_testset_row(testset_id, row_index, request_options=request_options)
+        _response = await self._raw_client.delete_testset_row(
+            testset_id, row_index, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_testset_row(
@@ -1768,6 +1867,7 @@ class AsyncTestsetsClient:
         testset_id: str,
         row_index: int,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -1861,6 +1961,9 @@ class AsyncTestsetsClient:
         row_index : int
             The index of the row to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1877,15 +1980,14 @@ class AsyncTestsetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.testsets.update_testset_row(
                 testset_id="testset_id",
                 row_index=1,
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -1893,6 +1995,6 @@ class AsyncTestsetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.update_testset_row(
-            testset_id, row_index, request=request, request_options=request_options
+            testset_id, row_index, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data

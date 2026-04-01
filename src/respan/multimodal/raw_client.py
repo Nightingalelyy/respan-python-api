@@ -23,7 +23,11 @@ class RawMultimodalClient:
         self._client_wrapper = client_wrapper
 
     def embeddings(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[EmbeddingsResponse]:
         """
         You could use Respan's unified LLM API to call Embeddings model to turn text into numbers, unlocking use cases like search.
@@ -280,6 +284,9 @@ class RawMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -296,6 +303,7 @@ class RawMultimodalClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -327,7 +335,11 @@ class RawMultimodalClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def speech_to_text(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[SpeechToTextResponse]:
         """
         You could use Respan's unified LLM API to call Speech-to-text model to turn audio into text.
@@ -628,6 +640,9 @@ class RawMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -644,6 +659,7 @@ class RawMultimodalClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -675,7 +691,11 @@ class RawMultimodalClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def text_to_speech(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[TextToSpeechResponse]:
         """
         You could use Respan's unified LLM API to call Text-to-speech model to turn text into lifelike spoken audio.
@@ -979,6 +999,9 @@ class RawMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -995,6 +1018,7 @@ class RawMultimodalClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1026,7 +1050,7 @@ class RawMultimodalClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def assemblyai_integration(
-        self, transcript_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, transcript_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Use Respan gateway to call and log AssemblyAI speech-to-text models.
@@ -1084,6 +1108,9 @@ class RawMultimodalClient:
         transcript_id : str
             The AssemblyAI transcript ID to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1095,6 +1122,9 @@ class RawMultimodalClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/assemblyai/v2/transcript/{jsonable_encoder(transcript_id)}",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1129,7 +1159,11 @@ class AsyncRawMultimodalClient:
         self._client_wrapper = client_wrapper
 
     async def embeddings(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[EmbeddingsResponse]:
         """
         You could use Respan's unified LLM API to call Embeddings model to turn text into numbers, unlocking use cases like search.
@@ -1386,6 +1420,9 @@ class AsyncRawMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -1402,6 +1439,7 @@ class AsyncRawMultimodalClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1433,7 +1471,11 @@ class AsyncRawMultimodalClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def speech_to_text(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[SpeechToTextResponse]:
         """
         You could use Respan's unified LLM API to call Speech-to-text model to turn audio into text.
@@ -1734,6 +1776,9 @@ class AsyncRawMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -1750,6 +1795,7 @@ class AsyncRawMultimodalClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1781,7 +1827,11 @@ class AsyncRawMultimodalClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def text_to_speech(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[TextToSpeechResponse]:
         """
         You could use Respan's unified LLM API to call Text-to-speech model to turn text into lifelike spoken audio.
@@ -2085,6 +2135,9 @@ class AsyncRawMultimodalClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -2101,6 +2154,7 @@ class AsyncRawMultimodalClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2132,7 +2186,7 @@ class AsyncRawMultimodalClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def assemblyai_integration(
-        self, transcript_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, transcript_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Use Respan gateway to call and log AssemblyAI speech-to-text models.
@@ -2190,6 +2244,9 @@ class AsyncRawMultimodalClient:
         transcript_id : str
             The AssemblyAI transcript ID to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2201,6 +2258,9 @@ class AsyncRawMultimodalClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/assemblyai/v2/transcript/{jsonable_encoder(transcript_id)}",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
