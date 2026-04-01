@@ -27,540 +27,8 @@ class ConditionsClient:
         """
         return self._raw_client
 
-    def list_conditions(self, *, request_options: typing.Optional[RequestOptions] = None) -> ListConditionsResponse:
-        """
-        Returns a paginated list of automation conditions for your organization.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
-        
-        ## Query Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `page` | integer | Page number for pagination (default: 1) |
-        | `page_size` | integer | Number of items per page (default: 20) |
-        | `search` | string | Search conditions by name or slug |
-        | `condition_type` | string | Filter by condition type (e.g., `"single_log"`) |
-        
-        ## Examples
-        
-        ### Basic List Request
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/conditions/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/conditions/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ### With Pagination
-        
-        
-        ```python Python
-        params = {
-            "page": 1,
-            "page_size": 10
-        }
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/conditions/?page=1&page_size=10" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ### Search Conditions
-        
-        
-        ```python Python
-        params = {
-            "search": "success",
-            "condition_type": "single_log"
-        }
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/conditions/?search=success&condition_type=single_log" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        
-        ```json
-        {
-          "results": [
-            {
-              "id": "cond-12345",
-              "condition_slug": "success_logs",
-              "name": "Successful Requests",
-              "condition_type": "single_log",
-              "description": "Matches spans with HTTP status code 200",
-              "condition_policy": {
-                "rules": [
-                  {
-                    "field": "status_code",
-                    "operator": "equals",
-                    "value": 200
-                  }
-                ],
-                "connector": "AND"
-              },
-              "unique_organization_id": "org-abc123",
-              "created_at": "2025-01-15T10:00:00Z",
-              "updated_at": "2025-01-15T10:00:00Z"
-            }
-          ],
-          "count": 1,
-          "next": null,
-          "previous": null,
-          "filters_data": {}
-        }
-        ```
-        
-        
-        ## Response Fields
-        
-        ### Condition Object
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique condition identifier (save this for creating automations) |
-        | `name` | string | Display name of the condition |
-        | `condition_slug` | string | URL-friendly identifier |
-        | `condition_type` | string | Type of condition (`"single_log"`) |
-        | `description` | string | Description of the condition |
-        | `condition_policy` | object | The condition policy with rules and connector |
-        | `unique_organization_id` | string | Organization identifier |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        
-        ### Pagination Object
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `count` | integer | Total number of conditions |
-        | `previous` | string | URL for previous page (null if first page) |
-        | `next` | string | URL for next page (null if last page) |
-        | `filters_data` | object | Currently applied filters |
-        
-        **Note:** Save the `id` field from the response - you'll need it when creating the automation.
-        
-        ## Error Responses
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "detail": "Invalid page number"
-        }
-        ```
-        
-        Parameters
-        ----------
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        ListConditionsResponse
-            Successful response for List conditions
-        
-        Examples
-        --------
-        from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
-        client.conditions.list_conditions()
-        """
-        _response = self._raw_client.list_conditions(request_options=request_options)
-        return _response.data
-
-    def create_condition(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> CreateConditionResponse:
-        """
-        Creates a new automation condition that defines which spans should trigger evaluations.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
-        
-        ## Required Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `name` | string | Display name for the condition |
-        | `condition_slug` | string | Unique identifier for the condition |
-        | `condition_type` | string | Must be `"single_log"` for online eval |
-        | `condition_policy` | object | JSON structure defining evaluation rules |
-        
-        ## Optional Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `description` | string | Description of the condition |
-        
-        ## Condition Policy Structure
-        
-        The `condition_policy` object contains:
-        
-        - **`rules`** (array): Array of rule objects, each with:
-          - `field` (string): Field to evaluate (e.g., `"status_code"`, `"latency"`, `"model"`)
-          - `operator` (string): Comparison operator (see available operators below)
-          - `value` (any): Value to compare against
-        - **`connector`** (string): How to combine rules (`"AND"` or `"OR"`)
-        
-        ## Available Operators
-        
-        - `equals`, `not_equals`
-        - `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`
-        - `contains`, `not_contains`
-        - `in`, `not_in`
-        
-        ## Available Fields
-        
-        - `status_code`: HTTP status code
-        - `latency`: Request latency in seconds
-        - `total_tokens`: Total token count
-        - `input_tokens`: Input token count
-        - `output_tokens`: Output token count
-        - `cost`: Request cost
-        - `model`: Model name
-        - Any custom metadata field
-        
-        ## Examples
-        
-        ### Single Rule Condition
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/conditions/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Successful Requests",
-            "condition_slug": "success_logs",
-            "condition_type": "single_log",
-            "description": "Matches spans with HTTP status code 200",
-            "condition_policy": {
-                "rules": [
-                    {
-                        "field": "status_code",
-                        "operator": "equals",
-                        "value": 200
-                    }
-                ],
-                "connector": "AND"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/conditions/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Successful Requests",
-            "condition_slug": "success_logs",
-            "condition_type": "single_log",
-            "description": "Matches spans with HTTP status code 200",
-            "condition_policy": {
-              "rules": [
-                {
-                  "field": "status_code",
-                  "operator": "equals",
-                  "value": 200
-                }
-              ],
-              "connector": "AND"
-            }
-          }'
-        ```
-        
-        
-        ### Multiple Rules Condition
-        
-        
-        ```python Python
-        data = {
-            "name": "High Latency Errors",
-            "condition_slug": "high_latency_errors",
-            "condition_type": "single_log",
-            "condition_policy": {
-                "rules": [
-                    {
-                        "field": "status_code",
-                        "operator": "greater_than_or_equal",
-                        "value": 500
-                    },
-                    {
-                        "field": "latency",
-                        "operator": "greater_than",
-                        "value": 2.0
-                    }
-                ],
-                "connector": "AND"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/conditions/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "High Latency Errors",
-            "condition_slug": "high_latency_errors",
-            "condition_type": "single_log",
-            "condition_policy": {
-              "rules": [
-                {
-                  "field": "status_code",
-                  "operator": "greater_than_or_equal",
-                  "value": 500
-                },
-                {
-                  "field": "latency",
-                  "operator": "greater_than",
-                  "value": 2.0
-                }
-              ],
-              "connector": "AND"
-            }
-          }'
-        ```
-        
-        
-        ### Condition with Custom Metadata Field
-        
-        
-        ```python Python
-        data = {
-            "name": "VIP Customer Requests",
-            "condition_slug": "vip_customer_logs",
-            "condition_type": "single_log",
-            "condition_policy": {
-                "rules": [
-                    {
-                        "field": "metadata.customer_tier",
-                        "operator": "equals",
-                        "value": "VIP"
-                    },
-                    {
-                        "field": "status_code",
-                        "operator": "equals",
-                        "value": 200
-                    }
-                ],
-                "connector": "AND"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/conditions/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "VIP Customer Requests",
-            "condition_slug": "vip_customer_logs",
-            "condition_type": "single_log",
-            "condition_policy": {
-              "rules": [
-                {
-                  "field": "metadata.customer_tier",
-                  "operator": "equals",
-                  "value": "VIP"
-                },
-                {
-                  "field": "status_code",
-                  "operator": "equals",
-                  "value": 200
-                }
-              ],
-              "connector": "AND"
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 201 Created**
-        
-        
-        ```json
-        {
-          "id": "cond-12345",
-          "name": "Successful Requests",
-          "condition_slug": "success_logs",
-          "condition_type": "single_log",
-          "description": "Matches spans with HTTP status code 200",
-          "condition_policy": {
-            "rules": [
-              {
-                "field": "status_code",
-                "operator": "equals",
-                "value": 200
-              }
-            ],
-            "connector": "AND"
-          },
-          "unique_organization_id": "org-abc123",
-          "created_at": "2025-01-15T10:00:00Z",
-          "updated_at": "2025-01-15T10:00:00Z"
-        }
-        ```
-        
-        
-        ## Response Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique condition identifier (save this for creating automations) |
-        | `name` | string | Display name of the condition |
-        | `condition_slug` | string | URL-friendly identifier |
-        | `condition_type` | string | Type of condition (`"single_log"`) |
-        | `description` | string | Description of the condition |
-        | `condition_policy` | object | The condition policy with rules and connector |
-        | `unique_organization_id` | string | Organization identifier |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "condition_policy": [
-            "Invalid operator 'invalid_op' for field 'status_code'"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        ### 422 Unprocessable Entity
-        
-        ```json
-        {
-          "condition_type": [
-            "Condition type must be 'single_log' for online evaluation automations"
-          ]
-        }
-        ```
-        
-        Parameters
-        ----------
-        request : typing.Dict[str, typing.Any]
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        CreateConditionResponse
-            Successful response for Create condition
-        
-        Examples
-        --------
-        from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
-        client.conditions.create_condition(
-            request={"key": "value"},
-        )
-        """
-        _response = self._raw_client.create_condition(request=request, request_options=request_options)
-        return _response.data
-
-
-class AsyncConditionsClient:
-    def __init__(self, *, client_wrapper: AsyncClientWrapper):
-        self._raw_client = AsyncRawConditionsClient(client_wrapper=client_wrapper)
-
-    @property
-    def with_raw_response(self) -> AsyncRawConditionsClient:
-        """
-        Retrieves a raw implementation of this client that returns raw responses.
-
-        Returns
-        -------
-        AsyncRawConditionsClient
-        """
-        return self._raw_client
-
-    async def list_conditions(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+    def list_conditions(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> ListConditionsResponse:
         """
         Returns a paginated list of automation conditions for your organization.
@@ -729,6 +197,9 @@ class AsyncConditionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -739,26 +210,22 @@ class AsyncConditionsClient:
         
         Examples
         --------
-        import asyncio
+        from respan import RespanClient
         
-        from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.conditions.list_conditions(
+            authorization="Bearer sk_live_xxxxx",
         )
-        
-        
-        async def main() -> None:
-            await client.conditions.list_conditions()
-        
-        
-        asyncio.run(main())
         """
-        _response = await self._raw_client.list_conditions(request_options=request_options)
+        _response = self._raw_client.list_conditions(authorization=authorization, request_options=request_options)
         return _response.data
 
-    async def create_condition(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+    def create_condition(
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateConditionResponse:
         """
         Creates a new automation condition that defines which spans should trigger evaluations.
@@ -1061,6 +528,562 @@ class AsyncConditionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
+        request : typing.Dict[str, typing.Any]
+        
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+        
+        Returns
+        -------
+        CreateConditionResponse
+            Successful response for Create condition
+        
+        Examples
+        --------
+        from respan import RespanClient
+        
+        client = RespanClient()
+        client.conditions.create_condition(
+            authorization="Bearer sk_live_xxxxx",
+            request={"key": "value"},
+        )
+        """
+        _response = self._raw_client.create_condition(
+            authorization=authorization, request=request, request_options=request_options
+        )
+        return _response.data
+
+
+class AsyncConditionsClient:
+    def __init__(self, *, client_wrapper: AsyncClientWrapper):
+        self._raw_client = AsyncRawConditionsClient(client_wrapper=client_wrapper)
+
+    @property
+    def with_raw_response(self) -> AsyncRawConditionsClient:
+        """
+        Retrieves a raw implementation of this client that returns raw responses.
+
+        Returns
+        -------
+        AsyncRawConditionsClient
+        """
+        return self._raw_client
+
+    async def list_conditions(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListConditionsResponse:
+        """
+        Returns a paginated list of automation conditions for your organization.
+        
+        ## Authentication
+        
+        All endpoints require API key authentication:
+        
+        ```bash
+        Authorization: Bearer YOUR_API_KEY
+        ```
+        
+        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
+        
+        ## Query Parameters
+        
+        | Parameter | Type | Description |
+        |-----------|------|-------------|
+        | `page` | integer | Page number for pagination (default: 1) |
+        | `page_size` | integer | Number of items per page (default: 20) |
+        | `search` | string | Search conditions by name or slug |
+        | `condition_type` | string | Filter by condition type (e.g., `"single_log"`) |
+        
+        ## Examples
+        
+        ### Basic List Request
+        
+        
+        ```python Python
+        
+        
+        url = "https://api.respan.ai/api/conditions/"
+        headers = {
+            "Authorization": "Bearer YOUR_API_KEY"
+        }
+        
+        response = requests.get(url, headers=headers)
+        print(response.json())
+        ```
+        
+        ```bash cURL
+        curl -X GET "https://api.respan.ai/api/conditions/" \\
+          -H "Authorization: Bearer YOUR_API_KEY"
+        ```
+        
+        
+        ### With Pagination
+        
+        
+        ```python Python
+        params = {
+            "page": 1,
+            "page_size": 10
+        }
+        
+        response = requests.get(url, headers=headers, params=params)
+        print(response.json())
+        ```
+        
+        ```bash cURL
+        curl -X GET "https://api.respan.ai/api/conditions/?page=1&page_size=10" \\
+          -H "Authorization: Bearer YOUR_API_KEY"
+        ```
+        
+        
+        ### Search Conditions
+        
+        
+        ```python Python
+        params = {
+            "search": "success",
+            "condition_type": "single_log"
+        }
+        
+        response = requests.get(url, headers=headers, params=params)
+        print(response.json())
+        ```
+        
+        ```bash cURL
+        curl -X GET "https://api.respan.ai/api/conditions/?search=success&condition_type=single_log" \\
+          -H "Authorization: Bearer YOUR_API_KEY"
+        ```
+        
+        
+        ## Response
+        
+        **Status: 200 OK**
+        
+        
+        ```json
+        {
+          "results": [
+            {
+              "id": "cond-12345",
+              "condition_slug": "success_logs",
+              "name": "Successful Requests",
+              "condition_type": "single_log",
+              "description": "Matches spans with HTTP status code 200",
+              "condition_policy": {
+                "rules": [
+                  {
+                    "field": "status_code",
+                    "operator": "equals",
+                    "value": 200
+                  }
+                ],
+                "connector": "AND"
+              },
+              "unique_organization_id": "org-abc123",
+              "created_at": "2025-01-15T10:00:00Z",
+              "updated_at": "2025-01-15T10:00:00Z"
+            }
+          ],
+          "count": 1,
+          "next": null,
+          "previous": null,
+          "filters_data": {}
+        }
+        ```
+        
+        
+        ## Response Fields
+        
+        ### Condition Object
+        
+        | Field | Type | Description |
+        |-------|------|-------------|
+        | `id` | string | Unique condition identifier (save this for creating automations) |
+        | `name` | string | Display name of the condition |
+        | `condition_slug` | string | URL-friendly identifier |
+        | `condition_type` | string | Type of condition (`"single_log"`) |
+        | `description` | string | Description of the condition |
+        | `condition_policy` | object | The condition policy with rules and connector |
+        | `unique_organization_id` | string | Organization identifier |
+        | `created_at` | string | ISO timestamp of creation |
+        | `updated_at` | string | ISO timestamp of last update |
+        
+        ### Pagination Object
+        
+        | Field | Type | Description |
+        |-------|------|-------------|
+        | `count` | integer | Total number of conditions |
+        | `previous` | string | URL for previous page (null if first page) |
+        | `next` | string | URL for next page (null if last page) |
+        | `filters_data` | object | Currently applied filters |
+        
+        **Note:** Save the `id` field from the response - you'll need it when creating the automation.
+        
+        ## Error Responses
+        
+        ### 401 Unauthorized
+        
+        ```json
+        {
+          "detail": "Authentication credentials were not provided."
+        }
+        ```
+        
+        ### 400 Bad Request
+        
+        ```json
+        {
+          "detail": "Invalid page number"
+        }
+        ```
+        
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+        
+        Returns
+        -------
+        ListConditionsResponse
+            Successful response for List conditions
+        
+        Examples
+        --------
+        import asyncio
+        
+        from respan import AsyncRespanClient
+        
+        client = AsyncRespanClient()
+        
+        
+        async def main() -> None:
+            await client.conditions.list_conditions(
+                authorization="Bearer sk_live_xxxxx",
+            )
+        
+        
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.list_conditions(authorization=authorization, request_options=request_options)
+        return _response.data
+
+    async def create_condition(
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> CreateConditionResponse:
+        """
+        Creates a new automation condition that defines which spans should trigger evaluations.
+        
+        ## Authentication
+        
+        All endpoints require API key authentication:
+        
+        ```bash
+        Authorization: Bearer YOUR_API_KEY
+        ```
+        
+        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
+        
+        ## Required Fields
+        
+        | Field | Type | Description |
+        |-------|------|-------------|
+        | `name` | string | Display name for the condition |
+        | `condition_slug` | string | Unique identifier for the condition |
+        | `condition_type` | string | Must be `"single_log"` for online eval |
+        | `condition_policy` | object | JSON structure defining evaluation rules |
+        
+        ## Optional Fields
+        
+        | Field | Type | Description |
+        |-------|------|-------------|
+        | `description` | string | Description of the condition |
+        
+        ## Condition Policy Structure
+        
+        The `condition_policy` object contains:
+        
+        - **`rules`** (array): Array of rule objects, each with:
+          - `field` (string): Field to evaluate (e.g., `"status_code"`, `"latency"`, `"model"`)
+          - `operator` (string): Comparison operator (see available operators below)
+          - `value` (any): Value to compare against
+        - **`connector`** (string): How to combine rules (`"AND"` or `"OR"`)
+        
+        ## Available Operators
+        
+        - `equals`, `not_equals`
+        - `greater_than`, `less_than`, `greater_than_or_equal`, `less_than_or_equal`
+        - `contains`, `not_contains`
+        - `in`, `not_in`
+        
+        ## Available Fields
+        
+        - `status_code`: HTTP status code
+        - `latency`: Request latency in seconds
+        - `total_tokens`: Total token count
+        - `input_tokens`: Input token count
+        - `output_tokens`: Output token count
+        - `cost`: Request cost
+        - `model`: Model name
+        - Any custom metadata field
+        
+        ## Examples
+        
+        ### Single Rule Condition
+        
+        
+        ```python Python
+        
+        
+        url = "https://api.respan.ai/api/conditions/"
+        headers = {
+            "Authorization": "Bearer YOUR_API_KEY",
+            "Content-Type": "application/json"
+        }
+        
+        data = {
+            "name": "Successful Requests",
+            "condition_slug": "success_logs",
+            "condition_type": "single_log",
+            "description": "Matches spans with HTTP status code 200",
+            "condition_policy": {
+                "rules": [
+                    {
+                        "field": "status_code",
+                        "operator": "equals",
+                        "value": 200
+                    }
+                ],
+                "connector": "AND"
+            }
+        }
+        
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+        
+        ```bash cURL
+        curl -X POST "https://api.respan.ai/api/conditions/" \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "Content-Type: application/json" \\
+          -d '{
+            "name": "Successful Requests",
+            "condition_slug": "success_logs",
+            "condition_type": "single_log",
+            "description": "Matches spans with HTTP status code 200",
+            "condition_policy": {
+              "rules": [
+                {
+                  "field": "status_code",
+                  "operator": "equals",
+                  "value": 200
+                }
+              ],
+              "connector": "AND"
+            }
+          }'
+        ```
+        
+        
+        ### Multiple Rules Condition
+        
+        
+        ```python Python
+        data = {
+            "name": "High Latency Errors",
+            "condition_slug": "high_latency_errors",
+            "condition_type": "single_log",
+            "condition_policy": {
+                "rules": [
+                    {
+                        "field": "status_code",
+                        "operator": "greater_than_or_equal",
+                        "value": 500
+                    },
+                    {
+                        "field": "latency",
+                        "operator": "greater_than",
+                        "value": 2.0
+                    }
+                ],
+                "connector": "AND"
+            }
+        }
+        
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+        
+        ```bash cURL
+        curl -X POST "https://api.respan.ai/api/conditions/" \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "Content-Type: application/json" \\
+          -d '{
+            "name": "High Latency Errors",
+            "condition_slug": "high_latency_errors",
+            "condition_type": "single_log",
+            "condition_policy": {
+              "rules": [
+                {
+                  "field": "status_code",
+                  "operator": "greater_than_or_equal",
+                  "value": 500
+                },
+                {
+                  "field": "latency",
+                  "operator": "greater_than",
+                  "value": 2.0
+                }
+              ],
+              "connector": "AND"
+            }
+          }'
+        ```
+        
+        
+        ### Condition with Custom Metadata Field
+        
+        
+        ```python Python
+        data = {
+            "name": "VIP Customer Requests",
+            "condition_slug": "vip_customer_logs",
+            "condition_type": "single_log",
+            "condition_policy": {
+                "rules": [
+                    {
+                        "field": "metadata.customer_tier",
+                        "operator": "equals",
+                        "value": "VIP"
+                    },
+                    {
+                        "field": "status_code",
+                        "operator": "equals",
+                        "value": 200
+                    }
+                ],
+                "connector": "AND"
+            }
+        }
+        
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+        
+        ```bash cURL
+        curl -X POST "https://api.respan.ai/api/conditions/" \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "Content-Type: application/json" \\
+          -d '{
+            "name": "VIP Customer Requests",
+            "condition_slug": "vip_customer_logs",
+            "condition_type": "single_log",
+            "condition_policy": {
+              "rules": [
+                {
+                  "field": "metadata.customer_tier",
+                  "operator": "equals",
+                  "value": "VIP"
+                },
+                {
+                  "field": "status_code",
+                  "operator": "equals",
+                  "value": 200
+                }
+              ],
+              "connector": "AND"
+            }
+          }'
+        ```
+        
+        
+        ## Response
+        
+        **Status: 201 Created**
+        
+        
+        ```json
+        {
+          "id": "cond-12345",
+          "name": "Successful Requests",
+          "condition_slug": "success_logs",
+          "condition_type": "single_log",
+          "description": "Matches spans with HTTP status code 200",
+          "condition_policy": {
+            "rules": [
+              {
+                "field": "status_code",
+                "operator": "equals",
+                "value": 200
+              }
+            ],
+            "connector": "AND"
+          },
+          "unique_organization_id": "org-abc123",
+          "created_at": "2025-01-15T10:00:00Z",
+          "updated_at": "2025-01-15T10:00:00Z"
+        }
+        ```
+        
+        
+        ## Response Fields
+        
+        | Field | Type | Description |
+        |-------|------|-------------|
+        | `id` | string | Unique condition identifier (save this for creating automations) |
+        | `name` | string | Display name of the condition |
+        | `condition_slug` | string | URL-friendly identifier |
+        | `condition_type` | string | Type of condition (`"single_log"`) |
+        | `description` | string | Description of the condition |
+        | `condition_policy` | object | The condition policy with rules and connector |
+        | `unique_organization_id` | string | Organization identifier |
+        | `created_at` | string | ISO timestamp of creation |
+        | `updated_at` | string | ISO timestamp of last update |
+        
+        ## Error Responses
+        
+        ### 400 Bad Request
+        
+        ```json
+        {
+          "condition_policy": [
+            "Invalid operator 'invalid_op' for field 'status_code'"
+          ]
+        }
+        ```
+        
+        ### 401 Unauthorized
+        
+        ```json
+        {
+          "detail": "Authentication credentials were not provided."
+        }
+        ```
+        
+        ### 422 Unprocessable Entity
+        
+        ```json
+        {
+          "condition_type": [
+            "Condition type must be 'single_log' for online evaluation automations"
+          ]
+        }
+        ```
+        
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1077,18 +1100,19 @@ class AsyncConditionsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.conditions.create_condition(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_condition(request=request, request_options=request_options)
+        _response = await self._raw_client.create_condition(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data

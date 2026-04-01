@@ -6,11 +6,25 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .bad_request_error_body import BadRequestErrorBody
+    from .internal_server_error_body import InternalServerErrorBody
+    from .not_found_error_body import NotFoundErrorBody
+    from .service_unavailable_error_body import ServiceUnavailableErrorBody
+    from .service_unavailable_error_body_status import ServiceUnavailableErrorBodyStatus
     from .text_generation_response import TextGenerationResponse
     from .text_generation_response_content_item import TextGenerationResponseContentItem
+    from .too_many_requests_error_body import TooManyRequestsErrorBody
+    from .unauthorized_error_body import UnauthorizedErrorBody
 _dynamic_imports: typing.Dict[str, str] = {
+    "BadRequestErrorBody": ".bad_request_error_body",
+    "InternalServerErrorBody": ".internal_server_error_body",
+    "NotFoundErrorBody": ".not_found_error_body",
+    "ServiceUnavailableErrorBody": ".service_unavailable_error_body",
+    "ServiceUnavailableErrorBodyStatus": ".service_unavailable_error_body_status",
     "TextGenerationResponse": ".text_generation_response",
     "TextGenerationResponseContentItem": ".text_generation_response_content_item",
+    "TooManyRequestsErrorBody": ".too_many_requests_error_body",
+    "UnauthorizedErrorBody": ".unauthorized_error_body",
 }
 
 
@@ -35,4 +49,14 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["TextGenerationResponse", "TextGenerationResponseContentItem"]
+__all__ = [
+    "BadRequestErrorBody",
+    "InternalServerErrorBody",
+    "NotFoundErrorBody",
+    "ServiceUnavailableErrorBody",
+    "ServiceUnavailableErrorBodyStatus",
+    "TextGenerationResponse",
+    "TextGenerationResponseContentItem",
+    "TooManyRequestsErrorBody",
+    "UnauthorizedErrorBody",
+]

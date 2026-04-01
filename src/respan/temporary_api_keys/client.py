@@ -25,7 +25,9 @@ class TemporaryApiKeysClient:
         """
         return self._raw_client
 
-    def list_api_keys(self, *, request_options: typing.Optional[RequestOptions] = None) -> typing.Dict[str, typing.Any]:
+    def list_api_keys(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.Dict[str, typing.Any]:
         """
         You can list all temporary API keys by sending a GET request to the temporary keys endpoint.
 
@@ -55,6 +57,9 @@ class TemporaryApiKeysClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -67,17 +72,18 @@ class TemporaryApiKeysClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.temporary_api_keys.list_api_keys(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.temporary_api_keys.list_api_keys()
         """
-        _response = self._raw_client.list_api_keys(request_options=request_options)
+        _response = self._raw_client.list_api_keys(authorization=authorization, request_options=request_options)
         return _response.data
 
     def create_api_key(
         self,
         *,
+        authorization: str,
         name: typing.Optional[str] = OMIT,
         expiry_date: typing.Optional[str] = OMIT,
         max_usage: typing.Optional[int] = OMIT,
@@ -145,6 +151,9 @@ class TemporaryApiKeysClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : typing.Optional[str]
             The name of the temporary API key.
 
@@ -175,12 +184,13 @@ class TemporaryApiKeysClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.temporary_api_keys.create_api_key(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.temporary_api_keys.create_api_key()
         """
         _response = self._raw_client.create_api_key(
+            authorization=authorization,
             name=name,
             expiry_date=expiry_date,
             max_usage=max_usage,
@@ -192,7 +202,7 @@ class TemporaryApiKeysClient:
         return _response.data
 
     def retrieve_api_key(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         You can retrieve a temporary API key by sending a GET request to the temporary keys endpoint.
@@ -207,6 +217,9 @@ class TemporaryApiKeysClient:
         id : str
             The ID of the temporary API key to retrieve.
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -219,17 +232,18 @@ class TemporaryApiKeysClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.temporary_api_keys.retrieve_api_key(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_api_key(id, request_options=request_options)
+        _response = self._raw_client.retrieve_api_key(id, authorization=authorization, request_options=request_options)
         return _response.data
 
-    def delete_api_key(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_api_key(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         You can delete a temporary API key by sending a DELETE request to the temporary keys endpoint.
 
@@ -243,6 +257,9 @@ class TemporaryApiKeysClient:
         id : str
             The ID of the temporary API key to delete.
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -254,20 +271,20 @@ class TemporaryApiKeysClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.temporary_api_keys.delete_api_key(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_api_key(id, request_options=request_options)
+        _response = self._raw_client.delete_api_key(id, authorization=authorization, request_options=request_options)
         return _response.data
 
     def update_api_key(
         self,
         id: str,
         *,
+        authorization: str,
         name: typing.Optional[str] = OMIT,
         expiry_date: typing.Optional[str] = OMIT,
         is_test: typing.Optional[bool] = OMIT,
@@ -302,6 +319,9 @@ class TemporaryApiKeysClient:
         id : str
             The ID of the temporary API key to update.
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : typing.Optional[str]
             The name of the temporary API key.
 
@@ -326,15 +346,20 @@ class TemporaryApiKeysClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.temporary_api_keys.update_api_key(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_api_key(
-            id, name=name, expiry_date=expiry_date, is_test=is_test, prefix=prefix, request_options=request_options
+            id,
+            authorization=authorization,
+            name=name,
+            expiry_date=expiry_date,
+            is_test=is_test,
+            prefix=prefix,
+            request_options=request_options,
         )
         return _response.data
 
@@ -355,7 +380,7 @@ class AsyncTemporaryApiKeysClient:
         return self._raw_client
 
     async def list_api_keys(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         You can list all temporary API keys by sending a GET request to the temporary keys endpoint.
@@ -386,6 +411,9 @@ class AsyncTemporaryApiKeysClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -400,23 +428,24 @@ class AsyncTemporaryApiKeysClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.temporary_api_keys.list_api_keys()
+            await client.temporary_api_keys.list_api_keys(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_api_keys(request_options=request_options)
+        _response = await self._raw_client.list_api_keys(authorization=authorization, request_options=request_options)
         return _response.data
 
     async def create_api_key(
         self,
         *,
+        authorization: str,
         name: typing.Optional[str] = OMIT,
         expiry_date: typing.Optional[str] = OMIT,
         max_usage: typing.Optional[int] = OMIT,
@@ -484,6 +513,9 @@ class AsyncTemporaryApiKeysClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : typing.Optional[str]
             The name of the temporary API key.
 
@@ -516,18 +548,19 @@ class AsyncTemporaryApiKeysClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.temporary_api_keys.create_api_key()
+            await client.temporary_api_keys.create_api_key(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
         asyncio.run(main())
         """
         _response = await self._raw_client.create_api_key(
+            authorization=authorization,
             name=name,
             expiry_date=expiry_date,
             max_usage=max_usage,
@@ -539,7 +572,7 @@ class AsyncTemporaryApiKeysClient:
         return _response.data
 
     async def retrieve_api_key(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         You can retrieve a temporary API key by sending a GET request to the temporary keys endpoint.
@@ -553,6 +586,9 @@ class AsyncTemporaryApiKeysClient:
         ----------
         id : str
             The ID of the temporary API key to retrieve.
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -568,23 +604,26 @@ class AsyncTemporaryApiKeysClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.temporary_api_keys.retrieve_api_key(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_api_key(id, request_options=request_options)
+        _response = await self._raw_client.retrieve_api_key(
+            id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    async def delete_api_key(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def delete_api_key(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         You can delete a temporary API key by sending a DELETE request to the temporary keys endpoint.
 
@@ -597,6 +636,9 @@ class AsyncTemporaryApiKeysClient:
         ----------
         id : str
             The ID of the temporary API key to delete.
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -611,26 +653,28 @@ class AsyncTemporaryApiKeysClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.temporary_api_keys.delete_api_key(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_api_key(id, request_options=request_options)
+        _response = await self._raw_client.delete_api_key(
+            id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_api_key(
         self,
         id: str,
         *,
+        authorization: str,
         name: typing.Optional[str] = OMIT,
         expiry_date: typing.Optional[str] = OMIT,
         is_test: typing.Optional[bool] = OMIT,
@@ -665,6 +709,9 @@ class AsyncTemporaryApiKeysClient:
         id : str
             The ID of the temporary API key to update.
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : typing.Optional[str]
             The name of the temporary API key.
 
@@ -691,20 +738,25 @@ class AsyncTemporaryApiKeysClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.temporary_api_keys.update_api_key(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
         _response = await self._raw_client.update_api_key(
-            id, name=name, expiry_date=expiry_date, is_test=is_test, prefix=prefix, request_options=request_options
+            id,
+            authorization=authorization,
+            name=name,
+            expiry_date=expiry_date,
+            is_test=is_test,
+            prefix=prefix,
+            request_options=request_options,
         )
         return _response.data
