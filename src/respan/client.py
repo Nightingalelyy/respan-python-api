@@ -20,6 +20,7 @@ if typing.TYPE_CHECKING:
     from .evaluators.client import AsyncEvaluatorsClient, EvaluatorsClient
     from .experiments.client import AsyncExperimentsClient, ExperimentsClient
     from .gateway.client import AsyncGatewayClient, GatewayClient
+    from .health.client import AsyncHealthClient, HealthClient
     from .log_scores.client import AsyncLogScoresClient, LogScoresClient
     from .logs.client import AsyncLogsClient, LogsClient
     from .models.client import AsyncModelsClient, ModelsClient
@@ -54,7 +55,6 @@ class RespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -74,9 +74,7 @@ class RespanClient:
     --------
     from respan import RespanClient
 
-    client = RespanClient(
-        token="YOUR_TOKEN",
-    )
+    client = RespanClient()
     """
 
     def __init__(
@@ -84,7 +82,6 @@ class RespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -96,7 +93,6 @@ class RespanClient:
         )
         self._client_wrapper = SyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
-            token=token,
             headers=headers,
             httpx_client=httpx_client
             if httpx_client is not None
@@ -107,6 +103,7 @@ class RespanClient:
             logging=logging,
         )
         self._raw_client = RawRespanClient(client_wrapper=self._client_wrapper)
+        self._health: typing.Optional[HealthClient] = None
         self._logs: typing.Optional[LogsClient] = None
         self._traces: typing.Optional[TracesClient] = None
         self._threads: typing.Optional[ThreadsClient] = None
@@ -139,7 +136,11 @@ class RespanClient:
         return self._raw_client
 
     def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> TextGenerationResponse:
         """
         <Note>Make sure you add **Bearer** prefix to your token</Note>
@@ -509,6 +510,9 @@ class RespanClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -523,15 +527,24 @@ class RespanClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.text_generation(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.text_generation(request=request, request_options=request_options)
+        _response = self._raw_client.text_generation(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
+
+    @property
+    def health(self):
+        if self._health is None:
+            from .health.client import HealthClient  # noqa: E402
+
+            self._health = HealthClient(client_wrapper=self._client_wrapper)
+        return self._health
 
     @property
     def logs(self):
@@ -704,7 +717,6 @@ class AsyncRespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -724,9 +736,7 @@ class AsyncRespanClient:
     --------
     from respan import AsyncRespanClient
 
-    client = AsyncRespanClient(
-        token="YOUR_TOKEN",
-    )
+    client = AsyncRespanClient()
     """
 
     def __init__(
@@ -734,7 +744,6 @@ class AsyncRespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -746,7 +755,6 @@ class AsyncRespanClient:
         )
         self._client_wrapper = AsyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
-            token=token,
             headers=headers,
             httpx_client=httpx_client
             if httpx_client is not None
@@ -757,6 +765,7 @@ class AsyncRespanClient:
             logging=logging,
         )
         self._raw_client = AsyncRawRespanClient(client_wrapper=self._client_wrapper)
+        self._health: typing.Optional[AsyncHealthClient] = None
         self._logs: typing.Optional[AsyncLogsClient] = None
         self._traces: typing.Optional[AsyncTracesClient] = None
         self._threads: typing.Optional[AsyncThreadsClient] = None
@@ -789,7 +798,11 @@ class AsyncRespanClient:
         return self._raw_client
 
     async def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> TextGenerationResponse:
         """
         <Note>Make sure you add **Bearer** prefix to your token</Note>
@@ -1159,6 +1172,9 @@ class AsyncRespanClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1175,21 +1191,30 @@ class AsyncRespanClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.text_generation(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.text_generation(request=request, request_options=request_options)
+        _response = await self._raw_client.text_generation(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
+
+    @property
+    def health(self):
+        if self._health is None:
+            from .health.client import AsyncHealthClient  # noqa: E402
+
+            self._health = AsyncHealthClient(client_wrapper=self._client_wrapper)
+        return self._health
 
     @property
     def logs(self):

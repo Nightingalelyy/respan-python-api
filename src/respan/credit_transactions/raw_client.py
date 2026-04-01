@@ -21,6 +21,7 @@ class RawCreditTransactionsClient:
     def credit_transactions_list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -172,6 +173,9 @@ class RawCreditTransactionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[int]
             Page number for pagination.
         
@@ -195,6 +199,9 @@ class RawCreditTransactionsClient:
                 "page": page,
                 "page_size": page_size,
             },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -209,6 +216,7 @@ class RawCreditTransactionsClient:
                 _items = _parsed_response.results
                 _has_next = True
                 _get_next = lambda: self.credit_transactions_list(
+                    authorization=authorization,
                     page=page + 1,
                     page_size=page_size,
                     request_options=request_options,
@@ -231,7 +239,7 @@ class RawCreditTransactionsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def credit_transactions_retrieve(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves detailed information about a specific credit transaction. All users can view transactions for their organization.
@@ -354,6 +362,9 @@ class RawCreditTransactionsClient:
         id : str
             The unique identifier of the transaction to retrieve (e.g., ct_1a2b3c4d5e6f7g8h)
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -365,6 +376,9 @@ class RawCreditTransactionsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/credit-transactions/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -401,6 +415,7 @@ class AsyncRawCreditTransactionsClient:
     async def credit_transactions_list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -552,6 +567,9 @@ class AsyncRawCreditTransactionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[int]
             Page number for pagination.
         
@@ -575,6 +593,9 @@ class AsyncRawCreditTransactionsClient:
                 "page": page,
                 "page_size": page_size,
             },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -591,6 +612,7 @@ class AsyncRawCreditTransactionsClient:
 
                 async def _get_next():
                     return await self.credit_transactions_list(
+                        authorization=authorization,
                         page=page + 1,
                         page_size=page_size,
                         request_options=request_options,
@@ -614,7 +636,7 @@ class AsyncRawCreditTransactionsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def credit_transactions_retrieve(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves detailed information about a specific credit transaction. All users can view transactions for their organization.
@@ -737,6 +759,9 @@ class AsyncRawCreditTransactionsClient:
         id : str
             The unique identifier of the transaction to retrieve (e.g., ct_1a2b3c4d5e6f7g8h)
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -748,6 +773,9 @@ class AsyncRawCreditTransactionsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/credit-transactions/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
