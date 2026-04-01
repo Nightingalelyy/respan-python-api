@@ -28,7 +28,11 @@ class AutomationsClient:
         return self._raw_client
 
     def create_automation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateAutomationResponse:
         """
         Creates an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
@@ -383,6 +387,9 @@ class AutomationsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -397,20 +404,22 @@ class AutomationsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.automations.create_automation(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.create_automation(request=request, request_options=request_options)
+        _response = self._raw_client.create_automation(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def update_automation(
         self,
         automation_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateAutomationResponse:
@@ -716,6 +725,9 @@ class AutomationsClient:
         automation_id : str
             Automation Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -730,15 +742,16 @@ class AutomationsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.automations.update_automation(
             automation_id="automation_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.update_automation(automation_id, request=request, request_options=request_options)
+        _response = self._raw_client.update_automation(
+            automation_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
 
@@ -758,7 +771,11 @@ class AsyncAutomationsClient:
         return self._raw_client
 
     async def create_automation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateAutomationResponse:
         """
         Creates an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
@@ -1113,6 +1130,9 @@ class AsyncAutomationsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1129,26 +1149,28 @@ class AsyncAutomationsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.automations.create_automation(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.create_automation(request=request, request_options=request_options)
+        _response = await self._raw_client.create_automation(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def update_automation(
         self,
         automation_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateAutomationResponse:
@@ -1454,6 +1476,9 @@ class AsyncAutomationsClient:
         automation_id : str
             Automation Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1470,14 +1495,13 @@ class AsyncAutomationsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.automations.update_automation(
                 automation_id="automation_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -1485,6 +1509,6 @@ class AsyncAutomationsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.update_automation(
-            automation_id, request=request, request_options=request_options
+            automation_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
