@@ -31,6 +31,7 @@ class ExperimentsClient:
     def create_experiment(
         self,
         *,
+        authorization: str,
         name: str,
         dataset_id: str,
         description: typing.Optional[str] = OMIT,
@@ -233,6 +234,9 @@ class ExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         name : str
             The name of the experiment.
         
@@ -254,21 +258,24 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.create_experiment(
+            authorization="Bearer sk_live_xxxxx",
             name="name",
             dataset_id="dataset_id",
         )
         """
         _response = self._raw_client.create_experiment(
-            name=name, dataset_id=dataset_id, description=description, request_options=request_options
+            authorization=authorization,
+            name=name,
+            dataset_id=dataset_id,
+            description=description,
+            request_options=request_options,
         )
         return _response.data
 
     def list_experiments(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all experiments using the V2 API.
@@ -316,6 +323,9 @@ class ExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -328,16 +338,20 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.experiments.list_experiments(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.experiments.list_experiments()
         """
-        _response = self._raw_client.list_experiments(request_options=request_options)
+        _response = self._raw_client.list_experiments(authorization=authorization, request_options=request_options)
         return _response.data
 
     def search_experiment(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Search experiments using filters with the V2 API.
@@ -419,6 +433,9 @@ class ExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -433,18 +450,19 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.search_experiment(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.search_experiment(request=request, request_options=request_options)
+        _response = self._raw_client.search_experiment(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def retrieve_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific experiment by ID using the V2 API.
@@ -499,6 +517,9 @@ class ExperimentsClient:
         experiment_id : str
             The ID of the experiment to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -511,17 +532,20 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.retrieve_experiment(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_experiment(experiment_id, request_options=request_options)
+        _response = self._raw_client.retrieve_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    def delete_experiment(self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_experiment(
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Delete an experiment using the V2 API.
         
@@ -568,6 +592,9 @@ class ExperimentsClient:
         experiment_id : str
             The ID of the experiment to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -579,18 +606,19 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.delete_experiment(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_experiment(experiment_id, request_options=request_options)
+        _response = self._raw_client.delete_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def list_experiment_spans(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all spans for an experiment using the V2 API.
@@ -648,6 +676,9 @@ class ExperimentsClient:
         experiment_id : str
             The ID of the experiment to list spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -660,20 +691,22 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.list_experiment_spans(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.list_experiment_spans(experiment_id, request_options=request_options)
+        _response = self._raw_client.list_experiment_spans(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def search_experiment_spans(
         self,
         experiment_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -768,6 +801,9 @@ class ExperimentsClient:
         experiment_id : str
             The ID of the experiment to search spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -782,21 +818,25 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.search_experiment_spans(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
         _response = self._raw_client.search_experiment_spans(
-            experiment_id, request=request, request_options=request_options
+            experiment_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
     def retrieve_experiment_span(
-        self, experiment_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        experiment_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific log from an experiment using the V2 API.
@@ -861,6 +901,9 @@ class ExperimentsClient:
         log_id : str
             The ID of the log to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -873,15 +916,16 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.retrieve_experiment_span(
             experiment_id="experiment_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_experiment_span(experiment_id, log_id, request_options=request_options)
+        _response = self._raw_client.retrieve_experiment_span(
+            experiment_id, log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_experiment_span(
@@ -889,6 +933,7 @@ class ExperimentsClient:
         experiment_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -977,6 +1022,9 @@ class ExperimentsClient:
         log_id : str
             The ID of the log to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -991,17 +1039,16 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.update_experiment_span(
             experiment_id="experiment_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
         _response = self._raw_client.update_experiment_span(
-            experiment_id, log_id, request=request, request_options=request_options
+            experiment_id, log_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -1011,6 +1058,7 @@ class ExperimentsClient:
         *,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
@@ -1163,6 +1211,9 @@ class ExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1175,17 +1226,20 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.experiments.get_experiment_spans_summary(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
             start_time="start_time",
             end_time="end_time",
         )
         """
         _response = self._raw_client.get_experiment_spans_summary(
-            experiment_id, start_time=start_time, end_time=end_time, request_options=request_options
+            experiment_id,
+            start_time=start_time,
+            end_time=end_time,
+            authorization=authorization,
+            request_options=request_options,
         )
         return _response.data
 
@@ -1199,6 +1253,7 @@ class ExperimentsClient:
         sort_by: str,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]:
         """
@@ -1332,6 +1387,9 @@ class ExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1344,11 +1402,10 @@ class ExperimentsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         response = client.experiments.export_experiment_spans(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
             export="export",
             page=1,
             page_size=1,
@@ -1370,6 +1427,7 @@ class ExperimentsClient:
             sort_by=sort_by,
             start_time=start_time,
             end_time=end_time,
+            authorization=authorization,
             request_options=request_options,
         )
 
@@ -1392,6 +1450,7 @@ class AsyncExperimentsClient:
     async def create_experiment(
         self,
         *,
+        authorization: str,
         name: str,
         dataset_id: str,
         description: typing.Optional[str] = OMIT,
@@ -1594,6 +1653,9 @@ class AsyncExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         name : str
             The name of the experiment.
         
@@ -1617,13 +1679,12 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.create_experiment(
+                authorization="Bearer sk_live_xxxxx",
                 name="name",
                 dataset_id="dataset_id",
             )
@@ -1632,12 +1693,16 @@ class AsyncExperimentsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_experiment(
-            name=name, dataset_id=dataset_id, description=description, request_options=request_options
+            authorization=authorization,
+            name=name,
+            dataset_id=dataset_id,
+            description=description,
+            request_options=request_options,
         )
         return _response.data
 
     async def list_experiments(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all experiments using the V2 API.
@@ -1685,6 +1750,9 @@ class AsyncExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1699,22 +1767,28 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            await client.experiments.list_experiments()
+            await client.experiments.list_experiments(
+                authorization="Bearer sk_live_xxxxx",
+            )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_experiments(request_options=request_options)
+        _response = await self._raw_client.list_experiments(
+            authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def search_experiment(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Search experiments using filters with the V2 API.
@@ -1796,6 +1870,9 @@ class AsyncExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1812,24 +1889,25 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.search_experiment(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.search_experiment(request=request, request_options=request_options)
+        _response = await self._raw_client.search_experiment(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific experiment by ID using the V2 API.
@@ -1884,6 +1962,9 @@ class AsyncExperimentsClient:
         experiment_id : str
             The ID of the experiment to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1898,24 +1979,25 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.retrieve_experiment(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_experiment(experiment_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def delete_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
         Delete an experiment using the V2 API.
@@ -1963,6 +2045,9 @@ class AsyncExperimentsClient:
         experiment_id : str
             The ID of the experiment to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1976,24 +2061,25 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.delete_experiment(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_experiment(experiment_id, request_options=request_options)
+        _response = await self._raw_client.delete_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def list_experiment_spans(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all spans for an experiment using the V2 API.
@@ -2051,6 +2137,9 @@ class AsyncExperimentsClient:
         experiment_id : str
             The ID of the experiment to list spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2065,26 +2154,28 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.list_experiment_spans(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_experiment_spans(experiment_id, request_options=request_options)
+        _response = await self._raw_client.list_experiment_spans(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def search_experiment_spans(
         self,
         experiment_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -2179,6 +2270,9 @@ class AsyncExperimentsClient:
         experiment_id : str
             The ID of the experiment to search spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2195,14 +2289,13 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.search_experiment_spans(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -2210,12 +2303,17 @@ class AsyncExperimentsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.search_experiment_spans(
-            experiment_id, request=request, request_options=request_options
+            experiment_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
     async def retrieve_experiment_span(
-        self, experiment_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        experiment_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific log from an experiment using the V2 API.
@@ -2280,6 +2378,9 @@ class AsyncExperimentsClient:
         log_id : str
             The ID of the log to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2294,22 +2395,21 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.retrieve_experiment_span(
                 experiment_id="experiment_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
         _response = await self._raw_client.retrieve_experiment_span(
-            experiment_id, log_id, request_options=request_options
+            experiment_id, log_id, authorization=authorization, request_options=request_options
         )
         return _response.data
 
@@ -2318,6 +2418,7 @@ class AsyncExperimentsClient:
         experiment_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -2406,6 +2507,9 @@ class AsyncExperimentsClient:
         log_id : str
             The ID of the log to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2422,15 +2526,14 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.update_experiment_span(
                 experiment_id="experiment_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -2438,7 +2541,7 @@ class AsyncExperimentsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.update_experiment_span(
-            experiment_id, log_id, request=request, request_options=request_options
+            experiment_id, log_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -2448,6 +2551,7 @@ class AsyncExperimentsClient:
         *,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
@@ -2600,6 +2704,9 @@ class AsyncExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2614,14 +2721,13 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.experiments.get_experiment_spans_summary(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
                 start_time="start_time",
                 end_time="end_time",
             )
@@ -2630,7 +2736,11 @@ class AsyncExperimentsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.get_experiment_spans_summary(
-            experiment_id, start_time=start_time, end_time=end_time, request_options=request_options
+            experiment_id,
+            start_time=start_time,
+            end_time=end_time,
+            authorization=authorization,
+            request_options=request_options,
         )
         return _response.data
 
@@ -2644,6 +2754,7 @@ class AsyncExperimentsClient:
         sort_by: str,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]:
         """
@@ -2777,6 +2888,9 @@ class AsyncExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2791,14 +2905,13 @@ class AsyncExperimentsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             response = await client.experiments.export_experiment_spans(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
                 export="export",
                 page=1,
                 page_size=1,
@@ -2824,5 +2937,6 @@ class AsyncExperimentsClient:
             sort_by=sort_by,
             start_time=start_time,
             end_time=end_time,
+            authorization=authorization,
             request_options=request_options,
         )

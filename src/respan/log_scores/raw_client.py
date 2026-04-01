@@ -21,7 +21,7 @@ class RawLogScoresClient:
         self._client_wrapper = client_wrapper
 
     def list_span_scores(
-        self, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves all scores associated with a specific log.
@@ -92,6 +92,9 @@ class RawLogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -103,6 +106,9 @@ class RawLogScoresClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/logs/{jsonable_encoder(log_id)}/scores/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -135,6 +141,7 @@ class RawLogScoresClient:
         self,
         log_id: str,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -224,6 +231,9 @@ class RawLogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan. Either this or evaluator_slug must be provided.
 
@@ -263,6 +273,7 @@ class RawLogScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -294,7 +305,7 @@ class RawLogScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[RetrieveSpanScoreResponse]:
         """
         Gets detailed information about a specific score for a log.
@@ -376,6 +387,9 @@ class RawLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -387,6 +401,9 @@ class RawLogScoresClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -416,7 +433,7 @@ class RawLogScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         Removes a score from a log.
@@ -449,6 +466,9 @@ class RawLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -459,6 +479,9 @@ class RawLogScoresClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -485,6 +508,7 @@ class RawLogScoresClient:
         log_id: str,
         score_id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -559,6 +583,9 @@ class RawLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value.
 
@@ -590,6 +617,7 @@ class RawLogScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -626,7 +654,7 @@ class AsyncRawLogScoresClient:
         self._client_wrapper = client_wrapper
 
     async def list_span_scores(
-        self, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves all scores associated with a specific log.
@@ -697,6 +725,9 @@ class AsyncRawLogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -708,6 +739,9 @@ class AsyncRawLogScoresClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/logs/{jsonable_encoder(log_id)}/scores/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -740,6 +774,7 @@ class AsyncRawLogScoresClient:
         self,
         log_id: str,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -829,6 +864,9 @@ class AsyncRawLogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan. Either this or evaluator_slug must be provided.
 
@@ -868,6 +906,7 @@ class AsyncRawLogScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -899,7 +938,7 @@ class AsyncRawLogScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[RetrieveSpanScoreResponse]:
         """
         Gets detailed information about a specific score for a log.
@@ -981,6 +1020,9 @@ class AsyncRawLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -992,6 +1034,9 @@ class AsyncRawLogScoresClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1021,7 +1066,7 @@ class AsyncRawLogScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Removes a score from a log.
@@ -1054,6 +1099,9 @@ class AsyncRawLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1064,6 +1112,9 @@ class AsyncRawLogScoresClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1090,6 +1141,7 @@ class AsyncRawLogScoresClient:
         log_id: str,
         score_id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -1164,6 +1216,9 @@ class AsyncRawLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value.
 
@@ -1195,6 +1250,7 @@ class AsyncRawLogScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
