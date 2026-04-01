@@ -6,8 +6,11 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .bulk_create_spans_response import BulkCreateSpansResponse
     from .create_span_request_input import CreateSpanRequestInput
+    from .create_span_request_log_type import CreateSpanRequestLogType
     from .create_span_request_output import CreateSpanRequestOutput
+    from .create_span_request_status import CreateSpanRequestStatus
     from .create_span_request_tool_choice import CreateSpanRequestToolChoice
     from .create_span_request_warnings import CreateSpanRequestWarnings
     from .create_span_response import CreateSpanResponse
@@ -19,8 +22,11 @@ if typing.TYPE_CHECKING:
     from .retrieve_span_response_limit_info import RetrieveSpanResponseLimitInfo
     from .retrieve_span_response_limit_info_limits_item import RetrieveSpanResponseLimitInfoLimitsItem
 _dynamic_imports: typing.Dict[str, str] = {
+    "BulkCreateSpansResponse": ".bulk_create_spans_response",
     "CreateSpanRequestInput": ".create_span_request_input",
+    "CreateSpanRequestLogType": ".create_span_request_log_type",
     "CreateSpanRequestOutput": ".create_span_request_output",
+    "CreateSpanRequestStatus": ".create_span_request_status",
     "CreateSpanRequestToolChoice": ".create_span_request_tool_choice",
     "CreateSpanRequestWarnings": ".create_span_request_warnings",
     "CreateSpanResponse": ".create_span_response",
@@ -56,8 +62,11 @@ def __dir__():
 
 
 __all__ = [
+    "BulkCreateSpansResponse",
     "CreateSpanRequestInput",
+    "CreateSpanRequestLogType",
     "CreateSpanRequestOutput",
+    "CreateSpanRequestStatus",
     "CreateSpanRequestToolChoice",
     "CreateSpanRequestWarnings",
     "CreateSpanResponse",

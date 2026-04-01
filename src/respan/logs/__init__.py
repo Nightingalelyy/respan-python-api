@@ -7,8 +7,11 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .types import (
+        BulkCreateSpansResponse,
         CreateSpanRequestInput,
+        CreateSpanRequestLogType,
         CreateSpanRequestOutput,
+        CreateSpanRequestStatus,
         CreateSpanRequestToolChoice,
         CreateSpanRequestWarnings,
         CreateSpanResponse,
@@ -21,8 +24,11 @@ if typing.TYPE_CHECKING:
         RetrieveSpanResponseLimitInfoLimitsItem,
     )
 _dynamic_imports: typing.Dict[str, str] = {
+    "BulkCreateSpansResponse": ".types",
     "CreateSpanRequestInput": ".types",
+    "CreateSpanRequestLogType": ".types",
     "CreateSpanRequestOutput": ".types",
+    "CreateSpanRequestStatus": ".types",
     "CreateSpanRequestToolChoice": ".types",
     "CreateSpanRequestWarnings": ".types",
     "CreateSpanResponse": ".types",
@@ -58,8 +64,11 @@ def __dir__():
 
 
 __all__ = [
+    "BulkCreateSpansResponse",
     "CreateSpanRequestInput",
+    "CreateSpanRequestLogType",
     "CreateSpanRequestOutput",
+    "CreateSpanRequestStatus",
     "CreateSpanRequestToolChoice",
     "CreateSpanRequestWarnings",
     "CreateSpanResponse",

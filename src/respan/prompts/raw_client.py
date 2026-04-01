@@ -9,8 +9,13 @@ from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..errors.bad_request_error import BadRequestError
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
 from .types.create_version_response import CreateVersionResponse
+from .types.get_prompts_summary_response import GetPromptsSummaryResponse
+from .types.get_prompts_summary_with_filters_response import GetPromptsSummaryWithFiltersResponse
+from .types.list_prompts_response import ListPromptsResponse
 from .types.update_prompt_version_response import UpdatePromptVersionResponse
 
 # this is used as the default value for optional parameters
@@ -229,6 +234,94 @@ class RawPromptsClient:
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def retrieve_prompt(
+        self, prompt_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Retrieves a specific prompt by ID, including its current version, live version, and tags.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(url, headers=headers)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[typing.Dict[str, typing.Any]]
+            Prompt details
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -845,6 +938,97 @@ class RawPromptsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def retrieve_prompt_version(
+        self, prompt_id: str, version: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Retrieves a specific version of a prompt by version number.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(url, headers=headers)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        version : str
+            The version number
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[typing.Dict[str, typing.Any]]
+            Prompt version details
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/versions/{jsonable_encoder(version)}/",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     def delete_version(
         self, prompt_id: str, version: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
@@ -929,7 +1113,7 @@ class RawPromptsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdatePromptVersionResponse]:
         """
-        You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
+        You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, tools, and whether to deploy this version as the live version.
 
 
         - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
@@ -994,19 +1178,6 @@ class RawPromptsClient:
         ```
 
 
-        - `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "load_balance_models": [
-            {"model": "gpt-4o", "weight": 0.7},
-            {"model": "gpt-4o-mini", "weight": 0.3}
-          ],
-        }
-        ```
-
 
         - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
 
@@ -1060,10 +1231,6 @@ class RawPromptsClient:
           "presence_penalty": 0.0,
           "variables": {},
           "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-          "load_balance_models": [
-            {"model": "gpt-3.5-turbo", "weight": 0.7},
-            {"model": "gpt-4", "weight": 0.3}
-          ],
         }
         headers = {
             "Authorization": f"Bearer {api_key}",
@@ -1098,10 +1265,6 @@ class RawPromptsClient:
                 presence_penalty: 0.0,
                 variables: {},
                 fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-                load_balance_models: [
-                    {model: "gpt-3.5-turbo", weight: 0.7},
-                    {model: "gpt-4", weight: 0.3}
-                ],
             })
         })
         .then(response => response.json())
@@ -1148,6 +1311,514 @@ class RawPromptsClient:
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def list_prompts(
+        self,
+        *,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        sort_by: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[ListPromptsResponse]:
+        """
+        Lists prompts with advanced filtering and pagination.
+
+        **Query Parameters:**
+        - `page` (integer, optional): Page number (default: 1)
+        - `page_size` (integer, optional): Number of items per page (default: 25, max: 100)
+        - `sort_by` (string, optional): Sort field (e.g., `-current_version__updated_at`, `-id`)
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/list/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        params = {
+            "page": 1,
+            "page_size": 25
+        }
+
+        response = requests.get(url, headers=headers, params=params)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/list/?page=1&page_size=25', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        page : typing.Optional[int]
+            Page number
+
+        page_size : typing.Optional[int]
+            Number of items per page (max: 100)
+
+        sort_by : typing.Optional[str]
+            Sort field (e.g., -current_version__updated_at, -id)
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[ListPromptsResponse]
+            Paginated list of prompts
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "api/prompts/list/",
+            method="GET",
+            params={
+                "page": page,
+                "page_size": page_size,
+                "sort_by": sort_by,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListPromptsResponse,
+                    parse_obj_as(
+                        type_=ListPromptsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def get_prompts_summary(
+        self, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[GetPromptsSummaryResponse]:
+        """
+        Returns summary statistics for all prompts.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/summary/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(url, headers=headers)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/summary/', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[GetPromptsSummaryResponse]
+            Summary statistics for prompts
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "api/prompts/summary/",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    GetPromptsSummaryResponse,
+                    parse_obj_as(
+                        type_=GetPromptsSummaryResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def get_prompts_summary_with_filters(
+        self,
+        *,
+        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[GetPromptsSummaryWithFiltersResponse]:
+        """
+        Returns summary statistics for prompts matching the given filters. When no filters are provided, returns the total count across all prompts.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/summary/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "filters": {
+                "name": {
+                    "operator": "icontains",
+                    "value": "support"
+                }
+            }
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/summary/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            filters: {
+              name: {
+                operator: 'icontains',
+                value: 'support'
+              }
+            }
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        filters : typing.Optional[typing.Dict[str, typing.Any]]
+            Filter criteria for prompts
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[GetPromptsSummaryWithFiltersResponse]
+            Summary statistics for prompts matching filters
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "api/prompts/summary/",
+            method="POST",
+            json={
+                "filters": filters,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    GetPromptsSummaryWithFiltersResponse,
+                    parse_obj_as(
+                        type_=GetPromptsSummaryWithFiltersResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def commit_draft_version(
+        self,
+        prompt_id: str,
+        *,
+        description: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Atomically commits the current draft version. This creates a new readonly snapshot of the draft content and bumps the draft version number by 1.
+
+
+        - `description` *string*: Commit message describing the changes.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/commits/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "description": "Improved system prompt for better context handling"
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/commits/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            description: 'Improved system prompt for better context handling'
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        description : typing.Optional[str]
+            Commit description to store on the committed version
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[typing.Dict[str, typing.Any]]
+            Committed version created
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/commits/",
+            method="POST",
+            json={
+                "description": description,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def deploy_committed_version(
+        self, prompt_id: str, *, version: int, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Sets a committed version as the live (deployed) version. The version must be committed (readonly) first. Deploying a new version automatically un-deploys the previous live version.
+
+
+        - `version` *integer* **required**: The version number to deploy.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/deployments/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "version": 3
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/deployments/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            version: 3
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        version : int
+            The committed version number to deploy
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[typing.Dict[str, typing.Any]]
+            Version deployed successfully
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/deployments/",
+            method="POST",
+            json={
+                "version": version,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1375,6 +2046,94 @@ class AsyncRawPromptsClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def retrieve_prompt(
+        self, prompt_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Retrieves a specific prompt by ID, including its current version, live version, and tags.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(url, headers=headers)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[typing.Dict[str, typing.Any]]
+            Prompt details
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1991,6 +2750,97 @@ class AsyncRawPromptsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    async def retrieve_prompt_version(
+        self, prompt_id: str, version: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Retrieves a specific version of a prompt by version number.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(url, headers=headers)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        version : str
+            The version number
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[typing.Dict[str, typing.Any]]
+            Prompt version details
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/versions/{jsonable_encoder(version)}/",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     async def delete_version(
         self, prompt_id: str, version: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
@@ -2075,7 +2925,7 @@ class AsyncRawPromptsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdatePromptVersionResponse]:
         """
-        You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
+        You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, tools, and whether to deploy this version as the live version.
 
 
         - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
@@ -2140,19 +2990,6 @@ class AsyncRawPromptsClient:
         ```
 
 
-        - `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "load_balance_models": [
-            {"model": "gpt-4o", "weight": 0.7},
-            {"model": "gpt-4o-mini", "weight": 0.3}
-          ],
-        }
-        ```
-
 
         - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
 
@@ -2206,10 +3043,6 @@ class AsyncRawPromptsClient:
           "presence_penalty": 0.0,
           "variables": {},
           "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-          "load_balance_models": [
-            {"model": "gpt-3.5-turbo", "weight": 0.7},
-            {"model": "gpt-4", "weight": 0.3}
-          ],
         }
         headers = {
             "Authorization": f"Bearer {api_key}",
@@ -2244,10 +3077,6 @@ class AsyncRawPromptsClient:
                 presence_penalty: 0.0,
                 variables: {},
                 fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-                load_balance_models: [
-                    {model: "gpt-3.5-turbo", weight: 0.7},
-                    {model: "gpt-4", weight: 0.3}
-                ],
             })
         })
         .then(response => response.json())
@@ -2294,6 +3123,514 @@ class AsyncRawPromptsClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def list_prompts(
+        self,
+        *,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        sort_by: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[ListPromptsResponse]:
+        """
+        Lists prompts with advanced filtering and pagination.
+
+        **Query Parameters:**
+        - `page` (integer, optional): Page number (default: 1)
+        - `page_size` (integer, optional): Number of items per page (default: 25, max: 100)
+        - `sort_by` (string, optional): Sort field (e.g., `-current_version__updated_at`, `-id`)
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/list/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        params = {
+            "page": 1,
+            "page_size": 25
+        }
+
+        response = requests.get(url, headers=headers, params=params)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/list/?page=1&page_size=25', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        page : typing.Optional[int]
+            Page number
+
+        page_size : typing.Optional[int]
+            Number of items per page (max: 100)
+
+        sort_by : typing.Optional[str]
+            Sort field (e.g., -current_version__updated_at, -id)
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[ListPromptsResponse]
+            Paginated list of prompts
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "api/prompts/list/",
+            method="GET",
+            params={
+                "page": page,
+                "page_size": page_size,
+                "sort_by": sort_by,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListPromptsResponse,
+                    parse_obj_as(
+                        type_=ListPromptsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def get_prompts_summary(
+        self, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[GetPromptsSummaryResponse]:
+        """
+        Returns summary statistics for all prompts.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/summary/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(url, headers=headers)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/summary/', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          }
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[GetPromptsSummaryResponse]
+            Summary statistics for prompts
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "api/prompts/summary/",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    GetPromptsSummaryResponse,
+                    parse_obj_as(
+                        type_=GetPromptsSummaryResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def get_prompts_summary_with_filters(
+        self,
+        *,
+        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[GetPromptsSummaryWithFiltersResponse]:
+        """
+        Returns summary statistics for prompts matching the given filters. When no filters are provided, returns the total count across all prompts.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/summary/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "filters": {
+                "name": {
+                    "operator": "icontains",
+                    "value": "support"
+                }
+            }
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/summary/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            filters: {
+              name: {
+                operator: 'icontains',
+                value: 'support'
+              }
+            }
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        filters : typing.Optional[typing.Dict[str, typing.Any]]
+            Filter criteria for prompts
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[GetPromptsSummaryWithFiltersResponse]
+            Summary statistics for prompts matching filters
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "api/prompts/summary/",
+            method="POST",
+            json={
+                "filters": filters,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    GetPromptsSummaryWithFiltersResponse,
+                    parse_obj_as(
+                        type_=GetPromptsSummaryWithFiltersResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def commit_draft_version(
+        self,
+        prompt_id: str,
+        *,
+        description: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Atomically commits the current draft version. This creates a new readonly snapshot of the draft content and bumps the draft version number by 1.
+
+
+        - `description` *string*: Commit message describing the changes.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/commits/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "description": "Improved system prompt for better context handling"
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/commits/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            description: 'Improved system prompt for better context handling'
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        description : typing.Optional[str]
+            Commit description to store on the committed version
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[typing.Dict[str, typing.Any]]
+            Committed version created
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/commits/",
+            method="POST",
+            json={
+                "description": description,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def deploy_committed_version(
+        self, prompt_id: str, *, version: int, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        """
+        Sets a committed version as the live (deployed) version. The version must be committed (readonly) first. Deploying a new version automatically un-deploys the previous live version.
+
+
+        - `version` *integer* **required**: The version number to deploy.
+
+
+        ```Python Python
+        import requests
+
+        url = "https://api.respan.ai/api/prompts/{prompt_id}/deployments/"
+        api_key = "YOUR_RESPAN_API_KEY"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "version": 3
+        }
+
+        response = requests.post(url, headers=headers, json=data)
+        print(response.json())
+        ```
+
+        ```TypeScript TypeScript
+        fetch('https://api.respan.ai/api/prompts/{prompt_id}/deployments/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
+          },
+          body: JSON.stringify({
+            version: 3
+          })
+        })
+        .then(response => response.json())
+        .then(data => console.log(data));
+        ```
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        version : int
+            The committed version number to deploy
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[typing.Dict[str, typing.Any]]
+            Version deployed successfully
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/prompts/{jsonable_encoder(prompt_id)}/deployments/",
+            method="POST",
+            json={
+                "version": version,
+            },
+            headers={
+                "content-type": "application/json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.Dict[str, typing.Any],
+                    parse_obj_as(
+                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
