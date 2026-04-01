@@ -32,7 +32,9 @@ class ModelsClient:
         """
         return self._raw_client
 
-    def list_models(self, *, request_options: typing.Optional[RequestOptions] = None) -> typing.Dict[str, typing.Any]:
+    def list_models(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.Dict[str, typing.Any]:
         """
         - *array*: A list of models.
 
@@ -121,6 +123,9 @@ class ModelsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -133,17 +138,18 @@ class ModelsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.models.list_models(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.models.list_models()
         """
-        _response = self._raw_client.list_models(request_options=request_options)
+        _response = self._raw_client.list_models(authorization=authorization, request_options=request_options)
         return _response.data
 
     def list_custom_models(
         self,
         *,
+        authorization: str,
         sort_by: typing.Optional[str] = None,
         all_: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -260,6 +266,9 @@ class ModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         sort_by : typing.Optional[str]
             Field to sort by.
         
@@ -278,17 +287,20 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.models.list_custom_models(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.models.list_custom_models()
         """
-        _response = self._raw_client.list_custom_models(sort_by=sort_by, all_=all_, request_options=request_options)
+        _response = self._raw_client.list_custom_models(
+            authorization=authorization, sort_by=sort_by, all_=all_, request_options=request_options
+        )
         return _response.data
 
     def create_custom_model(
         self,
         *,
+        authorization: str,
         model_name: str,
         base_model_name: typing.Optional[str] = OMIT,
         display_name: typing.Optional[str] = OMIT,
@@ -536,6 +548,9 @@ class ModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         model_name : str
             Unique model name within your organization. This will be used to reference the model in API calls.
         
@@ -590,14 +605,14 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.create_custom_model(
+            authorization="Bearer sk_live_xxxxx",
             model_name="model_name",
         )
         """
         _response = self._raw_client.create_custom_model(
+            authorization=authorization,
             model_name=model_name,
             base_model_name=base_model_name,
             display_name=display_name,
@@ -617,7 +632,7 @@ class ModelsClient:
         return _response.data
 
     def retrieve_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific model by its model name. Returns detailed configuration including associated provider and supported parameters.
@@ -728,6 +743,9 @@ class ModelsClient:
         model_name : str
             The model's unique name. Can include slashes (e.g., openai/gpt-4).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -740,17 +758,20 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.retrieve_custom_model(
             model_name="model_name",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_custom_model(model_name, request_options=request_options)
+        _response = self._raw_client.retrieve_custom_model(
+            model_name, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    def delete_custom_model(self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_custom_model(
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Delete a specific custom model from your organization.
         
@@ -836,6 +857,9 @@ class ModelsClient:
         model_name : str
             The model's unique name to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -847,20 +871,22 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.delete_custom_model(
             model_name="model_name",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_custom_model(model_name, request_options=request_options)
+        _response = self._raw_client.delete_custom_model(
+            model_name, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_custom_model(
         self,
         model_name: str,
         *,
+        authorization: str,
         display_name: typing.Optional[str] = OMIT,
         custom_provider_id: typing.Optional[UpdateCustomModelRequestCustomProviderId] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
@@ -1075,6 +1101,9 @@ class ModelsClient:
         model_name : str
             The model's unique name to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         display_name : typing.Optional[str]
             Human-readable display name for the model.
         
@@ -1120,15 +1149,15 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.update_custom_model(
             model_name="model_name",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_custom_model(
             model_name,
+            authorization=authorization,
             display_name=display_name,
             custom_provider_id=custom_provider_id,
             input_cost=input_cost,
@@ -1145,7 +1174,7 @@ class ModelsClient:
         return _response.data
 
     def list_custom_providers(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve all custom providers for your organization. Custom providers allow you to configure custom LLM API endpoints with your own credentials and settings.
@@ -1219,6 +1248,9 @@ class ModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1231,17 +1263,18 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.models.list_custom_providers(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.models.list_custom_providers()
         """
-        _response = self._raw_client.list_custom_providers(request_options=request_options)
+        _response = self._raw_client.list_custom_providers(authorization=authorization, request_options=request_options)
         return _response.data
 
     def create_custom_provider(
         self,
         *,
+        authorization: str,
         provider_id: str,
         provider_name: str,
         api_key: typing.Optional[str] = OMIT,
@@ -1412,6 +1445,9 @@ class ModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_id : str
             Unique provider identifier within your organization.
         
@@ -1436,15 +1472,15 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.create_custom_provider(
+            authorization="Bearer sk_live_xxxxx",
             provider_id="provider_id",
             provider_name="provider_name",
         )
         """
         _response = self._raw_client.create_custom_provider(
+            authorization=authorization,
             provider_id=provider_id,
             provider_name=provider_name,
             api_key=api_key,
@@ -1454,7 +1490,7 @@ class ModelsClient:
         return _response.data
 
     def retrieve_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific custom provider by its primary key ID.
@@ -1543,6 +1579,9 @@ class ModelsClient:
         provider_id : int
             The provider's primary key ID (numeric database ID).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1555,18 +1594,19 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.retrieve_custom_provider(
             provider_id=1,
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_custom_provider(provider_id, request_options=request_options)
+        _response = self._raw_client.retrieve_custom_provider(
+            provider_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def delete_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
         Delete a specific custom provider from your organization.
@@ -1656,6 +1696,9 @@ class ModelsClient:
         provider_id : int
             The provider's primary key ID to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1667,20 +1710,22 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.delete_custom_provider(
             provider_id=1,
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_custom_provider(provider_id, request_options=request_options)
+        _response = self._raw_client.delete_custom_provider(
+            provider_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_custom_provider(
         self,
         provider_id: int,
         *,
+        authorization: str,
         provider_name: typing.Optional[str] = OMIT,
         api_key: typing.Optional[str] = OMIT,
         extra_kwargs: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -1833,6 +1878,9 @@ class ModelsClient:
         provider_id : int
             The provider's primary key ID to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_name : typing.Optional[str]
             Human-readable provider name.
         
@@ -1854,15 +1902,15 @@ class ModelsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.models.update_custom_provider(
             provider_id=1,
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_custom_provider(
             provider_id,
+            authorization=authorization,
             provider_name=provider_name,
             api_key=api_key,
             extra_kwargs=extra_kwargs,
@@ -1887,7 +1935,7 @@ class AsyncModelsClient:
         return self._raw_client
 
     async def list_models(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         - *array*: A list of models.
@@ -1977,6 +2025,9 @@ class AsyncModelsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1991,23 +2042,24 @@ class AsyncModelsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.models.list_models()
+            await client.models.list_models(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_models(request_options=request_options)
+        _response = await self._raw_client.list_models(authorization=authorization, request_options=request_options)
         return _response.data
 
     async def list_custom_models(
         self,
         *,
+        authorization: str,
         sort_by: typing.Optional[str] = None,
         all_: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2124,6 +2176,9 @@ class AsyncModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         sort_by : typing.Optional[str]
             Field to sort by.
         
@@ -2144,25 +2199,26 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            await client.models.list_custom_models()
+            await client.models.list_custom_models(
+                authorization="Bearer sk_live_xxxxx",
+            )
         
         
         asyncio.run(main())
         """
         _response = await self._raw_client.list_custom_models(
-            sort_by=sort_by, all_=all_, request_options=request_options
+            authorization=authorization, sort_by=sort_by, all_=all_, request_options=request_options
         )
         return _response.data
 
     async def create_custom_model(
         self,
         *,
+        authorization: str,
         model_name: str,
         base_model_name: typing.Optional[str] = OMIT,
         display_name: typing.Optional[str] = OMIT,
@@ -2410,6 +2466,9 @@ class AsyncModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         model_name : str
             Unique model name within your organization. This will be used to reference the model in API calls.
         
@@ -2466,13 +2525,12 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.create_custom_model(
+                authorization="Bearer sk_live_xxxxx",
                 model_name="model_name",
             )
         
@@ -2480,6 +2538,7 @@ class AsyncModelsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_custom_model(
+            authorization=authorization,
             model_name=model_name,
             base_model_name=base_model_name,
             display_name=display_name,
@@ -2499,7 +2558,7 @@ class AsyncModelsClient:
         return _response.data
 
     async def retrieve_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific model by its model name. Returns detailed configuration including associated provider and supported parameters.
@@ -2610,6 +2669,9 @@ class AsyncModelsClient:
         model_name : str
             The model's unique name. Can include slashes (e.g., openai/gpt-4).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2624,24 +2686,25 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.retrieve_custom_model(
                 model_name="model_name",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_custom_model(model_name, request_options=request_options)
+        _response = await self._raw_client.retrieve_custom_model(
+            model_name, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def delete_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
         Delete a specific custom model from your organization.
@@ -2728,6 +2791,9 @@ class AsyncModelsClient:
         model_name : str
             The model's unique name to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2741,26 +2807,28 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.delete_custom_model(
                 model_name="model_name",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_custom_model(model_name, request_options=request_options)
+        _response = await self._raw_client.delete_custom_model(
+            model_name, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_custom_model(
         self,
         model_name: str,
         *,
+        authorization: str,
         display_name: typing.Optional[str] = OMIT,
         custom_provider_id: typing.Optional[UpdateCustomModelRequestCustomProviderId] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
@@ -2975,6 +3043,9 @@ class AsyncModelsClient:
         model_name : str
             The model's unique name to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         display_name : typing.Optional[str]
             Human-readable display name for the model.
         
@@ -3022,14 +3093,13 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.update_custom_model(
                 model_name="model_name",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
@@ -3037,6 +3107,7 @@ class AsyncModelsClient:
         """
         _response = await self._raw_client.update_custom_model(
             model_name,
+            authorization=authorization,
             display_name=display_name,
             custom_provider_id=custom_provider_id,
             input_cost=input_cost,
@@ -3053,7 +3124,7 @@ class AsyncModelsClient:
         return _response.data
 
     async def list_custom_providers(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve all custom providers for your organization. Custom providers allow you to configure custom LLM API endpoints with your own credentials and settings.
@@ -3127,6 +3198,9 @@ class AsyncModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3141,23 +3215,26 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            await client.models.list_custom_providers()
+            await client.models.list_custom_providers(
+                authorization="Bearer sk_live_xxxxx",
+            )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_custom_providers(request_options=request_options)
+        _response = await self._raw_client.list_custom_providers(
+            authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def create_custom_provider(
         self,
         *,
+        authorization: str,
         provider_id: str,
         provider_name: str,
         api_key: typing.Optional[str] = OMIT,
@@ -3328,6 +3405,9 @@ class AsyncModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_id : str
             Unique provider identifier within your organization.
         
@@ -3354,13 +3434,12 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.create_custom_provider(
+                authorization="Bearer sk_live_xxxxx",
                 provider_id="provider_id",
                 provider_name="provider_name",
             )
@@ -3369,6 +3448,7 @@ class AsyncModelsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_custom_provider(
+            authorization=authorization,
             provider_id=provider_id,
             provider_name=provider_name,
             api_key=api_key,
@@ -3378,7 +3458,7 @@ class AsyncModelsClient:
         return _response.data
 
     async def retrieve_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a specific custom provider by its primary key ID.
@@ -3467,6 +3547,9 @@ class AsyncModelsClient:
         provider_id : int
             The provider's primary key ID (numeric database ID).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3481,24 +3564,25 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.retrieve_custom_provider(
                 provider_id=1,
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_custom_provider(provider_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_custom_provider(
+            provider_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def delete_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
         Delete a specific custom provider from your organization.
@@ -3588,6 +3672,9 @@ class AsyncModelsClient:
         provider_id : int
             The provider's primary key ID to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3601,26 +3688,28 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.delete_custom_provider(
                 provider_id=1,
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_custom_provider(provider_id, request_options=request_options)
+        _response = await self._raw_client.delete_custom_provider(
+            provider_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_custom_provider(
         self,
         provider_id: int,
         *,
+        authorization: str,
         provider_name: typing.Optional[str] = OMIT,
         api_key: typing.Optional[str] = OMIT,
         extra_kwargs: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -3773,6 +3862,9 @@ class AsyncModelsClient:
         provider_id : int
             The provider's primary key ID to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_name : typing.Optional[str]
             Human-readable provider name.
         
@@ -3796,14 +3888,13 @@ class AsyncModelsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.models.update_custom_provider(
                 provider_id=1,
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
@@ -3811,6 +3902,7 @@ class AsyncModelsClient:
         """
         _response = await self._raw_client.update_custom_provider(
             provider_id,
+            authorization=authorization,
             provider_name=provider_name,
             api_key=api_key,
             extra_kwargs=extra_kwargs,

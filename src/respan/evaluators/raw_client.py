@@ -26,7 +26,7 @@ class RawEvaluatorsClient:
         self._client_wrapper = client_wrapper
 
     def list_evaluators(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[ListEvaluatorsResponse]:
         """
         Returns a paginated list of evaluators for your organization.
@@ -287,6 +287,9 @@ class RawEvaluatorsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -298,6 +301,9 @@ class RawEvaluatorsClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/evaluators/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -327,7 +333,11 @@ class RawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def create_evaluator(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateEvaluatorResponse]:
         """
         Creates a new evaluator for your organization. You must specify `type` and `score_value_type`. The `eval_class` field is optional and only used for pre-built templates.
@@ -1005,6 +1015,9 @@ class RawEvaluatorsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1021,6 +1034,7 @@ class RawEvaluatorsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1052,7 +1066,7 @@ class RawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[RetrieveEvaluatorResponse]:
         """
         Retrieves detailed information about a specific evaluator, including full configuration.
@@ -1419,6 +1433,9 @@ class RawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1430,6 +1447,9 @@ class RawEvaluatorsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1459,7 +1479,7 @@ class RawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[DeleteEvaluatorResponse]:
         """
         Permanently deletes an evaluator from your organization.
@@ -1713,6 +1733,9 @@ class RawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1724,6 +1747,9 @@ class RawEvaluatorsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1756,6 +1782,7 @@ class RawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateEvaluatorResponse]:
@@ -2249,6 +2276,9 @@ class RawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2265,6 +2295,7 @@ class RawEvaluatorsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2299,6 +2330,7 @@ class RawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[RunEvaluatorResponse]:
@@ -2801,6 +2833,9 @@ class RawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2817,6 +2852,7 @@ class RawEvaluatorsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2853,7 +2889,7 @@ class AsyncRawEvaluatorsClient:
         self._client_wrapper = client_wrapper
 
     async def list_evaluators(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[ListEvaluatorsResponse]:
         """
         Returns a paginated list of evaluators for your organization.
@@ -3114,6 +3150,9 @@ class AsyncRawEvaluatorsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3125,6 +3164,9 @@ class AsyncRawEvaluatorsClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/evaluators/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3154,7 +3196,11 @@ class AsyncRawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def create_evaluator(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateEvaluatorResponse]:
         """
         Creates a new evaluator for your organization. You must specify `type` and `score_value_type`. The `eval_class` field is optional and only used for pre-built templates.
@@ -3832,6 +3878,9 @@ class AsyncRawEvaluatorsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -3848,6 +3897,7 @@ class AsyncRawEvaluatorsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3879,7 +3929,7 @@ class AsyncRawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[RetrieveEvaluatorResponse]:
         """
         Retrieves detailed information about a specific evaluator, including full configuration.
@@ -4246,6 +4296,9 @@ class AsyncRawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -4257,6 +4310,9 @@ class AsyncRawEvaluatorsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -4286,7 +4342,7 @@ class AsyncRawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[DeleteEvaluatorResponse]:
         """
         Permanently deletes an evaluator from your organization.
@@ -4540,6 +4596,9 @@ class AsyncRawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -4551,6 +4610,9 @@ class AsyncRawEvaluatorsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -4583,6 +4645,7 @@ class AsyncRawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateEvaluatorResponse]:
@@ -5076,6 +5139,9 @@ class AsyncRawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -5092,6 +5158,7 @@ class AsyncRawEvaluatorsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -5126,6 +5193,7 @@ class AsyncRawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[RunEvaluatorResponse]:
@@ -5628,6 +5696,9 @@ class AsyncRawEvaluatorsClient:
         evaluator_id : str
             Evaluator Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -5644,6 +5715,7 @@ class AsyncRawEvaluatorsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,

@@ -27,6 +27,7 @@ class CreditTransactionsClient:
     def credit_transactions_list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -178,6 +179,9 @@ class CreditTransactionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[int]
             Page number for pagination.
         
@@ -196,10 +200,10 @@ class CreditTransactionsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        response = client.credit_transactions.credit_transactions_list(
+            authorization="Bearer sk_live_xxxxx",
         )
-        response = client.credit_transactions.credit_transactions_list()
         for item in response:
             yield item
         # alternatively, you can paginate page-by-page
@@ -207,11 +211,11 @@ class CreditTransactionsClient:
             yield page
         """
         return self._raw_client.credit_transactions_list(
-            page=page, page_size=page_size, request_options=request_options
+            authorization=authorization, page=page, page_size=page_size, request_options=request_options
         )
 
     def credit_transactions_retrieve(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves detailed information about a specific credit transaction. All users can view transactions for their organization.
@@ -334,6 +338,9 @@ class CreditTransactionsClient:
         id : str
             The unique identifier of the transaction to retrieve (e.g., ct_1a2b3c4d5e6f7g8h)
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -346,14 +353,15 @@ class CreditTransactionsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.credit_transactions.credit_transactions_retrieve(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.credit_transactions_retrieve(id, request_options=request_options)
+        _response = self._raw_client.credit_transactions_retrieve(
+            id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
 
@@ -375,6 +383,7 @@ class AsyncCreditTransactionsClient:
     async def credit_transactions_list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -526,6 +535,9 @@ class AsyncCreditTransactionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[int]
             Page number for pagination.
         
@@ -546,13 +558,13 @@ class AsyncCreditTransactionsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            response = await client.credit_transactions.credit_transactions_list()
+            response = await client.credit_transactions.credit_transactions_list(
+                authorization="Bearer sk_live_xxxxx",
+            )
             async for item in response:
                 yield item
         
@@ -564,11 +576,11 @@ class AsyncCreditTransactionsClient:
         asyncio.run(main())
         """
         return await self._raw_client.credit_transactions_list(
-            page=page, page_size=page_size, request_options=request_options
+            authorization=authorization, page=page, page_size=page_size, request_options=request_options
         )
 
     async def credit_transactions_retrieve(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves detailed information about a specific credit transaction. All users can view transactions for their organization.
@@ -691,6 +703,9 @@ class AsyncCreditTransactionsClient:
         id : str
             The unique identifier of the transaction to retrieve (e.g., ct_1a2b3c4d5e6f7g8h)
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -705,18 +720,19 @@ class AsyncCreditTransactionsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.credit_transactions.credit_transactions_retrieve(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.credit_transactions_retrieve(id, request_options=request_options)
+        _response = await self._raw_client.credit_transactions_retrieve(
+            id, authorization=authorization, request_options=request_options
+        )
         return _response.data

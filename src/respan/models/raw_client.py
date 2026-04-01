@@ -28,7 +28,7 @@ class RawModelsClient:
         self._client_wrapper = client_wrapper
 
     def list_models(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         - *array*: A list of models.
@@ -118,6 +118,9 @@ class RawModelsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -129,6 +132,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/models/public",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -160,6 +166,7 @@ class RawModelsClient:
     def list_custom_models(
         self,
         *,
+        authorization: str,
         sort_by: typing.Optional[str] = None,
         all_: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -276,6 +283,9 @@ class RawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         sort_by : typing.Optional[str]
             Field to sort by.
         
@@ -296,6 +306,9 @@ class RawModelsClient:
             params={
                 "sort_by": sort_by,
                 "all": all_,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -328,6 +341,7 @@ class RawModelsClient:
     def create_custom_model(
         self,
         *,
+        authorization: str,
         model_name: str,
         base_model_name: typing.Optional[str] = OMIT,
         display_name: typing.Optional[str] = OMIT,
@@ -575,6 +589,9 @@ class RawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         model_name : str
             Unique model name within your organization. This will be used to reference the model in API calls.
         
@@ -650,6 +667,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -681,7 +699,7 @@ class RawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific model by its model name. Returns detailed configuration including associated provider and supported parameters.
@@ -792,6 +810,9 @@ class RawModelsClient:
         model_name : str
             The model's unique name. Can include slashes (e.g., openai/gpt-4).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -803,6 +824,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -832,7 +856,7 @@ class RawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         Delete a specific custom model from your organization.
@@ -919,6 +943,9 @@ class RawModelsClient:
         model_name : str
             The model's unique name to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -929,6 +956,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -954,6 +984,7 @@ class RawModelsClient:
         self,
         model_name: str,
         *,
+        authorization: str,
         display_name: typing.Optional[str] = OMIT,
         custom_provider_id: typing.Optional[UpdateCustomModelRequestCustomProviderId] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
@@ -1168,6 +1199,9 @@ class RawModelsClient:
         model_name : str
             The model's unique name to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         display_name : typing.Optional[str]
             Human-readable display name for the model.
         
@@ -1229,6 +1263,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1260,7 +1295,7 @@ class RawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_custom_providers(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve all custom providers for your organization. Custom providers allow you to configure custom LLM API endpoints with your own credentials and settings.
@@ -1334,6 +1369,9 @@ class RawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1345,6 +1383,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/providers/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1376,6 +1417,7 @@ class RawModelsClient:
     def create_custom_provider(
         self,
         *,
+        authorization: str,
         provider_id: str,
         provider_name: str,
         api_key: typing.Optional[str] = OMIT,
@@ -1546,6 +1588,9 @@ class RawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_id : str
             Unique provider identifier within your organization.
         
@@ -1577,6 +1622,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1608,7 +1654,7 @@ class RawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific custom provider by its primary key ID.
@@ -1697,6 +1743,9 @@ class RawModelsClient:
         provider_id : int
             The provider's primary key ID (numeric database ID).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1708,6 +1757,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1737,7 +1789,7 @@ class RawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         Delete a specific custom provider from your organization.
@@ -1827,6 +1879,9 @@ class RawModelsClient:
         provider_id : int
             The provider's primary key ID to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1837,6 +1892,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1862,6 +1920,7 @@ class RawModelsClient:
         self,
         provider_id: int,
         *,
+        authorization: str,
         provider_name: typing.Optional[str] = OMIT,
         api_key: typing.Optional[str] = OMIT,
         extra_kwargs: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -2014,6 +2073,9 @@ class RawModelsClient:
         provider_id : int
             The provider's primary key ID to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_name : typing.Optional[str]
             Human-readable provider name.
         
@@ -2041,6 +2103,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2077,7 +2140,7 @@ class AsyncRawModelsClient:
         self._client_wrapper = client_wrapper
 
     async def list_models(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         - *array*: A list of models.
@@ -2167,6 +2230,9 @@ class AsyncRawModelsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2178,6 +2244,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/models/public",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2209,6 +2278,7 @@ class AsyncRawModelsClient:
     async def list_custom_models(
         self,
         *,
+        authorization: str,
         sort_by: typing.Optional[str] = None,
         all_: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2325,6 +2395,9 @@ class AsyncRawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         sort_by : typing.Optional[str]
             Field to sort by.
         
@@ -2345,6 +2418,9 @@ class AsyncRawModelsClient:
             params={
                 "sort_by": sort_by,
                 "all": all_,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -2377,6 +2453,7 @@ class AsyncRawModelsClient:
     async def create_custom_model(
         self,
         *,
+        authorization: str,
         model_name: str,
         base_model_name: typing.Optional[str] = OMIT,
         display_name: typing.Optional[str] = OMIT,
@@ -2624,6 +2701,9 @@ class AsyncRawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         model_name : str
             Unique model name within your organization. This will be used to reference the model in API calls.
         
@@ -2699,6 +2779,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2730,7 +2811,7 @@ class AsyncRawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific model by its model name. Returns detailed configuration including associated provider and supported parameters.
@@ -2841,6 +2922,9 @@ class AsyncRawModelsClient:
         model_name : str
             The model's unique name. Can include slashes (e.g., openai/gpt-4).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2852,6 +2936,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2881,7 +2968,7 @@ class AsyncRawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Delete a specific custom model from your organization.
@@ -2968,6 +3055,9 @@ class AsyncRawModelsClient:
         model_name : str
             The model's unique name to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2978,6 +3068,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3003,6 +3096,7 @@ class AsyncRawModelsClient:
         self,
         model_name: str,
         *,
+        authorization: str,
         display_name: typing.Optional[str] = OMIT,
         custom_provider_id: typing.Optional[UpdateCustomModelRequestCustomProviderId] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
@@ -3217,6 +3311,9 @@ class AsyncRawModelsClient:
         model_name : str
             The model's unique name to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         display_name : typing.Optional[str]
             Human-readable display name for the model.
         
@@ -3278,6 +3375,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3309,7 +3407,7 @@ class AsyncRawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_custom_providers(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve all custom providers for your organization. Custom providers allow you to configure custom LLM API endpoints with your own credentials and settings.
@@ -3383,6 +3481,9 @@ class AsyncRawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3394,6 +3495,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/providers/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3425,6 +3529,7 @@ class AsyncRawModelsClient:
     async def create_custom_provider(
         self,
         *,
+        authorization: str,
         provider_id: str,
         provider_name: str,
         api_key: typing.Optional[str] = OMIT,
@@ -3595,6 +3700,9 @@ class AsyncRawModelsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_id : str
             Unique provider identifier within your organization.
         
@@ -3626,6 +3734,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3657,7 +3766,7 @@ class AsyncRawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific custom provider by its primary key ID.
@@ -3746,6 +3855,9 @@ class AsyncRawModelsClient:
         provider_id : int
             The provider's primary key ID (numeric database ID).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3757,6 +3869,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3786,7 +3901,7 @@ class AsyncRawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Delete a specific custom provider from your organization.
@@ -3876,6 +3991,9 @@ class AsyncRawModelsClient:
         provider_id : int
             The provider's primary key ID to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3886,6 +4004,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3911,6 +4032,7 @@ class AsyncRawModelsClient:
         self,
         provider_id: int,
         *,
+        authorization: str,
         provider_name: typing.Optional[str] = OMIT,
         api_key: typing.Optional[str] = OMIT,
         extra_kwargs: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -4063,6 +4185,9 @@ class AsyncRawModelsClient:
         provider_id : int
             The provider's primary key ID to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         provider_name : typing.Optional[str]
             Human-readable provider name.
         
@@ -4090,6 +4215,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
