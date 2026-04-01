@@ -6,10 +6,11 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import CreateChatCompletionResponse, CreateChatCompletionResponseContentItem
+    from .types import CreateChatCompletionResponse, CreateChatCompletionResponseContentItem, CreateResponseRequestInput
 _dynamic_imports: typing.Dict[str, str] = {
     "CreateChatCompletionResponse": ".types",
     "CreateChatCompletionResponseContentItem": ".types",
+    "CreateResponseRequestInput": ".types",
 }
 
 
@@ -34,4 +35,4 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["CreateChatCompletionResponse", "CreateChatCompletionResponseContentItem"]
+__all__ = ["CreateChatCompletionResponse", "CreateChatCompletionResponseContentItem", "CreateResponseRequestInput"]

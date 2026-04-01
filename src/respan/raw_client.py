@@ -20,7 +20,11 @@ class RawRespanClient:
         self._client_wrapper = client_wrapper
 
     def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[TextGenerationResponse]:
         """
         <Note>Make sure you add **Bearer** prefix to your token</Note>
@@ -390,6 +394,9 @@ class RawRespanClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -406,6 +413,7 @@ class RawRespanClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -442,7 +450,11 @@ class AsyncRawRespanClient:
         self._client_wrapper = client_wrapper
 
     async def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[TextGenerationResponse]:
         """
         <Note>Make sure you add **Bearer** prefix to your token</Note>
@@ -812,6 +824,9 @@ class AsyncRawRespanClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -828,6 +843,7 @@ class AsyncRawRespanClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,

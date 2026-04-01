@@ -25,6 +25,7 @@ class RawExperimentsClient:
     def create_experiment(
         self,
         *,
+        authorization: str,
         name: str,
         dataset_id: str,
         description: typing.Optional[str] = OMIT,
@@ -227,6 +228,9 @@ class RawExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         name : str
             The name of the experiment.
         
@@ -254,6 +258,7 @@ class RawExperimentsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -285,7 +290,7 @@ class RawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_experiments(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all experiments using the V2 API.
@@ -333,6 +338,9 @@ class RawExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -344,6 +352,9 @@ class RawExperimentsClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/v2/experiments/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -373,7 +384,11 @@ class RawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def search_experiment(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Search experiments using filters with the V2 API.
@@ -455,6 +470,9 @@ class RawExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -471,6 +489,7 @@ class RawExperimentsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -502,7 +521,7 @@ class RawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific experiment by ID using the V2 API.
@@ -557,6 +576,9 @@ class RawExperimentsClient:
         experiment_id : str
             The ID of the experiment to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -568,6 +590,9 @@ class RawExperimentsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -597,7 +622,7 @@ class RawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         Delete an experiment using the V2 API.
@@ -645,6 +670,9 @@ class RawExperimentsClient:
         experiment_id : str
             The ID of the experiment to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -655,6 +683,9 @@ class RawExperimentsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -677,7 +708,7 @@ class RawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_experiment_spans(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all spans for an experiment using the V2 API.
@@ -735,6 +766,9 @@ class RawExperimentsClient:
         experiment_id : str
             The ID of the experiment to list spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -746,6 +780,9 @@ class RawExperimentsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/logs/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -778,6 +815,7 @@ class RawExperimentsClient:
         self,
         experiment_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -872,6 +910,9 @@ class RawExperimentsClient:
         experiment_id : str
             The ID of the experiment to search spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -888,6 +929,7 @@ class RawExperimentsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -919,7 +961,12 @@ class RawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_experiment_span(
-        self, experiment_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        experiment_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific log from an experiment using the V2 API.
@@ -984,6 +1031,9 @@ class RawExperimentsClient:
         log_id : str
             The ID of the log to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -995,6 +1045,9 @@ class RawExperimentsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/logs/{jsonable_encoder(log_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1028,6 +1081,7 @@ class RawExperimentsClient:
         experiment_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -1116,6 +1170,9 @@ class RawExperimentsClient:
         log_id : str
             The ID of the log to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1132,6 +1189,7 @@ class RawExperimentsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1168,6 +1226,7 @@ class RawExperimentsClient:
         *,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
@@ -1320,6 +1379,9 @@ class RawExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1334,6 +1396,9 @@ class RawExperimentsClient:
             params={
                 "start_time": start_time,
                 "end_time": end_time,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -1373,6 +1438,7 @@ class RawExperimentsClient:
         sort_by: str,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]:
         """
@@ -1506,6 +1572,9 @@ class RawExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1526,6 +1595,9 @@ class RawExperimentsClient:
                 "sort_by": sort_by,
                 "start_time": start_time,
                 "end_time": end_time,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -1548,6 +1620,7 @@ class RawExperimentsClient:
                     sort_by=sort_by,
                     start_time=start_time,
                     end_time=end_time,
+                    authorization=authorization,
                     request_options=request_options,
                 )
                 return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
@@ -1575,6 +1648,7 @@ class AsyncRawExperimentsClient:
     async def create_experiment(
         self,
         *,
+        authorization: str,
         name: str,
         dataset_id: str,
         description: typing.Optional[str] = OMIT,
@@ -1777,6 +1851,9 @@ class AsyncRawExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         name : str
             The name of the experiment.
         
@@ -1804,6 +1881,7 @@ class AsyncRawExperimentsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1835,7 +1913,7 @@ class AsyncRawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_experiments(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all experiments using the V2 API.
@@ -1883,6 +1961,9 @@ class AsyncRawExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1894,6 +1975,9 @@ class AsyncRawExperimentsClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/v2/experiments/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1923,7 +2007,11 @@ class AsyncRawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def search_experiment(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Search experiments using filters with the V2 API.
@@ -2005,6 +2093,9 @@ class AsyncRawExperimentsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2021,6 +2112,7 @@ class AsyncRawExperimentsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2052,7 +2144,7 @@ class AsyncRawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific experiment by ID using the V2 API.
@@ -2107,6 +2199,9 @@ class AsyncRawExperimentsClient:
         experiment_id : str
             The ID of the experiment to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2118,6 +2213,9 @@ class AsyncRawExperimentsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2147,7 +2245,7 @@ class AsyncRawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Delete an experiment using the V2 API.
@@ -2195,6 +2293,9 @@ class AsyncRawExperimentsClient:
         experiment_id : str
             The ID of the experiment to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2205,6 +2306,9 @@ class AsyncRawExperimentsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2227,7 +2331,7 @@ class AsyncRawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_experiment_spans(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all spans for an experiment using the V2 API.
@@ -2285,6 +2389,9 @@ class AsyncRawExperimentsClient:
         experiment_id : str
             The ID of the experiment to list spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2296,6 +2403,9 @@ class AsyncRawExperimentsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/logs/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2328,6 +2438,7 @@ class AsyncRawExperimentsClient:
         self,
         experiment_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -2422,6 +2533,9 @@ class AsyncRawExperimentsClient:
         experiment_id : str
             The ID of the experiment to search spans for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2438,6 +2552,7 @@ class AsyncRawExperimentsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2469,7 +2584,12 @@ class AsyncRawExperimentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_experiment_span(
-        self, experiment_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        experiment_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific log from an experiment using the V2 API.
@@ -2534,6 +2654,9 @@ class AsyncRawExperimentsClient:
         log_id : str
             The ID of the log to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2545,6 +2668,9 @@ class AsyncRawExperimentsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/v2/experiments/{jsonable_encoder(experiment_id)}/logs/{jsonable_encoder(log_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2578,6 +2704,7 @@ class AsyncRawExperimentsClient:
         experiment_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -2666,6 +2793,9 @@ class AsyncRawExperimentsClient:
         log_id : str
             The ID of the log to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2682,6 +2812,7 @@ class AsyncRawExperimentsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2718,6 +2849,7 @@ class AsyncRawExperimentsClient:
         *,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
@@ -2870,6 +3002,9 @@ class AsyncRawExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2884,6 +3019,9 @@ class AsyncRawExperimentsClient:
             params={
                 "start_time": start_time,
                 "end_time": end_time,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -2923,6 +3061,7 @@ class AsyncRawExperimentsClient:
         sort_by: str,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]:
         """
@@ -3056,6 +3195,9 @@ class AsyncRawExperimentsClient:
         end_time : str
             Filter end time (ISO format).
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3076,6 +3218,9 @@ class AsyncRawExperimentsClient:
                 "sort_by": sort_by,
                 "start_time": start_time,
                 "end_time": end_time,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -3100,6 +3245,7 @@ class AsyncRawExperimentsClient:
                         sort_by=sort_by,
                         start_time=start_time,
                         end_time=end_time,
+                        authorization=authorization,
                         request_options=request_options,
                     )
 
