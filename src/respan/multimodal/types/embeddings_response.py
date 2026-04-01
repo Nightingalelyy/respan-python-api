@@ -4,10 +4,15 @@ import typing
 
 import pydantic
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .embeddings_response_data_item import EmbeddingsResponseDataItem
+from .embeddings_response_usage import EmbeddingsResponseUsage
 
 
 class EmbeddingsResponse(UniversalBaseModel):
-    my_value_key: typing.Optional[str] = None
+    object: typing.Optional[str] = None
+    data: typing.Optional[typing.List[EmbeddingsResponseDataItem]] = None
+    model: typing.Optional[str] = None
+    usage: typing.Optional[EmbeddingsResponseUsage] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

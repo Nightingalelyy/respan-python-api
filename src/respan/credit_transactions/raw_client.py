@@ -10,8 +10,11 @@ from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pagination import AsyncPager, SyncPager
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
 from .types.credit_transactions_list_response import CreditTransactionsListResponse
+from .types.credit_transactions_list_response_results_item import CreditTransactionsListResponseResultsItem
+from .types.credit_transactions_retrieve_response import CreditTransactionsRetrieveResponse
 
 
 class RawCreditTransactionsClient:
@@ -21,170 +24,32 @@ class RawCreditTransactionsClient:
     def credit_transactions_list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> SyncPager[typing.Dict[str, typing.Any], CreditTransactionsListResponse]:
+    ) -> SyncPager[CreditTransactionsListResponseResultsItem, CreditTransactionsListResponse]:
         """
-        Returns all credit transactions for your organization with complete audit trail history. Transactions are append-only and immutable, providing a permanent record of all credit changes.
-        
-        <Note>
-        Credits only apply to the Chat Completions endpoint (`/api/chat/completions`). All other endpoints require customer-provided API credentials.
-        </Note>
-        
-        ## Query parameters
-        
-        
-        - `page` *integer*: Page number for pagination.
-        
-        
-        - `page_size` *integer*: Number of items per page. Maximum is 1000.
-        
-        
-        ## Response fields
-        
-        ### Transaction object
-        
-        
-          Unique transaction identifier (e.g., `ct_1a2b3c4d5e6f7g8h`)
-        
-        
-          Subscription ID for the organization
-        
-        
-          Organization's unique identifier (UUID format)
-        
-        
-          Transaction amount in USD
-          - Positive: Adds credits (purchase, grant, bonus)
-          - Negative: Removes credits (adjustment, refund)
-        
-        
-          Type of transaction:
-          - `purchase` - Customer purchased credits
-          - `grant` - Admin granted free credits
-          - `adjustment` - Admin adjustment (positive or negative)
-          - `refund` - Refund issued
-          - `bonus` - Promotional or bonus credits
-        
-        
-          When transaction was created (ISO 8601 format)
-        
-        
-          Expiration date for time-limited credits (nullable)
-        
-        
-          Human-readable description of the transaction
-        
-        
-          Stripe payment intent ID (for purchases)
-        
-        
-          Additional JSON metadata
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 3,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "ct_3c4d5e6f",
-              "organization_subscription": 42,
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "amount": -50.0,
-              "transaction_type": "adjustment",
-              "created_at": "2025-12-27T11:00:00.000Z",
-              "expires_at": null,
-              "description": "Correcting previous grant error",
-              "stripe_payment_intent_id": "",
-              "metadata": {}
-            },
-            {
-              "id": "ct_2b3c4d5e",
-              "organization_subscription": 42,
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "amount": 100.0,
-              "transaction_type": "grant",
-              "created_at": "2025-12-27T10:30:00.000Z",
-              "expires_at": null,
-              "description": "Welcome bonus",
-              "stripe_payment_intent_id": "",
-              "metadata": {}
-            },
-            {
-              "id": "ct_1a2b3c4d",
-              "organization_subscription": 42,
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "amount": 500.0,
-              "transaction_type": "purchase",
-              "created_at": "2025-12-27T09:00:00.000Z",
-              "expires_at": null,
-              "description": "Credit purchase",
-              "stripe_payment_intent_id": "pi_1234567890abcdef",
-              "metadata": {}
-            }
-          ]
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Your API key is invalid or expired"
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/credit-transactions/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/credit-transactions/list/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/credit-transactions/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List credit transactions with pagination.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             Page number for pagination.
-        
+
         page_size : typing.Optional[int]
             Number of items per page. Maximum is 1000.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        SyncPager[typing.Dict[str, typing.Any], CreditTransactionsListResponse]
-            Successful response for List credit transactions
+        SyncPager[CreditTransactionsListResponseResultsItem, CreditTransactionsListResponse]
+            Paginated list of transactions.
         """
         page = page if page is not None else 1
 
@@ -194,6 +59,9 @@ class RawCreditTransactionsClient:
             params={
                 "page": page,
                 "page_size": page_size,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -209,6 +77,7 @@ class RawCreditTransactionsClient:
                 _items = _parsed_response.results
                 _has_next = True
                 _get_next = lambda: self.credit_transactions_list(
+                    authorization=authorization,
                     page=page + 1,
                     page_size=page_size,
                     request_options=request_options,
@@ -231,154 +100,58 @@ class RawCreditTransactionsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def credit_transactions_retrieve(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[CreditTransactionsRetrieveResponse]:
         """
-        Retrieves detailed information about a specific credit transaction. All users can view transactions for their organization.
-        
-        ## Path parameters
-        
-        
-        - `id` *string* **required**: The unique identifier of the transaction to retrieve (e.g., `ct_1a2b3c4d5e6f7g8h`)
-        
-        
-        ## Response fields
-        
-        
-          Unique transaction identifier
-        
-        
-          Subscription ID for the organization
-        
-        
-          Organization's unique identifier (UUID format)
-        
-        
-          Transaction amount in USD
-          - Positive: Adds credits (purchase, grant, bonus)
-          - Negative: Removes credits (adjustment, refund)
-        
-        
-          Type of transaction:
-          - `purchase` - Customer purchased credits
-          - `grant` - Admin granted free credits
-          - `adjustment` - Admin adjustment (positive or negative)
-          - `refund` - Refund issued
-          - `bonus` - Promotional or bonus credits
-        
-        
-          When transaction was created (ISO 8601 format)
-        
-        
-          Expiration date for time-limited credits (nullable)
-        
-        
-          Human-readable description of the transaction
-        
-        
-          Stripe payment intent ID (for purchases)
-        
-        
-          Additional JSON metadata
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "ct_1a2b3c4d5e6f7g8h",
-          "organization_subscription": 42,
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "amount": 100.0,
-          "transaction_type": "grant",
-          "created_at": "2025-12-27T10:30:00.000Z",
-          "expires_at": null,
-          "description": "Welcome bonus for new customer",
-          "stripe_payment_intent_id": "",
-          "metadata": {
-            "contract_id": "ENT-2025-001",
-            "sales_rep": "john@company.com"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Your API key is invalid or expired"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        transaction_id = "ct_1a2b3c4d5e6f7g8h"
-        url = f"https://api.respan.ai/api/credit-transactions/{transaction_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const transactionId = 'ct_1a2b3c4d5e6f7g8h';
-        const url = `https://api.respan.ai/api/credit-transactions/${transactionId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/credit-transactions/ct_1a2b3c4d5e6f7g8h/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve details of a specific credit transaction.
+
         Parameters
         ----------
         id : str
             The unique identifier of the transaction to retrieve (e.g., ct_1a2b3c4d5e6f7g8h)
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Get transaction details
+        HttpResponse[CreditTransactionsRetrieveResponse]
+            Transaction details.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/credit-transactions/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreditTransactionsRetrieveResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreditTransactionsRetrieveResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -401,170 +174,32 @@ class AsyncRawCreditTransactionsClient:
     async def credit_transactions_list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncPager[typing.Dict[str, typing.Any], CreditTransactionsListResponse]:
+    ) -> AsyncPager[CreditTransactionsListResponseResultsItem, CreditTransactionsListResponse]:
         """
-        Returns all credit transactions for your organization with complete audit trail history. Transactions are append-only and immutable, providing a permanent record of all credit changes.
-        
-        <Note>
-        Credits only apply to the Chat Completions endpoint (`/api/chat/completions`). All other endpoints require customer-provided API credentials.
-        </Note>
-        
-        ## Query parameters
-        
-        
-        - `page` *integer*: Page number for pagination.
-        
-        
-        - `page_size` *integer*: Number of items per page. Maximum is 1000.
-        
-        
-        ## Response fields
-        
-        ### Transaction object
-        
-        
-          Unique transaction identifier (e.g., `ct_1a2b3c4d5e6f7g8h`)
-        
-        
-          Subscription ID for the organization
-        
-        
-          Organization's unique identifier (UUID format)
-        
-        
-          Transaction amount in USD
-          - Positive: Adds credits (purchase, grant, bonus)
-          - Negative: Removes credits (adjustment, refund)
-        
-        
-          Type of transaction:
-          - `purchase` - Customer purchased credits
-          - `grant` - Admin granted free credits
-          - `adjustment` - Admin adjustment (positive or negative)
-          - `refund` - Refund issued
-          - `bonus` - Promotional or bonus credits
-        
-        
-          When transaction was created (ISO 8601 format)
-        
-        
-          Expiration date for time-limited credits (nullable)
-        
-        
-          Human-readable description of the transaction
-        
-        
-          Stripe payment intent ID (for purchases)
-        
-        
-          Additional JSON metadata
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 3,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "ct_3c4d5e6f",
-              "organization_subscription": 42,
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "amount": -50.0,
-              "transaction_type": "adjustment",
-              "created_at": "2025-12-27T11:00:00.000Z",
-              "expires_at": null,
-              "description": "Correcting previous grant error",
-              "stripe_payment_intent_id": "",
-              "metadata": {}
-            },
-            {
-              "id": "ct_2b3c4d5e",
-              "organization_subscription": 42,
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "amount": 100.0,
-              "transaction_type": "grant",
-              "created_at": "2025-12-27T10:30:00.000Z",
-              "expires_at": null,
-              "description": "Welcome bonus",
-              "stripe_payment_intent_id": "",
-              "metadata": {}
-            },
-            {
-              "id": "ct_1a2b3c4d",
-              "organization_subscription": 42,
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "amount": 500.0,
-              "transaction_type": "purchase",
-              "created_at": "2025-12-27T09:00:00.000Z",
-              "expires_at": null,
-              "description": "Credit purchase",
-              "stripe_payment_intent_id": "pi_1234567890abcdef",
-              "metadata": {}
-            }
-          ]
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Your API key is invalid or expired"
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/credit-transactions/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/credit-transactions/list/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/credit-transactions/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List credit transactions with pagination.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             Page number for pagination.
-        
+
         page_size : typing.Optional[int]
             Number of items per page. Maximum is 1000.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncPager[typing.Dict[str, typing.Any], CreditTransactionsListResponse]
-            Successful response for List credit transactions
+        AsyncPager[CreditTransactionsListResponseResultsItem, CreditTransactionsListResponse]
+            Paginated list of transactions.
         """
         page = page if page is not None else 1
 
@@ -574,6 +209,9 @@ class AsyncRawCreditTransactionsClient:
             params={
                 "page": page,
                 "page_size": page_size,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -591,6 +229,7 @@ class AsyncRawCreditTransactionsClient:
 
                 async def _get_next():
                     return await self.credit_transactions_list(
+                        authorization=authorization,
                         page=page + 1,
                         page_size=page_size,
                         request_options=request_options,
@@ -614,154 +253,58 @@ class AsyncRawCreditTransactionsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def credit_transactions_retrieve(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[CreditTransactionsRetrieveResponse]:
         """
-        Retrieves detailed information about a specific credit transaction. All users can view transactions for their organization.
-        
-        ## Path parameters
-        
-        
-        - `id` *string* **required**: The unique identifier of the transaction to retrieve (e.g., `ct_1a2b3c4d5e6f7g8h`)
-        
-        
-        ## Response fields
-        
-        
-          Unique transaction identifier
-        
-        
-          Subscription ID for the organization
-        
-        
-          Organization's unique identifier (UUID format)
-        
-        
-          Transaction amount in USD
-          - Positive: Adds credits (purchase, grant, bonus)
-          - Negative: Removes credits (adjustment, refund)
-        
-        
-          Type of transaction:
-          - `purchase` - Customer purchased credits
-          - `grant` - Admin granted free credits
-          - `adjustment` - Admin adjustment (positive or negative)
-          - `refund` - Refund issued
-          - `bonus` - Promotional or bonus credits
-        
-        
-          When transaction was created (ISO 8601 format)
-        
-        
-          Expiration date for time-limited credits (nullable)
-        
-        
-          Human-readable description of the transaction
-        
-        
-          Stripe payment intent ID (for purchases)
-        
-        
-          Additional JSON metadata
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "ct_1a2b3c4d5e6f7g8h",
-          "organization_subscription": 42,
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "amount": 100.0,
-          "transaction_type": "grant",
-          "created_at": "2025-12-27T10:30:00.000Z",
-          "expires_at": null,
-          "description": "Welcome bonus for new customer",
-          "stripe_payment_intent_id": "",
-          "metadata": {
-            "contract_id": "ENT-2025-001",
-            "sales_rep": "john@company.com"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Your API key is invalid or expired"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        transaction_id = "ct_1a2b3c4d5e6f7g8h"
-        url = f"https://api.respan.ai/api/credit-transactions/{transaction_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const transactionId = 'ct_1a2b3c4d5e6f7g8h';
-        const url = `https://api.respan.ai/api/credit-transactions/${transactionId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/credit-transactions/ct_1a2b3c4d5e6f7g8h/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve details of a specific credit transaction.
+
         Parameters
         ----------
         id : str
             The unique identifier of the transaction to retrieve (e.g., ct_1a2b3c4d5e6f7g8h)
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Get transaction details
+        AsyncHttpResponse[CreditTransactionsRetrieveResponse]
+            Transaction details.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/credit-transactions/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreditTransactionsRetrieveResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreditTransactionsRetrieveResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

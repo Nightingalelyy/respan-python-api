@@ -7,22 +7,24 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .retrieve_user_response import RetrieveUserResponse
-    from .retrieve_user_response_top_models import RetrieveUserResponseTopModels
+    from .retrieve_user_response_budget_duration import RetrieveUserResponseBudgetDuration
+    from .retrieve_user_response_environment import RetrieveUserResponseEnvironment
+    from .update_user_request_budget_duration import UpdateUserRequestBudgetDuration
     from .update_user_response import UpdateUserResponse
     from .update_user_response_metadata import UpdateUserResponseMetadata
     from .update_user_response_top_models import UpdateUserResponseTopModels
-    from .users_list_response import UsersListResponse
-    from .users_list_response_results_item import UsersListResponseResultsItem
+    from .users_search_request_filters import UsersSearchRequestFilters
     from .users_search_response import UsersSearchResponse
     from .users_search_response_results_item import UsersSearchResponseResultsItem
 _dynamic_imports: typing.Dict[str, str] = {
     "RetrieveUserResponse": ".retrieve_user_response",
-    "RetrieveUserResponseTopModels": ".retrieve_user_response_top_models",
+    "RetrieveUserResponseBudgetDuration": ".retrieve_user_response_budget_duration",
+    "RetrieveUserResponseEnvironment": ".retrieve_user_response_environment",
+    "UpdateUserRequestBudgetDuration": ".update_user_request_budget_duration",
     "UpdateUserResponse": ".update_user_response",
     "UpdateUserResponseMetadata": ".update_user_response_metadata",
     "UpdateUserResponseTopModels": ".update_user_response_top_models",
-    "UsersListResponse": ".users_list_response",
-    "UsersListResponseResultsItem": ".users_list_response_results_item",
+    "UsersSearchRequestFilters": ".users_search_request_filters",
     "UsersSearchResponse": ".users_search_response",
     "UsersSearchResponseResultsItem": ".users_search_response_results_item",
 }
@@ -51,12 +53,13 @@ def __dir__():
 
 __all__ = [
     "RetrieveUserResponse",
-    "RetrieveUserResponseTopModels",
+    "RetrieveUserResponseBudgetDuration",
+    "RetrieveUserResponseEnvironment",
+    "UpdateUserRequestBudgetDuration",
     "UpdateUserResponse",
     "UpdateUserResponseMetadata",
     "UpdateUserResponseTopModels",
-    "UsersListResponse",
-    "UsersListResponseResultsItem",
+    "UsersSearchRequestFilters",
     "UsersSearchResponse",
     "UsersSearchResponseResultsItem",
 ]

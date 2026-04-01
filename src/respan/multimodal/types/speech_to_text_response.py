@@ -4,10 +4,34 @@ import typing
 
 import pydantic
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .speech_to_text_response_words_item import SpeechToTextResponseWordsItem
 
 
 class SpeechToTextResponse(UniversalBaseModel):
-    my_value_key: typing.Optional[str] = None
+    text: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Transcribed text.
+    """
+
+    language: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Detected language.
+    """
+
+    duration: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    Audio duration in seconds.
+    """
+
+    words: typing.Optional[typing.List[SpeechToTextResponseWordsItem]] = pydantic.Field(default=None)
+    """
+    Word-level timestamps (if requested).
+    """
+
+    segments: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = pydantic.Field(default=None)
+    """
+    Segment-level timestamps (if requested).
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

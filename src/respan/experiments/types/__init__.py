@@ -6,11 +6,17 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .create_experiment_request_workflows_item import CreateExperimentRequestWorkflowsItem
+    from .create_experiment_request_workflows_item_config import CreateExperimentRequestWorkflowsItemConfig
+    from .create_experiment_request_workflows_item_type import CreateExperimentRequestWorkflowsItemType
     from .create_experiment_response import CreateExperimentResponse
     from .create_experiment_response_workflows_item import CreateExperimentResponseWorkflowsItem
     from .create_experiment_response_workflows_item_config import CreateExperimentResponseWorkflowsItemConfig
     from .export_experiment_spans_response import ExportExperimentSpansResponse
 _dynamic_imports: typing.Dict[str, str] = {
+    "CreateExperimentRequestWorkflowsItem": ".create_experiment_request_workflows_item",
+    "CreateExperimentRequestWorkflowsItemConfig": ".create_experiment_request_workflows_item_config",
+    "CreateExperimentRequestWorkflowsItemType": ".create_experiment_request_workflows_item_type",
     "CreateExperimentResponse": ".create_experiment_response",
     "CreateExperimentResponseWorkflowsItem": ".create_experiment_response_workflows_item",
     "CreateExperimentResponseWorkflowsItemConfig": ".create_experiment_response_workflows_item_config",
@@ -40,6 +46,9 @@ def __dir__():
 
 
 __all__ = [
+    "CreateExperimentRequestWorkflowsItem",
+    "CreateExperimentRequestWorkflowsItemConfig",
+    "CreateExperimentRequestWorkflowsItemType",
     "CreateExperimentResponse",
     "CreateExperimentResponseWorkflowsItem",
     "CreateExperimentResponseWorkflowsItemConfig",

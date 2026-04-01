@@ -6,7 +6,17 @@ from .. import core
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from .raw_client import AsyncRawOpenAiBatchClient, RawOpenAiBatchClient
+from .types.cancel_batch_response import CancelBatchResponse
+from .types.create_batch_request_completion_window import CreateBatchRequestCompletionWindow
+from .types.create_batch_request_endpoint import CreateBatchRequestEndpoint
 from .types.create_batch_response import CreateBatchResponse
+from .types.delete_file_response import DeleteFileResponse
+from .types.list_batches_response import ListBatchesResponse
+from .types.list_files_response import ListFilesResponse
+from .types.retrieve_batch_response import RetrieveBatchResponse
+from .types.retrieve_file_response import RetrieveFileResponse
+from .types.upload_file_request_purpose import UploadFileRequestPurpose
+from .types.upload_file_response import UploadFileResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -27,1353 +37,395 @@ class OpenAiBatchClient:
         """
         return self._raw_client
 
-    def list_files(self, *, request_options: typing.Optional[RequestOptions] = None) -> typing.Dict[str, typing.Any]:
+    def list_files(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListFilesResponse:
         """
-        Retrieve a list of all files uploaded to your OpenAI account through Respan. This is useful for checking existing files before uploading new ones or for cleanup purposes.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Response
-        
-        Returns a list object containing file metadata for all uploaded files.
-        
-        
-        ```json 200 OK
-        {
-          "object": "list",
-          "data": [
-            {
-              "id": "file-abc123",
-              "object": "file",
-              "bytes": 1024,
-              "created_at": 1677610602,
-              "filename": "batch_input.jsonl",
-              "purpose": "batch"
-            },
-            {
-              "id": "file-def456",
-              "object": "file",
-              "bytes": 2048,
-              "created_at": 1677620702,
-              "filename": "batch_input_2.jsonl",
-              "purpose": "batch"
-            }
-          ]
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/files/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/files/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/ \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List all uploaded files.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for List files
-        
+        ListFilesResponse
+            List of files.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
+
+        client = RespanClient()
+        client.open_ai_batch.list_files(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.open_ai_batch.list_files()
         """
-        _response = self._raw_client.list_files(request_options=request_options)
+        _response = self._raw_client.list_files(authorization=authorization, request_options=request_options)
         return _response.data
 
     def upload_file(
-        self, *, file: core.File, purpose: str, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self,
+        *,
+        authorization: str,
+        file: core.File,
+        purpose: UploadFileRequestPurpose,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> UploadFileResponse:
         """
-        Upload a file for use with OpenAI Batch API. The uploaded file is stored on OpenAI's servers and can be used to create batch jobs for asynchronous LLM request processing.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers). Respan passes the request through to OpenAI's infrastructure.
-        </Note>
-        
-        ## Request body
-        
-        The request must use `multipart/form-data` encoding.
-        
-        
-        - `file` *file* **required**: The file to upload. Must be a valid JSONL (JSON Lines) file for batch processing.
-          
-          
-        **Example JSONL format**
-        
-        ```jsonl
-          {"custom_id": "request-1", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4", "messages": [{"role": "user", "content": "Hello!"}]}}
-          {"custom_id": "request-2", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-3.5-turbo", "messages": [{"role": "user", "content": "How are you?"}]}}
-          ```
-        
-        
-        - `purpose` *string* **required**: The intended purpose of the file. For batch jobs, use `"batch"`.
-          
-          **Supported values:**
-          - `"batch"` - For use with the Batch API
-        
-        
-        ## Response
-        
-        Returns a file object with metadata about the uploaded file.
-        
-        
-        ```json 200 OK
-        {
-          "id": "file-abc123",
-          "object": "file",
-          "bytes": 1024,
-          "created_at": 1677610602,
-          "filename": "batch_input.jsonl",
-          "purpose": "batch"
-        }
-        ```
-        
-        ```json 400 Bad Request - No OpenAI Key
-        {
-          "error": "OpenAI API key not configured"
-        }
-        ```
-        
-        ```json 400 Bad Request - Invalid Purpose
-        {
-          "error": {
-            "message": "Invalid value for 'purpose': must be one of ['batch', ...]",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/files/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        with open("batch_input.jsonl", "rb") as f:
-            files = {"file": f}
-            data = {"purpose": "batch"}
-            response = requests.post(url, headers=headers, files=files, data=data)
-        
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/files/';
-        const formData = new FormData();
-        formData.append('file', fileInput.files[0]);
-        formData.append('purpose', 'batch');
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer YOUR_API_KEY'
-            },
-            body: formData
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -F "file=@batch_input.jsonl" \\
-          -F "purpose=batch"
-        ```
-        
+        Upload a JSONL file for batch processing.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         file : core.File
             See core.File for more documentation
-        
-        purpose : str
-            The intended purpose of the file. For batch jobs, use "batch". Supported values: - "batch" - For use with the Batch API
-        
+
+        purpose : UploadFileRequestPurpose
+            Intended purpose of the file.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Upload file
-        
+        UploadFileResponse
+            Uploaded file.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.open_ai_batch.upload_file(
-            purpose="purpose",
+            authorization="Bearer sk_live_xxxxx",
+            purpose="batch",
         )
         """
-        _response = self._raw_client.upload_file(file=file, purpose=purpose, request_options=request_options)
+        _response = self._raw_client.upload_file(
+            authorization=authorization, file=file, purpose=purpose, request_options=request_options
+        )
         return _response.data
 
     def retrieve_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveFileResponse:
         """
-        Get information about a specific file by its ID. Returns metadata including filename, size, creation time, and purpose.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `file_id` *string* **required**: The unique identifier of the file to retrieve. Format: `file-xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          file-abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns the file object with metadata.
-        
-        
-        ```json 200 OK
-        {
-          "id": "file-abc123",
-          "object": "file",
-          "bytes": 1024,
-          "created_at": 1677610602,
-          "filename": "batch_input.jsonl",
-          "purpose": "batch"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such file: file-abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        file_id = "file-abc123"
-        url = f"https://api.respan.ai/api/files/{file_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const fileId = 'file-abc123';
-        const url = `https://api.respan.ai/api/files/${fileId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/file-abc123/ \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve metadata for a specific file.
+
         Parameters
         ----------
         file_id : str
             The unique identifier of the file to retrieve. Format: file-xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve file
-        
+        RetrieveFileResponse
+            File details.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.open_ai_batch.retrieve_file(
             file_id="file_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_file(file_id, request_options=request_options)
+        _response = self._raw_client.retrieve_file(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    def delete_file(self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_file(
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> DeleteFileResponse:
         """
-        Delete a file from OpenAI's storage. This is useful for cleanup and managing storage costs.
-        
-        <Note>
-        **Important**: Deleting a file is permanent and cannot be undone. Make sure you no longer need the file or have downloaded its contents before deletion.
-        </Note>
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `file_id` *string* **required**: The unique identifier of the file to delete. Format: `file-xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          file-abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns a confirmation object indicating the file was deleted.
-        
-        
-        ```json 200 OK
-        {
-          "id": "file-abc123",
-          "object": "file",
-          "deleted": true
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such file: file-abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        file_id = "file-abc123"
-        url = f"https://api.respan.ai/api/files/{file_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const fileId = 'file-abc123';
-        const url = `https://api.respan.ai/api/files/${fileId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X DELETE https://api.respan.ai/api/files/file-abc123/ \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Delete an uploaded file.
+
         Parameters
         ----------
         file_id : str
             The unique identifier of the file to delete. Format: file-xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        None
-        
+        DeleteFileResponse
+            Deleted file.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.open_ai_batch.delete_file(
             file_id="file_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_file(file_id, request_options=request_options)
+        _response = self._raw_client.delete_file(file_id, authorization=authorization, request_options=request_options)
         return _response.data
 
     def retrieve_file_content(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.Iterator[bytes]:
         """
-        Download the raw contents of a file. This is particularly useful for downloading batch output files after a batch job completes.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `file_id` *string* **required**: The unique identifier of the file whose content you want to download. Format: `file-xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          file-xyz789
-          ```
-        
-        
-        ## Response
-        
-        Returns the raw file content. For JSONL files, each line is a separate JSON object.
-        
-        
-        **Example batch output file content**
-        
-        ```jsonl
-        {"id": "batch_req_abc123", "custom_id": "request-1", "response": {"status_code": 200, "request_id": "req_xyz", "body": {"id": "chatcmpl-abc", "object": "chat.completion", "created": 1711471533, "model": "gpt-4", "usage": {"prompt_tokens": 10, "completion_tokens": 50, "total_tokens": 60}, "choices": [{"index": 0, "message": {"role": "assistant", "content": "Hello! How can I assist you today?"}}]}}, "error": null}
-        {"id": "batch_req_def456", "custom_id": "request-2", "response": {"status_code": 200, "request_id": "req_uvw", "body": {"id": "chatcmpl-def", "object": "chat.completion", "created": 1711471534, "model": "gpt-3.5-turbo", "usage": {"prompt_tokens": 8, "completion_tokens": 40, "total_tokens": 48}, "choices": [{"index": 0, "message": {"role": "assistant", "content": "I'm doing well, thank you!"}}]}}, "error": null}
-        ```
-        
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such file: file-xyz789",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        file_id = "file-xyz789"
-        url = f"https://api.respan.ai/api/files/{file_id}/content/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        
-        # Save to file
-        with open("batch_output.jsonl", "wb") as f:
-            f.write(response.content)
-        
-        print("File downloaded successfully")
-        ```
-        
-        ```typescript TypeScript
-        const fileId = 'file-xyz789';
-        const url = `https://api.respan.ai/api/files/${fileId}/content/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const content = await response.text();
-        console.log(content);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/file-xyz789/content/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          --output batch_output.jsonl
-        ```
-        
+        Download the content of a file. For batch output files, returns JSONL with results for each request.
+
         Parameters
         ----------
         file_id : str
             The unique identifier of the file whose content you want to download. Format: file-xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
+            Request-specific configuration. You can pass in configuration such as `chunk_size`, and more to customize the request and response.
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve file content
-        
+        typing.Iterator[bytes]
+            File content (JSONL for batch output files).
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.open_ai_batch.retrieve_file_content(
             file_id="file_id",
+            authorization="authorization",
         )
         """
-        _response = self._raw_client.retrieve_file_content(file_id, request_options=request_options)
-        return _response.data
+        with self._raw_client.retrieve_file_content(
+            file_id, authorization=authorization, request_options=request_options
+        ) as r:
+            yield from r.data
 
     def list_batches(
         self,
         *,
+        authorization: str,
         limit: typing.Optional[int] = None,
         after: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> ListBatchesResponse:
         """
-        Retrieve a list of all batch jobs for your organization. Use this to monitor the status of multiple batches or find specific batch IDs.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
-        ## Query parameters
-        
-        
-        - `limit` *integer*: Maximum number of batches to return.
-          
-          
-        **Example**
-        
-        ```
-          ?limit=10
-          ```
-        
-        
-        - `after` *string*: Cursor for pagination. Use the `last_id` from a previous response to get the next page.
-          
-          
-        **Example**
-        
-        ```
-          ?after=batch_def456
-          ```
-        
-        
-        ## Response
-        
-        Returns a list object containing batch metadata.
-        
-        
-        ```json 200 OK
-        {
-          "object": "list",
-          "data": [
-            {
-              "id": "batch_abc123",
-              "object": "batch",
-              "endpoint": "/v1/chat/completions",
-              "status": "completed",
-              "created_at": 1711471533,
-              "completed_at": 1711493163,
-              "request_counts": {
-                "total": 100,
-                "completed": 95,
-                "failed": 5
-              }
-            },
-            {
-              "id": "batch_def456",
-              "object": "batch",
-              "endpoint": "/v1/chat/completions",
-              "status": "in_progress",
-              "created_at": 1711475163,
-              "request_counts": {
-                "total": 50,
-                "completed": 23,
-                "failed": 0
-              }
-            }
-          ],
-          "first_id": "batch_abc123",
-          "last_id": "batch_def456",
-          "has_more": false
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v1/batches/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123"
-            })
-        }
-        params = {"limit": 10}
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/v1/batches/?limit=10';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123'
-            })
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/v1/batches/?limit=10" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
+        List batch processing jobs with pagination.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         limit : typing.Optional[int]
             Maximum number of batches to return.
-        
+
         after : typing.Optional[str]
             Cursor for pagination. Use the last_id from a previous response to get the next page.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for List batches
-        
+        ListBatchesResponse
+            List of batches.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
+
+        client = RespanClient()
+        client.open_ai_batch.list_batches(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.open_ai_batch.list_batches()
         """
-        _response = self._raw_client.list_batches(limit=limit, after=after, request_options=request_options)
+        _response = self._raw_client.list_batches(
+            authorization=authorization, limit=limit, after=after, request_options=request_options
+        )
         return _response.data
 
     def create_batch(
         self,
         *,
+        authorization: str,
         input_file_id: str,
-        endpoint: str,
-        completion_window: str,
+        endpoint: CreateBatchRequestEndpoint,
+        completion_window: CreateBatchRequestCompletionWindow,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        customer_identifier: typing.Optional[str] = OMIT,
+        custom_identifier: typing.Optional[str] = OMIT,
+        thread_identifier: typing.Optional[str] = OMIT,
+        environment: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateBatchResponse:
         """
-        Create a new batch job for asynchronous processing of multiple LLM requests. Batch processing offers 50% cost savings compared to synchronous API calls, with results delivered within 24 hours.
-        
-        <Note>
-        **Prerequisites**: You must first upload an input file using the [Files API](/api-reference/develop/open-ai-batch/files/upload) before creating a batch.
-        </Note>
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers). Respan credits cannot be used for batch processing.
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\", \\"environment\\": \\"production\\"}"
-        ```
-        
-        **Supported parameters:**
-        - `customer_identifier` - User/customer identifier for tracking
-        - `environment` - Environment label (e.g., "production", "staging")
-        - `custom_identifier` - Custom identifier for your use case
-        - `thread_identifier` - Thread/conversation identifier
-        - `metadata` - Additional key-value metadata
-        
-        ## Request body
-        
-        
-        - `input_file_id` *string* **required**: ID of the uploaded JSONL file containing batch requests. Get this from the [upload file](/api-reference/develop/open-ai-batch/files/upload) endpoint.
-          
-          
-        **Example**
-        
-        ```json
-          "input_file_id": "file-abc123"
-          ```
-        
-        
-        - `endpoint` *string* **required**: The API endpoint to be used for all requests in the batch.
-          
-          **Supported values:**
-          - `"/v1/chat/completions"` - For chat completion requests
-          
-          
-        **Example**
-        
-        ```json
-          "endpoint": "/v1/chat/completions"
-          ```
-        
-        
-        - `completion_window` *string* **required**: Time frame for batch processing completion.
-          
-          **Supported values:**
-          - `"24h"` - 24-hour completion window (only supported value)
-          
-          
-        **Example**
-        
-        ```json
-          "completion_window": "24h"
-          ```
-        
-        
-        - `metadata` *object*: Optional custom key-value pairs for tracking and organization.
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "metadata": {
-              "description": "Customer analysis batch",
-              "version": "v2.0"
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns a batch object with status information. The batch starts in `validating` status and progresses through various states until completion.
-        
-        **Status values:**
-        - `validating` - Input file is being validated
-        - `failed` - Validation failed
-        - `in_progress` - Batch is processing
-        - `finalizing` - Batch processing complete, output file being created
-        - `completed` - Batch successfully completed
-        - `expired` - Batch expired before completion
-        - `cancelling` - Cancellation in progress
-        - `cancelled` - Batch was cancelled
-        
-        
-        ```json 200 OK
-        {
-          "id": "batch_abc123",
-          "object": "batch",
-          "endpoint": "/v1/chat/completions",
-          "errors": null,
-          "input_file_id": "file-abc123",
-          "completion_window": "24h",
-          "status": "validating",
-          "output_file_id": null,
-          "error_file_id": null,
-          "created_at": 1711471533,
-          "in_progress_at": null,
-          "expires_at": 1711557933,
-          "finalizing_at": null,
-          "completed_at": null,
-          "failed_at": null,
-          "expired_at": null,
-          "cancelling_at": null,
-          "cancelled_at": null,
-          "request_counts": {
-            "total": 100,
-            "completed": 0,
-            "failed": 0
-          },
-          "metadata": {
-            "description": "Customer analysis batch"
-          }
-        }
-        ```
-        
-        ```json 400 Bad Request
-        {
-          "error": {
-            "message": "Invalid input_file_id",
-            "type": "invalid_request_error",
-            "param": "input_file_id",
-            "code": null
-          }
-        }
-        ```
-        
-        ```json 402 Payment Required
-        {
-          "error": "Please add your OpenAI API key to use the Batch API"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v1/batches/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123",
-                "environment": "production"
-            })
-        }
-        payload = {
-            "input_file_id": "file-abc123",
-            "endpoint": "/v1/chat/completions",
-            "completion_window": "24h",
-            "metadata": {
-                "description": "Customer analysis batch"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/v1/batches/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123',
-                environment: 'production'
-            })
-        };
-        
-        const payload = {
-            input_file_id: 'file-abc123',
-            endpoint: '/v1/chat/completions',
-            completion_window: '24h',
-            metadata: {
-                description: 'Customer analysis batch'
-            }
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/v1/batches/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\", \\"environment\\": \\"production\\"}" \\
-          -d '{
-            "input_file_id": "file-abc123",
-            "endpoint": "/v1/chat/completions",
-            "completion_window": "24h"
-          }'
-        ```
-        
+        Create a new batch processing job from an uploaded JSONL file.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         input_file_id : str
-            ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint.
-        
-        endpoint : str
-            The API endpoint to be used for all requests in the batch. Supported values: - "/v1/chat/completions" - For chat completion requests
-        
-        completion_window : str
-            Time frame for batch processing completion. Supported values: - "24h" - 24-hour completion window (only supported value)
-        
+            ID of the uploaded JSONL file. Get from Upload file endpoint.
+
+        endpoint : CreateBatchRequestEndpoint
+            API endpoint for batch requests.
+
+        completion_window : CreateBatchRequestCompletionWindow
+            Processing time frame.
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Optional custom key-value pairs for tracking and organization.
-        
+            Custom key-value pairs for tracking.
+
+        customer_identifier : typing.Optional[str]
+            End user identifier.
+
+        custom_identifier : typing.Optional[str]
+            Custom identifier for fast querying.
+
+        thread_identifier : typing.Optional[str]
+            Conversation thread ID.
+
+        environment : typing.Optional[str]
+            Environment tag.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         CreateBatchResponse
-            Successful response for Create batch
-        
+            Created batch.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.open_ai_batch.create_batch(
-            input_file_id="input_file_id",
-            endpoint="endpoint",
-            completion_window="completion_window",
+            authorization="Bearer sk_live_xxxxx",
+            input_file_id="file-abc123",
+            endpoint="/v1/chat/completions",
+            completion_window="24h",
         )
         """
         _response = self._raw_client.create_batch(
+            authorization=authorization,
             input_file_id=input_file_id,
             endpoint=endpoint,
             completion_window=completion_window,
             metadata=metadata,
+            customer_identifier=customer_identifier,
+            custom_identifier=custom_identifier,
+            thread_identifier=thread_identifier,
+            environment=environment,
             request_options=request_options,
         )
         return _response.data
 
     def retrieve_batch(
-        self, batch_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, batch_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveBatchResponse:
         """
-        Retrieve the status and details of a specific batch job. Use this to monitor batch progress and get the output file ID when the batch completes.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
-        ## Path parameters
-        
-        
-        - `batch_id` *string* **required**: The unique identifier of the batch to retrieve. Format: `batch_xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          batch_abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns a batch object with complete status information.
-        
-        **Key fields:**
-        - `status` - Current batch status (see [create batch](/api-reference/develop/open-ai-batch/batches/create) for status values)
-        - `output_file_id` - ID of the output file when batch completes (use with [retrieve file content](/api-reference/develop/open-ai-batch/files/content))
-        - `error_file_id` - ID of the error file if any requests failed
-        - `request_counts` - Progress tracking with total, completed, and failed counts
-        
-        
-        ```json 200 OK
-        {
-          "id": "batch_abc123",
-          "object": "batch",
-          "endpoint": "/v1/chat/completions",
-          "errors": null,
-          "input_file_id": "file-abc123",
-          "completion_window": "24h",
-          "status": "completed",
-          "output_file_id": "file-xyz789",
-          "error_file_id": null,
-          "created_at": 1711471533,
-          "in_progress_at": 1711471538,
-          "expires_at": 1711557933,
-          "finalizing_at": 1711493133,
-          "completed_at": 1711493163,
-          "failed_at": null,
-          "expired_at": null,
-          "cancelling_at": null,
-          "cancelled_at": null,
-          "request_counts": {
-            "total": 100,
-            "completed": 95,
-            "failed": 5
-          },
-          "metadata": {
-            "description": "Customer analysis batch"
-          }
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such batch: batch_abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        batch_id = "batch_abc123"
-        url = f"https://api.respan.ai/api/v1/batches/{batch_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123"
-            })
-        }
-        
-        response = requests.get(url, headers=headers)
-        batch = response.json()
-        
-        print(f"Status: {batch['status']}")
-        if batch['status'] == 'completed':
-            print(f"Output file: {batch['output_file_id']}")
-        ```
-        
-        ```typescript TypeScript
-        const batchId = 'batch_abc123';
-        const url = `https://api.respan.ai/api/v1/batches/${batchId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123'
-            })
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(`Status: ${data.status}`);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/v1/batches/batch_abc123/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
+        Retrieve details of a batch processing job.
+
         Parameters
         ----------
         batch_id : str
             The unique identifier of the batch to retrieve. Format: batch_xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve batch
-        
+        RetrieveBatchResponse
+            Batch details.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.open_ai_batch.retrieve_batch(
             batch_id="batch_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_batch(batch_id, request_options=request_options)
+        _response = self._raw_client.retrieve_batch(
+            batch_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def cancel_batch(
         self,
         batch_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> CancelBatchResponse:
         """
-        Cancel a batch job that is currently in progress. Cancellation is not immediate - the batch status will transition from `cancelling` to `cancelled` once the operation completes.
-        
-        <Note>
-        **Important**: Cancellation cannot be undone. Completed requests in the batch will still be billed, and you won't get results for incomplete requests.
-        </Note>
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
-        ## Path parameters
-        
-        
-        - `batch_id` *string* **required**: The unique identifier of the batch to cancel. Format: `batch_xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          batch_abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns the batch object with `cancelling` status. Poll the [retrieve batch](/api-reference/develop/open-ai-batch/batches/get) endpoint to check when cancellation completes.
-        
-        
-        ```json 200 OK
-        {
-          "id": "batch_abc123",
-          "object": "batch",
-          "endpoint": "/v1/chat/completions",
-          "errors": null,
-          "input_file_id": "file-abc123",
-          "completion_window": "24h",
-          "status": "cancelling",
-          "output_file_id": null,
-          "error_file_id": null,
-          "created_at": 1711471533,
-          "in_progress_at": 1711471538,
-          "expires_at": 1711557933,
-          "finalizing_at": null,
-          "completed_at": null,
-          "failed_at": null,
-          "expired_at": null,
-          "cancelling_at": 1711475163,
-          "cancelled_at": null,
-          "request_counts": {
-            "total": 100,
-            "completed": 23,
-            "failed": 1
-          },
-          "metadata": {}
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such batch: batch_abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 400 Bad Request
-        {
-          "error": {
-            "message": "Batch is already completed and cannot be cancelled",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        batch_id = "batch_abc123"
-        url = f"https://api.respan.ai/api/v1/batches/{batch_id}/cancel/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123"
-            })
-        }
-        
-        response = requests.post(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const batchId = 'batch_abc123';
-        const url = `https://api.respan.ai/api/v1/batches/${batchId}/cancel/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123'
-            })
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X POST https://api.respan.ai/api/v1/batches/batch_abc123/cancel/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
+        Cancel an in-progress batch. Already completed requests in the batch are not affected.
+
         Parameters
         ----------
         batch_id : str
             The unique identifier of the batch to cancel. Format: batch_xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Cancel batch
-        
+        CancelBatchResponse
+            Batch cancellation initiated.
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.open_ai_batch.cancel_batch(
             batch_id="batch_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.cancel_batch(batch_id, request=request, request_options=request_options)
+        _response = self._raw_client.cancel_batch(
+            batch_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
 
@@ -1393,1424 +445,467 @@ class AsyncOpenAiBatchClient:
         return self._raw_client
 
     async def list_files(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListFilesResponse:
         """
-        Retrieve a list of all files uploaded to your OpenAI account through Respan. This is useful for checking existing files before uploading new ones or for cleanup purposes.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Response
-        
-        Returns a list object containing file metadata for all uploaded files.
-        
-        
-        ```json 200 OK
-        {
-          "object": "list",
-          "data": [
-            {
-              "id": "file-abc123",
-              "object": "file",
-              "bytes": 1024,
-              "created_at": 1677610602,
-              "filename": "batch_input.jsonl",
-              "purpose": "batch"
-            },
-            {
-              "id": "file-def456",
-              "object": "file",
-              "bytes": 2048,
-              "created_at": 1677620702,
-              "filename": "batch_input_2.jsonl",
-              "purpose": "batch"
-            }
-          ]
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/files/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/files/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/ \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List all uploaded files.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for List files
-        
+        ListFilesResponse
+            List of files.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
-            await client.open_ai_batch.list_files()
-        
-        
+            await client.open_ai_batch.list_files(
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_files(request_options=request_options)
+        _response = await self._raw_client.list_files(authorization=authorization, request_options=request_options)
         return _response.data
 
     async def upload_file(
-        self, *, file: core.File, purpose: str, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self,
+        *,
+        authorization: str,
+        file: core.File,
+        purpose: UploadFileRequestPurpose,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> UploadFileResponse:
         """
-        Upload a file for use with OpenAI Batch API. The uploaded file is stored on OpenAI's servers and can be used to create batch jobs for asynchronous LLM request processing.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers). Respan passes the request through to OpenAI's infrastructure.
-        </Note>
-        
-        ## Request body
-        
-        The request must use `multipart/form-data` encoding.
-        
-        
-        - `file` *file* **required**: The file to upload. Must be a valid JSONL (JSON Lines) file for batch processing.
-          
-          
-        **Example JSONL format**
-        
-        ```jsonl
-          {"custom_id": "request-1", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-4", "messages": [{"role": "user", "content": "Hello!"}]}}
-          {"custom_id": "request-2", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "gpt-3.5-turbo", "messages": [{"role": "user", "content": "How are you?"}]}}
-          ```
-        
-        
-        - `purpose` *string* **required**: The intended purpose of the file. For batch jobs, use `"batch"`.
-          
-          **Supported values:**
-          - `"batch"` - For use with the Batch API
-        
-        
-        ## Response
-        
-        Returns a file object with metadata about the uploaded file.
-        
-        
-        ```json 200 OK
-        {
-          "id": "file-abc123",
-          "object": "file",
-          "bytes": 1024,
-          "created_at": 1677610602,
-          "filename": "batch_input.jsonl",
-          "purpose": "batch"
-        }
-        ```
-        
-        ```json 400 Bad Request - No OpenAI Key
-        {
-          "error": "OpenAI API key not configured"
-        }
-        ```
-        
-        ```json 400 Bad Request - Invalid Purpose
-        {
-          "error": {
-            "message": "Invalid value for 'purpose': must be one of ['batch', ...]",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/files/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        with open("batch_input.jsonl", "rb") as f:
-            files = {"file": f}
-            data = {"purpose": "batch"}
-            response = requests.post(url, headers=headers, files=files, data=data)
-        
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/files/';
-        const formData = new FormData();
-        formData.append('file', fileInput.files[0]);
-        formData.append('purpose', 'batch');
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer YOUR_API_KEY'
-            },
-            body: formData
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -F "file=@batch_input.jsonl" \\
-          -F "purpose=batch"
-        ```
-        
+        Upload a JSONL file for batch processing.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         file : core.File
             See core.File for more documentation
-        
-        purpose : str
-            The intended purpose of the file. For batch jobs, use "batch". Supported values: - "batch" - For use with the Batch API
-        
+
+        purpose : UploadFileRequestPurpose
+            Intended purpose of the file.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Upload file
-        
+        UploadFileResponse
+            Uploaded file.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.open_ai_batch.upload_file(
-                purpose="purpose",
+                authorization="Bearer sk_live_xxxxx",
+                purpose="batch",
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.upload_file(file=file, purpose=purpose, request_options=request_options)
+        _response = await self._raw_client.upload_file(
+            authorization=authorization, file=file, purpose=purpose, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveFileResponse:
         """
-        Get information about a specific file by its ID. Returns metadata including filename, size, creation time, and purpose.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `file_id` *string* **required**: The unique identifier of the file to retrieve. Format: `file-xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          file-abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns the file object with metadata.
-        
-        
-        ```json 200 OK
-        {
-          "id": "file-abc123",
-          "object": "file",
-          "bytes": 1024,
-          "created_at": 1677610602,
-          "filename": "batch_input.jsonl",
-          "purpose": "batch"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such file: file-abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        file_id = "file-abc123"
-        url = f"https://api.respan.ai/api/files/{file_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const fileId = 'file-abc123';
-        const url = `https://api.respan.ai/api/files/${fileId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/file-abc123/ \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve metadata for a specific file.
+
         Parameters
         ----------
         file_id : str
             The unique identifier of the file to retrieve. Format: file-xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve file
-        
+        RetrieveFileResponse
+            File details.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.open_ai_batch.retrieve_file(
                 file_id="file_id",
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_file(file_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_file(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    async def delete_file(self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def delete_file(
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> DeleteFileResponse:
         """
-        Delete a file from OpenAI's storage. This is useful for cleanup and managing storage costs.
-        
-        <Note>
-        **Important**: Deleting a file is permanent and cannot be undone. Make sure you no longer need the file or have downloaded its contents before deletion.
-        </Note>
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `file_id` *string* **required**: The unique identifier of the file to delete. Format: `file-xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          file-abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns a confirmation object indicating the file was deleted.
-        
-        
-        ```json 200 OK
-        {
-          "id": "file-abc123",
-          "object": "file",
-          "deleted": true
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such file: file-abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        file_id = "file-abc123"
-        url = f"https://api.respan.ai/api/files/{file_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const fileId = 'file-abc123';
-        const url = `https://api.respan.ai/api/files/${fileId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X DELETE https://api.respan.ai/api/files/file-abc123/ \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Delete an uploaded file.
+
         Parameters
         ----------
         file_id : str
             The unique identifier of the file to delete. Format: file-xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        None
-        
+        DeleteFileResponse
+            Deleted file.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.open_ai_batch.delete_file(
                 file_id="file_id",
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_file(file_id, request_options=request_options)
+        _response = await self._raw_client.delete_file(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_file_content(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.AsyncIterator[bytes]:
         """
-        Download the raw contents of a file. This is particularly useful for downloading batch output files after a batch job completes.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `file_id` *string* **required**: The unique identifier of the file whose content you want to download. Format: `file-xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          file-xyz789
-          ```
-        
-        
-        ## Response
-        
-        Returns the raw file content. For JSONL files, each line is a separate JSON object.
-        
-        
-        **Example batch output file content**
-        
-        ```jsonl
-        {"id": "batch_req_abc123", "custom_id": "request-1", "response": {"status_code": 200, "request_id": "req_xyz", "body": {"id": "chatcmpl-abc", "object": "chat.completion", "created": 1711471533, "model": "gpt-4", "usage": {"prompt_tokens": 10, "completion_tokens": 50, "total_tokens": 60}, "choices": [{"index": 0, "message": {"role": "assistant", "content": "Hello! How can I assist you today?"}}]}}, "error": null}
-        {"id": "batch_req_def456", "custom_id": "request-2", "response": {"status_code": 200, "request_id": "req_uvw", "body": {"id": "chatcmpl-def", "object": "chat.completion", "created": 1711471534, "model": "gpt-3.5-turbo", "usage": {"prompt_tokens": 8, "completion_tokens": 40, "total_tokens": 48}, "choices": [{"index": 0, "message": {"role": "assistant", "content": "I'm doing well, thank you!"}}]}}, "error": null}
-        ```
-        
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such file: file-xyz789",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        file_id = "file-xyz789"
-        url = f"https://api.respan.ai/api/files/{file_id}/content/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        
-        # Save to file
-        with open("batch_output.jsonl", "wb") as f:
-            f.write(response.content)
-        
-        print("File downloaded successfully")
-        ```
-        
-        ```typescript TypeScript
-        const fileId = 'file-xyz789';
-        const url = `https://api.respan.ai/api/files/${fileId}/content/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const content = await response.text();
-        console.log(content);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/files/file-xyz789/content/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          --output batch_output.jsonl
-        ```
-        
+        Download the content of a file. For batch output files, returns JSONL with results for each request.
+
         Parameters
         ----------
         file_id : str
             The unique identifier of the file whose content you want to download. Format: file-xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
+            Request-specific configuration. You can pass in configuration such as `chunk_size`, and more to customize the request and response.
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve file content
-        
+        typing.AsyncIterator[bytes]
+            File content (JSONL for batch output files).
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.open_ai_batch.retrieve_file_content(
                 file_id="file_id",
+                authorization="authorization",
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_file_content(file_id, request_options=request_options)
-        return _response.data
+        async with self._raw_client.retrieve_file_content(
+            file_id, authorization=authorization, request_options=request_options
+        ) as r:
+            async for _chunk in r.data:
+                yield _chunk
 
     async def list_batches(
         self,
         *,
+        authorization: str,
         limit: typing.Optional[int] = None,
         after: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> ListBatchesResponse:
         """
-        Retrieve a list of all batch jobs for your organization. Use this to monitor the status of multiple batches or find specific batch IDs.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
-        ## Query parameters
-        
-        
-        - `limit` *integer*: Maximum number of batches to return.
-          
-          
-        **Example**
-        
-        ```
-          ?limit=10
-          ```
-        
-        
-        - `after` *string*: Cursor for pagination. Use the `last_id` from a previous response to get the next page.
-          
-          
-        **Example**
-        
-        ```
-          ?after=batch_def456
-          ```
-        
-        
-        ## Response
-        
-        Returns a list object containing batch metadata.
-        
-        
-        ```json 200 OK
-        {
-          "object": "list",
-          "data": [
-            {
-              "id": "batch_abc123",
-              "object": "batch",
-              "endpoint": "/v1/chat/completions",
-              "status": "completed",
-              "created_at": 1711471533,
-              "completed_at": 1711493163,
-              "request_counts": {
-                "total": 100,
-                "completed": 95,
-                "failed": 5
-              }
-            },
-            {
-              "id": "batch_def456",
-              "object": "batch",
-              "endpoint": "/v1/chat/completions",
-              "status": "in_progress",
-              "created_at": 1711475163,
-              "request_counts": {
-                "total": 50,
-                "completed": 23,
-                "failed": 0
-              }
-            }
-          ],
-          "first_id": "batch_abc123",
-          "last_id": "batch_def456",
-          "has_more": false
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v1/batches/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123"
-            })
-        }
-        params = {"limit": 10}
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/v1/batches/?limit=10';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123'
-            })
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/v1/batches/?limit=10" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
+        List batch processing jobs with pagination.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         limit : typing.Optional[int]
             Maximum number of batches to return.
-        
+
         after : typing.Optional[str]
             Cursor for pagination. Use the last_id from a previous response to get the next page.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for List batches
-        
+        ListBatchesResponse
+            List of batches.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
-            await client.open_ai_batch.list_batches()
-        
-        
+            await client.open_ai_batch.list_batches(
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_batches(limit=limit, after=after, request_options=request_options)
+        _response = await self._raw_client.list_batches(
+            authorization=authorization, limit=limit, after=after, request_options=request_options
+        )
         return _response.data
 
     async def create_batch(
         self,
         *,
+        authorization: str,
         input_file_id: str,
-        endpoint: str,
-        completion_window: str,
+        endpoint: CreateBatchRequestEndpoint,
+        completion_window: CreateBatchRequestCompletionWindow,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        customer_identifier: typing.Optional[str] = OMIT,
+        custom_identifier: typing.Optional[str] = OMIT,
+        thread_identifier: typing.Optional[str] = OMIT,
+        environment: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateBatchResponse:
         """
-        Create a new batch job for asynchronous processing of multiple LLM requests. Batch processing offers 50% cost savings compared to synchronous API calls, with results delivered within 24 hours.
-        
-        <Note>
-        **Prerequisites**: You must first upload an input file using the [Files API](/api-reference/develop/open-ai-batch/files/upload) before creating a batch.
-        </Note>
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers). Respan credits cannot be used for batch processing.
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\", \\"environment\\": \\"production\\"}"
-        ```
-        
-        **Supported parameters:**
-        - `customer_identifier` - User/customer identifier for tracking
-        - `environment` - Environment label (e.g., "production", "staging")
-        - `custom_identifier` - Custom identifier for your use case
-        - `thread_identifier` - Thread/conversation identifier
-        - `metadata` - Additional key-value metadata
-        
-        ## Request body
-        
-        
-        - `input_file_id` *string* **required**: ID of the uploaded JSONL file containing batch requests. Get this from the [upload file](/api-reference/develop/open-ai-batch/files/upload) endpoint.
-          
-          
-        **Example**
-        
-        ```json
-          "input_file_id": "file-abc123"
-          ```
-        
-        
-        - `endpoint` *string* **required**: The API endpoint to be used for all requests in the batch.
-          
-          **Supported values:**
-          - `"/v1/chat/completions"` - For chat completion requests
-          
-          
-        **Example**
-        
-        ```json
-          "endpoint": "/v1/chat/completions"
-          ```
-        
-        
-        - `completion_window` *string* **required**: Time frame for batch processing completion.
-          
-          **Supported values:**
-          - `"24h"` - 24-hour completion window (only supported value)
-          
-          
-        **Example**
-        
-        ```json
-          "completion_window": "24h"
-          ```
-        
-        
-        - `metadata` *object*: Optional custom key-value pairs for tracking and organization.
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "metadata": {
-              "description": "Customer analysis batch",
-              "version": "v2.0"
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns a batch object with status information. The batch starts in `validating` status and progresses through various states until completion.
-        
-        **Status values:**
-        - `validating` - Input file is being validated
-        - `failed` - Validation failed
-        - `in_progress` - Batch is processing
-        - `finalizing` - Batch processing complete, output file being created
-        - `completed` - Batch successfully completed
-        - `expired` - Batch expired before completion
-        - `cancelling` - Cancellation in progress
-        - `cancelled` - Batch was cancelled
-        
-        
-        ```json 200 OK
-        {
-          "id": "batch_abc123",
-          "object": "batch",
-          "endpoint": "/v1/chat/completions",
-          "errors": null,
-          "input_file_id": "file-abc123",
-          "completion_window": "24h",
-          "status": "validating",
-          "output_file_id": null,
-          "error_file_id": null,
-          "created_at": 1711471533,
-          "in_progress_at": null,
-          "expires_at": 1711557933,
-          "finalizing_at": null,
-          "completed_at": null,
-          "failed_at": null,
-          "expired_at": null,
-          "cancelling_at": null,
-          "cancelled_at": null,
-          "request_counts": {
-            "total": 100,
-            "completed": 0,
-            "failed": 0
-          },
-          "metadata": {
-            "description": "Customer analysis batch"
-          }
-        }
-        ```
-        
-        ```json 400 Bad Request
-        {
-          "error": {
-            "message": "Invalid input_file_id",
-            "type": "invalid_request_error",
-            "param": "input_file_id",
-            "code": null
-          }
-        }
-        ```
-        
-        ```json 402 Payment Required
-        {
-          "error": "Please add your OpenAI API key to use the Batch API"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v1/batches/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123",
-                "environment": "production"
-            })
-        }
-        payload = {
-            "input_file_id": "file-abc123",
-            "endpoint": "/v1/chat/completions",
-            "completion_window": "24h",
-            "metadata": {
-                "description": "Customer analysis batch"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/v1/batches/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123',
-                environment: 'production'
-            })
-        };
-        
-        const payload = {
-            input_file_id: 'file-abc123',
-            endpoint: '/v1/chat/completions',
-            completion_window: '24h',
-            metadata: {
-                description: 'Customer analysis batch'
-            }
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/v1/batches/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\", \\"environment\\": \\"production\\"}" \\
-          -d '{
-            "input_file_id": "file-abc123",
-            "endpoint": "/v1/chat/completions",
-            "completion_window": "24h"
-          }'
-        ```
-        
+        Create a new batch processing job from an uploaded JSONL file.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         input_file_id : str
-            ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint.
-        
-        endpoint : str
-            The API endpoint to be used for all requests in the batch. Supported values: - "/v1/chat/completions" - For chat completion requests
-        
-        completion_window : str
-            Time frame for batch processing completion. Supported values: - "24h" - 24-hour completion window (only supported value)
-        
+            ID of the uploaded JSONL file. Get from Upload file endpoint.
+
+        endpoint : CreateBatchRequestEndpoint
+            API endpoint for batch requests.
+
+        completion_window : CreateBatchRequestCompletionWindow
+            Processing time frame.
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Optional custom key-value pairs for tracking and organization.
-        
+            Custom key-value pairs for tracking.
+
+        customer_identifier : typing.Optional[str]
+            End user identifier.
+
+        custom_identifier : typing.Optional[str]
+            Custom identifier for fast querying.
+
+        thread_identifier : typing.Optional[str]
+            Conversation thread ID.
+
+        environment : typing.Optional[str]
+            Environment tag.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         CreateBatchResponse
-            Successful response for Create batch
-        
+            Created batch.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.open_ai_batch.create_batch(
-                input_file_id="input_file_id",
-                endpoint="endpoint",
-                completion_window="completion_window",
+                authorization="Bearer sk_live_xxxxx",
+                input_file_id="file-abc123",
+                endpoint="/v1/chat/completions",
+                completion_window="24h",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.create_batch(
+            authorization=authorization,
             input_file_id=input_file_id,
             endpoint=endpoint,
             completion_window=completion_window,
             metadata=metadata,
+            customer_identifier=customer_identifier,
+            custom_identifier=custom_identifier,
+            thread_identifier=thread_identifier,
+            environment=environment,
             request_options=request_options,
         )
         return _response.data
 
     async def retrieve_batch(
-        self, batch_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, batch_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveBatchResponse:
         """
-        Retrieve the status and details of a specific batch job. Use this to monitor batch progress and get the output file ID when the batch completes.
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
-        ## Path parameters
-        
-        
-        - `batch_id` *string* **required**: The unique identifier of the batch to retrieve. Format: `batch_xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          batch_abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns a batch object with complete status information.
-        
-        **Key fields:**
-        - `status` - Current batch status (see [create batch](/api-reference/develop/open-ai-batch/batches/create) for status values)
-        - `output_file_id` - ID of the output file when batch completes (use with [retrieve file content](/api-reference/develop/open-ai-batch/files/content))
-        - `error_file_id` - ID of the error file if any requests failed
-        - `request_counts` - Progress tracking with total, completed, and failed counts
-        
-        
-        ```json 200 OK
-        {
-          "id": "batch_abc123",
-          "object": "batch",
-          "endpoint": "/v1/chat/completions",
-          "errors": null,
-          "input_file_id": "file-abc123",
-          "completion_window": "24h",
-          "status": "completed",
-          "output_file_id": "file-xyz789",
-          "error_file_id": null,
-          "created_at": 1711471533,
-          "in_progress_at": 1711471538,
-          "expires_at": 1711557933,
-          "finalizing_at": 1711493133,
-          "completed_at": 1711493163,
-          "failed_at": null,
-          "expired_at": null,
-          "cancelling_at": null,
-          "cancelled_at": null,
-          "request_counts": {
-            "total": 100,
-            "completed": 95,
-            "failed": 5
-          },
-          "metadata": {
-            "description": "Customer analysis batch"
-          }
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such batch: batch_abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        batch_id = "batch_abc123"
-        url = f"https://api.respan.ai/api/v1/batches/{batch_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123"
-            })
-        }
-        
-        response = requests.get(url, headers=headers)
-        batch = response.json()
-        
-        print(f"Status: {batch['status']}")
-        if batch['status'] == 'completed':
-            print(f"Output file: {batch['output_file_id']}")
-        ```
-        
-        ```typescript TypeScript
-        const batchId = 'batch_abc123';
-        const url = `https://api.respan.ai/api/v1/batches/${batchId}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123'
-            })
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(`Status: ${data.status}`);
-        ```
-        
-        ```bash cURL
-        curl https://api.respan.ai/api/v1/batches/batch_abc123/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
+        Retrieve details of a batch processing job.
+
         Parameters
         ----------
         batch_id : str
             The unique identifier of the batch to retrieve. Format: batch_xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve batch
-        
+        RetrieveBatchResponse
+            Batch details.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.open_ai_batch.retrieve_batch(
                 batch_id="batch_id",
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_batch(batch_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_batch(
+            batch_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def cancel_batch(
         self,
         batch_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> CancelBatchResponse:
         """
-        Cancel a batch job that is currently in progress. Cancellation is not immediate - the batch status will transition from `cancelling` to `cancelled` once the operation completes.
-        
-        <Note>
-        **Important**: Cancellation cannot be undone. Completed requests in the batch will still be billed, and you won't get results for incomplete requests.
-        </Note>
-        
-        <Note>
-        **Customer credentials required**: This endpoint requires your own OpenAI API key configured in Respan dashboard (Settings → Providers).
-        </Note>
-        
-        ## Respan parameters
-        
-        You can pass Respan tracking parameters via the `X-Data-Respan-Params` header:
-        
-        ```bash
-        -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
-        ## Path parameters
-        
-        
-        - `batch_id` *string* **required**: The unique identifier of the batch to cancel. Format: `batch_xxxxx`
-          
-          
-        **Example**
-        
-        ```
-          batch_abc123
-          ```
-        
-        
-        ## Response
-        
-        Returns the batch object with `cancelling` status. Poll the [retrieve batch](/api-reference/develop/open-ai-batch/batches/get) endpoint to check when cancellation completes.
-        
-        
-        ```json 200 OK
-        {
-          "id": "batch_abc123",
-          "object": "batch",
-          "endpoint": "/v1/chat/completions",
-          "errors": null,
-          "input_file_id": "file-abc123",
-          "completion_window": "24h",
-          "status": "cancelling",
-          "output_file_id": null,
-          "error_file_id": null,
-          "created_at": 1711471533,
-          "in_progress_at": 1711471538,
-          "expires_at": 1711557933,
-          "finalizing_at": null,
-          "completed_at": null,
-          "failed_at": null,
-          "expired_at": null,
-          "cancelling_at": 1711475163,
-          "cancelled_at": null,
-          "request_counts": {
-            "total": 100,
-            "completed": 23,
-            "failed": 1
-          },
-          "metadata": {}
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "error": {
-            "message": "No such batch: batch_abc123",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 400 Bad Request
-        {
-          "error": {
-            "message": "Batch is already completed and cannot be cancelled",
-            "type": "invalid_request_error"
-          }
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "error": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        batch_id = "batch_abc123"
-        url = f"https://api.respan.ai/api/v1/batches/{batch_id}/cancel/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "X-Data-Respan-Params": json.dumps({
-                "customer_identifier": "user123"
-            })
-        }
-        
-        response = requests.post(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const batchId = 'batch_abc123';
-        const url = `https://api.respan.ai/api/v1/batches/${batchId}/cancel/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'X-Data-Respan-Params': JSON.stringify({
-                customer_identifier: 'user123'
-            })
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X POST https://api.respan.ai/api/v1/batches/batch_abc123/cancel/ \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "X-Data-Respan-Params: {\\"customer_identifier\\": \\"user123\\"}"
-        ```
-        
+        Cancel an in-progress batch. Already completed requests in the batch are not affected.
+
         Parameters
         ----------
         batch_id : str
             The unique identifier of the batch to cancel. Format: batch_xxxxx
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Cancel batch
-        
+        CancelBatchResponse
+            Batch cancellation initiated.
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.open_ai_batch.cancel_batch(
                 batch_id="batch_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.cancel_batch(batch_id, request=request, request_options=request_options)
+        _response = await self._raw_client.cancel_batch(
+            batch_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data

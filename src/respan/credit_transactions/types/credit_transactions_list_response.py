@@ -4,28 +4,18 @@ import typing
 
 import pydantic
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .credit_transactions_list_response_results_item import CreditTransactionsListResponseResultsItem
 
 
 class CreditTransactionsListResponse(UniversalBaseModel):
-    count: int = pydantic.Field()
+    count: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Total number of results
-    """
-
-    next: typing.Optional[str] = pydantic.Field(default=None)
-    """
-    URL for the next page of results
+    Total transactions.
     """
 
-    previous: typing.Optional[str] = pydantic.Field(default=None)
-    """
-    URL for the previous page of results
-    """
-
-    results: typing.List[typing.Dict[str, typing.Any]] = pydantic.Field()
-    """
-    Array of results for the current page
-    """
+    next: typing.Optional[str] = None
+    previous: typing.Optional[str] = None
+    results: typing.Optional[typing.List[CreditTransactionsListResponseResultsItem]] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

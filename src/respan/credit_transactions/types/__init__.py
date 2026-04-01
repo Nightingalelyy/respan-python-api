@@ -7,7 +7,21 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .credit_transactions_list_response import CreditTransactionsListResponse
-_dynamic_imports: typing.Dict[str, str] = {"CreditTransactionsListResponse": ".credit_transactions_list_response"}
+    from .credit_transactions_list_response_results_item import CreditTransactionsListResponseResultsItem
+    from .credit_transactions_list_response_results_item_transaction_type import (
+        CreditTransactionsListResponseResultsItemTransactionType,
+    )
+    from .credit_transactions_retrieve_response import CreditTransactionsRetrieveResponse
+    from .credit_transactions_retrieve_response_transaction_type import (
+        CreditTransactionsRetrieveResponseTransactionType,
+    )
+_dynamic_imports: typing.Dict[str, str] = {
+    "CreditTransactionsListResponse": ".credit_transactions_list_response",
+    "CreditTransactionsListResponseResultsItem": ".credit_transactions_list_response_results_item",
+    "CreditTransactionsListResponseResultsItemTransactionType": ".credit_transactions_list_response_results_item_transaction_type",
+    "CreditTransactionsRetrieveResponse": ".credit_transactions_retrieve_response",
+    "CreditTransactionsRetrieveResponseTransactionType": ".credit_transactions_retrieve_response_transaction_type",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +45,10 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["CreditTransactionsListResponse"]
+__all__ = [
+    "CreditTransactionsListResponse",
+    "CreditTransactionsListResponseResultsItem",
+    "CreditTransactionsListResponseResultsItemTransactionType",
+    "CreditTransactionsRetrieveResponse",
+    "CreditTransactionsRetrieveResponseTransactionType",
+]

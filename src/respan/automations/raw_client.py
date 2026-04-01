@@ -9,8 +9,17 @@ from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..core.serialization import convert_and_respect_annotation_metadata
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
+from .types.create_automation_request_automation_type import CreateAutomationRequestAutomationType
+from .types.create_automation_request_configuration import CreateAutomationRequestConfiguration
 from .types.create_automation_response import CreateAutomationResponse
+from .types.create_condition_request_condition_policy import CreateConditionRequestConditionPolicy
+from .types.create_condition_request_condition_type import CreateConditionRequestConditionType
+from .types.create_condition_response import CreateConditionResponse
+from .types.list_conditions_response import ListConditionsResponse
+from .types.update_automation_request_configuration import UpdateAutomationRequestConfiguration
 from .types.update_automation_response import UpdateAutomationResponse
 
 # this is used as the default value for optional parameters
@@ -21,367 +30,216 @@ class RawAutomationsClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    def create_automation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[CreateAutomationResponse]:
+    def list_conditions(
+        self,
+        *,
+        authorization: str,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        search: typing.Optional[str] = None,
+        condition_type: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[ListConditionsResponse]:
         """
-        Creates an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
-        
-        ## Required Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `automation_slug` | string | Unique identifier for the automation |
-        | `name` | string | Human-readable name for the automation |
-        | `automation_type` | string | Must be `"online_eval"` for evaluation automations |
-        | `condition` | string | ID of the condition (from Create Condition endpoint) |
-        | `evaluator_ids` | array[string] | Array of evaluator UUIDs to run (from List Evaluators endpoint) |
-        | `configuration.sampling_rate` | number | Sampling rate between 0.0-1.0 (e.g., 0.1 = 10%) |
-        
-        ## Optional Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `is_enabled` | boolean | Whether automation is active (default: `false`) |
-        
-        ## Validation Rules
-        
-        - `evaluator_ids` must not be empty
-        - All evaluator IDs must exist and belong to your organization
-        - `sampling_rate` must be between 0.0 and 1.0
-        - `automation_type` must be `"online_eval"` for evaluation automations
-        - Condition must be of type `"single_log"` (aggregation not yet supported)
-        
-        ## Examples
-        
-        ### Basic Automation (10% Sampling)
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/automations/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "automation_slug": "prod_quality_monitor",
-            "name": "Production Quality Monitor",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-                "eval-quality-uuid",
-                "eval-safety-uuid"
-            ],
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "prod_quality_monitor",
-            "name": "Production Quality Monitor",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-              "eval-quality-uuid",
-              "eval-safety-uuid"
-            ],
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 0.1
-            }
-          }'
-        ```
-        
-        
-        ### Cost-Effective Monitoring (1% Sampling)
-        
-        
-        ```python Python
-        data = {
-            "automation_slug": "budget_eval",
-            "name": "Budget-Friendly Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-                "eval-quality-uuid"
-            ],
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 0.01
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "budget_eval",
-            "name": "Budget-Friendly Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ],
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 0.01
-            }
-          }'
-        ```
-        
-        
-        ### Full Evaluation (100% Sampling)
-        
-        
-        ```python Python
-        data = {
-            "automation_slug": "vip_customer_eval",
-            "name": "VIP Customer Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-vip-customer",
-            "evaluator_ids": [
-                "eval-comprehensive-uuid"
-            ],
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 1.0
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "vip_customer_eval",
-            "name": "VIP Customer Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-vip-customer",
-            "evaluator_ids": [
-              "eval-comprehensive-uuid"
-            ],
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 1.0
-            }
-          }'
-        ```
-        
-        
-        ### Disabled Automation (Created but Not Active)
-        
-        
-        ```python Python
-        data = {
-            "automation_slug": "test_automation",
-            "name": "Test Automation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-                "eval-quality-uuid"
-            ],
-            "is_enabled": False,
-            "configuration": {
-                "sampling_rate": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "test_automation",
-            "name": "Test Automation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ],
-            "is_enabled": false,
-            "configuration": {
-              "sampling_rate": 0.1
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 201 Created**
-        
-        
-        ```json
-        {
-          "id": "auto-eval-001",
-          "automation_slug": "prod_quality_monitor",
-          "name": "Production Quality Monitor",
-          "automation_type": "online_eval",
-          "condition": {
-            "id": "cond-12345",
-            "condition_slug": "success_logs",
-            "name": "Successful Requests",
-            "condition_type": "single_log"
-          },
-          "evaluator_ids": [
-            "eval-quality-uuid",
-            "eval-safety-uuid"
-          ],
-          "evaluator_details": [
-            {
-              "id": "eval-quality-uuid",
-              "name": "Response Quality Evaluator",
-              "evaluator_slug": "response_quality",
-              "eval_class": "respan_custom_evaluator"
-            },
-            {
-              "id": "eval-safety-uuid",
-              "name": "Safety Check",
-              "evaluator_slug": "safety_check",
-              "eval_class": "respan_custom_evaluator"
-            }
-          ],
-          "is_enabled": true,
-          "configuration": {
-            "evaluator_ids": [
-              "eval-quality-uuid",
-              "eval-safety-uuid"
-            ],
-            "sampling_rate": 0.1
-          },
-          "created_at": "2025-01-15T10:30:00Z",
-          "updated_at": "2025-01-15T10:30:00Z"
-        }
-        ```
-        
-        
-        ## Response Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique automation identifier |
-        | `automation_slug` | string | URL-friendly identifier |
-        | `name` | string | Display name of the automation |
-        | `automation_type` | string | Type of automation (`"online_eval"`) |
-        | `condition` | object | Condition object with details |
-        | `evaluator_ids` | array[string] | List of evaluator UUIDs |
-        | `evaluator_details` | array[object] | Detailed information about each evaluator |
-        | `is_enabled` | boolean | Whether the automation is active |
-        | `configuration` | object | Configuration including sampling rate |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        
-        ## How It Works
-        
-        1. **Condition Evaluation**: Incoming spans are evaluated against the specified condition
-        2. **Sampling**: Spans that match the condition are sampled based on `sampling_rate`
-        3. **Async Evaluation**: Sampled spans are queued for evaluation (doesn't block the pipeline)
-        4. **Score Creation**: Evaluators run and scores are saved to the database
-        5. **Dashboard Visibility**: Scores appear in the existing scores dashboard at `/api/scores/`
-        
-        ## Important Notes
-        
-        - Evaluation runs **asynchronously** and doesn't impact latency
-        - Sampling reduces evaluation costs while maintaining statistical significance
-        - Multiple evaluators can run on the same span
-        - Scores are accessible via the standard Scores API
-        - Online eval automations **do not** send notifications (use regular automations for alerts)
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "Evaluators not found: invalid-uuid-123"
-          ]
-        }
-        ```
-        
-        ### 400 Bad Request - Invalid Sampling Rate
-        
-        ```json
-        {
-          "configuration": {
-            "sampling_rate": [
-              "Sampling rate must be between 0.0 and 1.0"
-            ]
-          }
-        }
-        ```
-        
-        ### 400 Bad Request - Empty Evaluator List
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "At least one evaluator is required"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        ### 404 Not Found - Condition
-        
-        ```json
-        {
-          "condition": [
-            "Condition not found: cond-invalid"
-          ]
-        }
-        ```
-        
+        List automation conditions with pagination and filtering.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        page : typing.Optional[int]
+            Page number.
+
+        page_size : typing.Optional[int]
+            Results per page.
+
+        search : typing.Optional[str]
+            Search conditions by name or slug.
+
+        condition_type : typing.Optional[str]
+            Filter by condition type.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
+        Returns
+        -------
+        HttpResponse[ListConditionsResponse]
+            Paginated list of conditions.
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "api/conditions/",
+            method="GET",
+            params={
+                "page": page,
+                "page_size": page_size,
+                "search": search,
+                "condition_type": condition_type,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListConditionsResponse,
+                    parse_obj_as(
+                        type_=ListConditionsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def create_condition(
+        self,
+        *,
+        authorization: str,
+        name: str,
+        condition_slug: str,
+        condition_type: CreateConditionRequestConditionType,
+        condition_policy: CreateConditionRequestConditionPolicy,
+        description: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[CreateConditionResponse]:
+        """
+        Create an automation condition that defines which spans should trigger evaluations.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : str
+            Display name.
+
+        condition_slug : str
+            Unique identifier.
+
+        condition_type : CreateConditionRequestConditionType
+            Condition type.
+
+        condition_policy : CreateConditionRequestConditionPolicy
+            Policy defining evaluation rules.
+
+        description : typing.Optional[str]
+            Condition description.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[CreateConditionResponse]
+            Successful response for Create condition
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "api/conditions/",
+            method="POST",
+            json={
+                "name": name,
+                "condition_slug": condition_slug,
+                "condition_type": condition_type,
+                "description": description,
+                "condition_policy": convert_and_respect_annotation_metadata(
+                    object_=condition_policy, annotation=CreateConditionRequestConditionPolicy, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    CreateConditionResponse,
+                    parse_obj_as(
+                        type_=CreateConditionResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def create_automation(
+        self,
+        *,
+        authorization: str,
+        automation_slug: str,
+        name: str,
+        automation_type: CreateAutomationRequestAutomationType,
+        condition: str,
+        evaluator_ids: typing.Sequence[str],
+        configuration: CreateAutomationRequestConfiguration,
+        is_enabled: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[CreateAutomationResponse]:
+        """
+        Create an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        automation_slug : str
+            Unique identifier.
+
+        name : str
+            Human-readable name.
+
+        automation_type : CreateAutomationRequestAutomationType
+            Automation type.
+
+        condition : str
+            Condition ID (from Create Condition endpoint).
+
+        evaluator_ids : typing.Sequence[str]
+            Evaluator UUIDs to run (from List Evaluators).
+
+        configuration : CreateAutomationRequestConfiguration
+            Automation configuration.
+
+        is_enabled : typing.Optional[bool]
+            Whether automation is active.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
         Returns
         -------
         HttpResponse[CreateAutomationResponse]
@@ -390,9 +248,20 @@ class RawAutomationsClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/automations/",
             method="POST",
-            json=request,
+            json={
+                "automation_slug": automation_slug,
+                "name": name,
+                "automation_type": automation_type,
+                "condition": condition,
+                "evaluator_ids": evaluator_ids,
+                "configuration": convert_and_respect_annotation_metadata(
+                    object_=configuration, annotation=CreateAutomationRequestConfiguration, direction="write"
+                ),
+                "is_enabled": is_enabled,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -427,316 +296,38 @@ class RawAutomationsClient:
         self,
         automation_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        is_enabled: typing.Optional[bool] = OMIT,
+        configuration: typing.Optional[UpdateAutomationRequestConfiguration] = OMIT,
+        evaluator_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateAutomationResponse]:
         """
-        Updates specific fields of an existing automation. Use this to enable/disable automations, change sampling rates, or update evaluator lists.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `automation_id` | string | The unique ID or slug of the automation to update |
-        
-        ## Request Body
-        
-        All fields are optional - only include the fields you want to update.
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `is_enabled` | boolean | Whether automation is active |
-        | `configuration.sampling_rate` | number | Sampling rate between 0.0-1.0 |
-        | `evaluator_ids` | array[string] | Array of evaluator UUIDs to run |
-        
-        ## Examples
-        
-        ### Enable/Disable Automation
-        
-        
-        ```python Python
-        
-        
-        automation_id = "auto-eval-001"
-        url = f"https://api.respan.ai/api/automations/{automation_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        # Disable automation
-        data = {
-            "is_enabled": False
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "is_enabled": false
-          }'
-        ```
-        
-        
-        ### Update Sampling Rate
-        
-        
-        ```python Python
-        # Update sampling rate to 20%
-        data = {
-            "configuration": {
-                "sampling_rate": 0.2
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configuration": {
-              "sampling_rate": 0.2
-            }
-          }'
-        ```
-        
-        
-        ### Update Evaluator List
-        
-        
-        ```python Python
-        # Add a new evaluator to the list
-        data = {
-            "evaluator_ids": [
-                "eval-quality-uuid",
-                "eval-safety-uuid",
-                "eval-hallucination-uuid"
-            ]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "evaluator_ids": [
-              "eval-quality-uuid",
-              "eval-safety-uuid",
-              "eval-hallucination-uuid"
-            ]
-          }'
-        ```
-        
-        
-        ### Update Multiple Fields
-        
-        
-        ```python Python
-        # Update multiple fields at once
-        data = {
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 0.15
-            },
-            "evaluator_ids": [
-                "eval-quality-uuid"
-            ]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 0.15
-            },
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ]
-          }'
-        ```
-        
-        
-        ### Reduce Sampling Rate for Cost Savings
-        
-        
-        ```python Python
-        # Reduce from 10% to 1% sampling
-        data = {
-            "configuration": {
-                "sampling_rate": 0.01
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configuration": {
-              "sampling_rate": 0.01
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        
-        ```json
-        {
-          "id": "auto-eval-001",
-          "automation_slug": "prod_quality_monitor",
-          "name": "Production Quality Monitor",
-          "automation_type": "online_eval",
-          "condition": {
-            "id": "cond-12345",
-            "condition_slug": "success_logs",
-            "name": "Successful Requests",
-            "condition_type": "single_log"
-          },
-          "evaluator_ids": [
-            "eval-quality-uuid"
-          ],
-          "evaluator_details": [
-            {
-              "id": "eval-quality-uuid",
-              "name": "Response Quality Evaluator",
-              "evaluator_slug": "response_quality",
-              "eval_class": "respan_custom_evaluator"
-            }
-          ],
-          "is_enabled": true,
-          "configuration": {
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ],
-            "sampling_rate": 0.15
-          },
-          "created_at": "2025-01-15T10:30:00Z",
-          "updated_at": "2025-01-15T11:00:00Z"
-        }
-        ```
-        
-        
-        ## Response Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique automation identifier |
-        | `automation_slug` | string | URL-friendly identifier |
-        | `name` | string | Display name of the automation |
-        | `automation_type` | string | Type of automation (`"online_eval"`) |
-        | `condition` | object | Condition object with details |
-        | `evaluator_ids` | array[string] | Updated list of evaluator UUIDs |
-        | `evaluator_details` | array[object] | Detailed information about each evaluator |
-        | `is_enabled` | boolean | Updated enabled status |
-        | `configuration` | object | Updated configuration including sampling rate |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        
-        ## Update Behavior
-        
-        - **Partial Updates**: Only the fields you provide will be updated
-        - **Configuration Merging**: The `configuration` object is merged with existing values
-        - **Evaluator List Replacement**: Providing `evaluator_ids` replaces the entire list (not appended)
-        - **Validation**: All validation rules from the create endpoint apply to updates
-        
-        ## Error Responses
-        
-        ### 400 Bad Request - Invalid Evaluator
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "Evaluators not found: invalid-uuid-123"
-          ]
-        }
-        ```
-        
-        ### 400 Bad Request - Invalid Sampling Rate
-        
-        ```json
-        {
-          "configuration": {
-            "sampling_rate": [
-              "Sampling rate must be between 0.0 and 1.0"
-            ]
-          }
-        }
-        ```
-        
-        ### 400 Bad Request - Empty Evaluator List
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "At least one evaluator is required"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Automation not found"
-        }
-        ```
-        
+        Update an automation. Use to enable/disable, change sampling rate, or update evaluator list. Only provided fields are updated.
+
         Parameters
         ----------
         automation_id : str
             Automation Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        is_enabled : typing.Optional[bool]
+            Enable or disable the automation.
+
+        configuration : typing.Optional[UpdateAutomationRequestConfiguration]
+
+        evaluator_ids : typing.Optional[typing.Sequence[str]]
+            Updated evaluator UUIDs.
+
+        name : typing.Optional[str]
+            Automation name.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[UpdateAutomationResponse]
@@ -745,9 +336,17 @@ class RawAutomationsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/automations/{jsonable_encoder(automation_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "is_enabled": is_enabled,
+                "configuration": convert_and_respect_annotation_metadata(
+                    object_=configuration, annotation=UpdateAutomationRequestConfiguration, direction="write"
+                ),
+                "evaluator_ids": evaluator_ids,
+                "name": name,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -773,6 +372,17 @@ class RawAutomationsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -783,367 +393,216 @@ class AsyncRawAutomationsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    async def create_automation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[CreateAutomationResponse]:
+    async def list_conditions(
+        self,
+        *,
+        authorization: str,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        search: typing.Optional[str] = None,
+        condition_type: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[ListConditionsResponse]:
         """
-        Creates an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
-        
-        ## Required Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `automation_slug` | string | Unique identifier for the automation |
-        | `name` | string | Human-readable name for the automation |
-        | `automation_type` | string | Must be `"online_eval"` for evaluation automations |
-        | `condition` | string | ID of the condition (from Create Condition endpoint) |
-        | `evaluator_ids` | array[string] | Array of evaluator UUIDs to run (from List Evaluators endpoint) |
-        | `configuration.sampling_rate` | number | Sampling rate between 0.0-1.0 (e.g., 0.1 = 10%) |
-        
-        ## Optional Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `is_enabled` | boolean | Whether automation is active (default: `false`) |
-        
-        ## Validation Rules
-        
-        - `evaluator_ids` must not be empty
-        - All evaluator IDs must exist and belong to your organization
-        - `sampling_rate` must be between 0.0 and 1.0
-        - `automation_type` must be `"online_eval"` for evaluation automations
-        - Condition must be of type `"single_log"` (aggregation not yet supported)
-        
-        ## Examples
-        
-        ### Basic Automation (10% Sampling)
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/automations/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "automation_slug": "prod_quality_monitor",
-            "name": "Production Quality Monitor",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-                "eval-quality-uuid",
-                "eval-safety-uuid"
-            ],
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "prod_quality_monitor",
-            "name": "Production Quality Monitor",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-              "eval-quality-uuid",
-              "eval-safety-uuid"
-            ],
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 0.1
-            }
-          }'
-        ```
-        
-        
-        ### Cost-Effective Monitoring (1% Sampling)
-        
-        
-        ```python Python
-        data = {
-            "automation_slug": "budget_eval",
-            "name": "Budget-Friendly Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-                "eval-quality-uuid"
-            ],
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 0.01
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "budget_eval",
-            "name": "Budget-Friendly Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ],
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 0.01
-            }
-          }'
-        ```
-        
-        
-        ### Full Evaluation (100% Sampling)
-        
-        
-        ```python Python
-        data = {
-            "automation_slug": "vip_customer_eval",
-            "name": "VIP Customer Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-vip-customer",
-            "evaluator_ids": [
-                "eval-comprehensive-uuid"
-            ],
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 1.0
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "vip_customer_eval",
-            "name": "VIP Customer Evaluation",
-            "automation_type": "online_eval",
-            "condition": "cond-vip-customer",
-            "evaluator_ids": [
-              "eval-comprehensive-uuid"
-            ],
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 1.0
-            }
-          }'
-        ```
-        
-        
-        ### Disabled Automation (Created but Not Active)
-        
-        
-        ```python Python
-        data = {
-            "automation_slug": "test_automation",
-            "name": "Test Automation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-                "eval-quality-uuid"
-            ],
-            "is_enabled": False,
-            "configuration": {
-                "sampling_rate": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/automations/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "automation_slug": "test_automation",
-            "name": "Test Automation",
-            "automation_type": "online_eval",
-            "condition": "cond-12345",
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ],
-            "is_enabled": false,
-            "configuration": {
-              "sampling_rate": 0.1
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 201 Created**
-        
-        
-        ```json
-        {
-          "id": "auto-eval-001",
-          "automation_slug": "prod_quality_monitor",
-          "name": "Production Quality Monitor",
-          "automation_type": "online_eval",
-          "condition": {
-            "id": "cond-12345",
-            "condition_slug": "success_logs",
-            "name": "Successful Requests",
-            "condition_type": "single_log"
-          },
-          "evaluator_ids": [
-            "eval-quality-uuid",
-            "eval-safety-uuid"
-          ],
-          "evaluator_details": [
-            {
-              "id": "eval-quality-uuid",
-              "name": "Response Quality Evaluator",
-              "evaluator_slug": "response_quality",
-              "eval_class": "respan_custom_evaluator"
-            },
-            {
-              "id": "eval-safety-uuid",
-              "name": "Safety Check",
-              "evaluator_slug": "safety_check",
-              "eval_class": "respan_custom_evaluator"
-            }
-          ],
-          "is_enabled": true,
-          "configuration": {
-            "evaluator_ids": [
-              "eval-quality-uuid",
-              "eval-safety-uuid"
-            ],
-            "sampling_rate": 0.1
-          },
-          "created_at": "2025-01-15T10:30:00Z",
-          "updated_at": "2025-01-15T10:30:00Z"
-        }
-        ```
-        
-        
-        ## Response Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique automation identifier |
-        | `automation_slug` | string | URL-friendly identifier |
-        | `name` | string | Display name of the automation |
-        | `automation_type` | string | Type of automation (`"online_eval"`) |
-        | `condition` | object | Condition object with details |
-        | `evaluator_ids` | array[string] | List of evaluator UUIDs |
-        | `evaluator_details` | array[object] | Detailed information about each evaluator |
-        | `is_enabled` | boolean | Whether the automation is active |
-        | `configuration` | object | Configuration including sampling rate |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        
-        ## How It Works
-        
-        1. **Condition Evaluation**: Incoming spans are evaluated against the specified condition
-        2. **Sampling**: Spans that match the condition are sampled based on `sampling_rate`
-        3. **Async Evaluation**: Sampled spans are queued for evaluation (doesn't block the pipeline)
-        4. **Score Creation**: Evaluators run and scores are saved to the database
-        5. **Dashboard Visibility**: Scores appear in the existing scores dashboard at `/api/scores/`
-        
-        ## Important Notes
-        
-        - Evaluation runs **asynchronously** and doesn't impact latency
-        - Sampling reduces evaluation costs while maintaining statistical significance
-        - Multiple evaluators can run on the same span
-        - Scores are accessible via the standard Scores API
-        - Online eval automations **do not** send notifications (use regular automations for alerts)
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "Evaluators not found: invalid-uuid-123"
-          ]
-        }
-        ```
-        
-        ### 400 Bad Request - Invalid Sampling Rate
-        
-        ```json
-        {
-          "configuration": {
-            "sampling_rate": [
-              "Sampling rate must be between 0.0 and 1.0"
-            ]
-          }
-        }
-        ```
-        
-        ### 400 Bad Request - Empty Evaluator List
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "At least one evaluator is required"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        ### 404 Not Found - Condition
-        
-        ```json
-        {
-          "condition": [
-            "Condition not found: cond-invalid"
-          ]
-        }
-        ```
-        
+        List automation conditions with pagination and filtering.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        page : typing.Optional[int]
+            Page number.
+
+        page_size : typing.Optional[int]
+            Results per page.
+
+        search : typing.Optional[str]
+            Search conditions by name or slug.
+
+        condition_type : typing.Optional[str]
+            Filter by condition type.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
+        Returns
+        -------
+        AsyncHttpResponse[ListConditionsResponse]
+            Paginated list of conditions.
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "api/conditions/",
+            method="GET",
+            params={
+                "page": page,
+                "page_size": page_size,
+                "search": search,
+                "condition_type": condition_type,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListConditionsResponse,
+                    parse_obj_as(
+                        type_=ListConditionsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def create_condition(
+        self,
+        *,
+        authorization: str,
+        name: str,
+        condition_slug: str,
+        condition_type: CreateConditionRequestConditionType,
+        condition_policy: CreateConditionRequestConditionPolicy,
+        description: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[CreateConditionResponse]:
+        """
+        Create an automation condition that defines which spans should trigger evaluations.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : str
+            Display name.
+
+        condition_slug : str
+            Unique identifier.
+
+        condition_type : CreateConditionRequestConditionType
+            Condition type.
+
+        condition_policy : CreateConditionRequestConditionPolicy
+            Policy defining evaluation rules.
+
+        description : typing.Optional[str]
+            Condition description.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[CreateConditionResponse]
+            Successful response for Create condition
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "api/conditions/",
+            method="POST",
+            json={
+                "name": name,
+                "condition_slug": condition_slug,
+                "condition_type": condition_type,
+                "description": description,
+                "condition_policy": convert_and_respect_annotation_metadata(
+                    object_=condition_policy, annotation=CreateConditionRequestConditionPolicy, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    CreateConditionResponse,
+                    parse_obj_as(
+                        type_=CreateConditionResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def create_automation(
+        self,
+        *,
+        authorization: str,
+        automation_slug: str,
+        name: str,
+        automation_type: CreateAutomationRequestAutomationType,
+        condition: str,
+        evaluator_ids: typing.Sequence[str],
+        configuration: CreateAutomationRequestConfiguration,
+        is_enabled: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[CreateAutomationResponse]:
+        """
+        Create an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        automation_slug : str
+            Unique identifier.
+
+        name : str
+            Human-readable name.
+
+        automation_type : CreateAutomationRequestAutomationType
+            Automation type.
+
+        condition : str
+            Condition ID (from Create Condition endpoint).
+
+        evaluator_ids : typing.Sequence[str]
+            Evaluator UUIDs to run (from List Evaluators).
+
+        configuration : CreateAutomationRequestConfiguration
+            Automation configuration.
+
+        is_enabled : typing.Optional[bool]
+            Whether automation is active.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
         Returns
         -------
         AsyncHttpResponse[CreateAutomationResponse]
@@ -1152,9 +611,20 @@ class AsyncRawAutomationsClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/automations/",
             method="POST",
-            json=request,
+            json={
+                "automation_slug": automation_slug,
+                "name": name,
+                "automation_type": automation_type,
+                "condition": condition,
+                "evaluator_ids": evaluator_ids,
+                "configuration": convert_and_respect_annotation_metadata(
+                    object_=configuration, annotation=CreateAutomationRequestConfiguration, direction="write"
+                ),
+                "is_enabled": is_enabled,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1189,316 +659,38 @@ class AsyncRawAutomationsClient:
         self,
         automation_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        is_enabled: typing.Optional[bool] = OMIT,
+        configuration: typing.Optional[UpdateAutomationRequestConfiguration] = OMIT,
+        evaluator_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        name: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateAutomationResponse]:
         """
-        Updates specific fields of an existing automation. Use this to enable/disable automations, change sampling rates, or update evaluator lists.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        **Note:** Use your API Key (not JWT token) for all requests. You can find your API keys in the Respan platform under Settings > API Keys.
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `automation_id` | string | The unique ID or slug of the automation to update |
-        
-        ## Request Body
-        
-        All fields are optional - only include the fields you want to update.
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `is_enabled` | boolean | Whether automation is active |
-        | `configuration.sampling_rate` | number | Sampling rate between 0.0-1.0 |
-        | `evaluator_ids` | array[string] | Array of evaluator UUIDs to run |
-        
-        ## Examples
-        
-        ### Enable/Disable Automation
-        
-        
-        ```python Python
-        
-        
-        automation_id = "auto-eval-001"
-        url = f"https://api.respan.ai/api/automations/{automation_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        # Disable automation
-        data = {
-            "is_enabled": False
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "is_enabled": false
-          }'
-        ```
-        
-        
-        ### Update Sampling Rate
-        
-        
-        ```python Python
-        # Update sampling rate to 20%
-        data = {
-            "configuration": {
-                "sampling_rate": 0.2
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configuration": {
-              "sampling_rate": 0.2
-            }
-          }'
-        ```
-        
-        
-        ### Update Evaluator List
-        
-        
-        ```python Python
-        # Add a new evaluator to the list
-        data = {
-            "evaluator_ids": [
-                "eval-quality-uuid",
-                "eval-safety-uuid",
-                "eval-hallucination-uuid"
-            ]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "evaluator_ids": [
-              "eval-quality-uuid",
-              "eval-safety-uuid",
-              "eval-hallucination-uuid"
-            ]
-          }'
-        ```
-        
-        
-        ### Update Multiple Fields
-        
-        
-        ```python Python
-        # Update multiple fields at once
-        data = {
-            "is_enabled": True,
-            "configuration": {
-                "sampling_rate": 0.15
-            },
-            "evaluator_ids": [
-                "eval-quality-uuid"
-            ]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "is_enabled": true,
-            "configuration": {
-              "sampling_rate": 0.15
-            },
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ]
-          }'
-        ```
-        
-        
-        ### Reduce Sampling Rate for Cost Savings
-        
-        
-        ```python Python
-        # Reduce from 10% to 1% sampling
-        data = {
-            "configuration": {
-                "sampling_rate": 0.01
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/automations/auto-eval-001/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configuration": {
-              "sampling_rate": 0.01
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        
-        ```json
-        {
-          "id": "auto-eval-001",
-          "automation_slug": "prod_quality_monitor",
-          "name": "Production Quality Monitor",
-          "automation_type": "online_eval",
-          "condition": {
-            "id": "cond-12345",
-            "condition_slug": "success_logs",
-            "name": "Successful Requests",
-            "condition_type": "single_log"
-          },
-          "evaluator_ids": [
-            "eval-quality-uuid"
-          ],
-          "evaluator_details": [
-            {
-              "id": "eval-quality-uuid",
-              "name": "Response Quality Evaluator",
-              "evaluator_slug": "response_quality",
-              "eval_class": "respan_custom_evaluator"
-            }
-          ],
-          "is_enabled": true,
-          "configuration": {
-            "evaluator_ids": [
-              "eval-quality-uuid"
-            ],
-            "sampling_rate": 0.15
-          },
-          "created_at": "2025-01-15T10:30:00Z",
-          "updated_at": "2025-01-15T11:00:00Z"
-        }
-        ```
-        
-        
-        ## Response Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique automation identifier |
-        | `automation_slug` | string | URL-friendly identifier |
-        | `name` | string | Display name of the automation |
-        | `automation_type` | string | Type of automation (`"online_eval"`) |
-        | `condition` | object | Condition object with details |
-        | `evaluator_ids` | array[string] | Updated list of evaluator UUIDs |
-        | `evaluator_details` | array[object] | Detailed information about each evaluator |
-        | `is_enabled` | boolean | Updated enabled status |
-        | `configuration` | object | Updated configuration including sampling rate |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        
-        ## Update Behavior
-        
-        - **Partial Updates**: Only the fields you provide will be updated
-        - **Configuration Merging**: The `configuration` object is merged with existing values
-        - **Evaluator List Replacement**: Providing `evaluator_ids` replaces the entire list (not appended)
-        - **Validation**: All validation rules from the create endpoint apply to updates
-        
-        ## Error Responses
-        
-        ### 400 Bad Request - Invalid Evaluator
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "Evaluators not found: invalid-uuid-123"
-          ]
-        }
-        ```
-        
-        ### 400 Bad Request - Invalid Sampling Rate
-        
-        ```json
-        {
-          "configuration": {
-            "sampling_rate": [
-              "Sampling rate must be between 0.0 and 1.0"
-            ]
-          }
-        }
-        ```
-        
-        ### 400 Bad Request - Empty Evaluator List
-        
-        ```json
-        {
-          "evaluator_ids": [
-            "At least one evaluator is required"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Automation not found"
-        }
-        ```
-        
+        Update an automation. Use to enable/disable, change sampling rate, or update evaluator list. Only provided fields are updated.
+
         Parameters
         ----------
         automation_id : str
             Automation Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        is_enabled : typing.Optional[bool]
+            Enable or disable the automation.
+
+        configuration : typing.Optional[UpdateAutomationRequestConfiguration]
+
+        evaluator_ids : typing.Optional[typing.Sequence[str]]
+            Updated evaluator UUIDs.
+
+        name : typing.Optional[str]
+            Automation name.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[UpdateAutomationResponse]
@@ -1507,9 +699,17 @@ class AsyncRawAutomationsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/automations/{jsonable_encoder(automation_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "is_enabled": is_enabled,
+                "configuration": convert_and_respect_annotation_metadata(
+                    object_=configuration, annotation=UpdateAutomationRequestConfiguration, direction="write"
+                ),
+                "evaluator_ids": evaluator_ids,
+                "name": name,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1526,6 +726,17 @@ class AsyncRawAutomationsClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

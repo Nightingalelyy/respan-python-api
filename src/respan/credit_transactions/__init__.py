@@ -6,8 +6,20 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import CreditTransactionsListResponse
-_dynamic_imports: typing.Dict[str, str] = {"CreditTransactionsListResponse": ".types"}
+    from .types import (
+        CreditTransactionsListResponse,
+        CreditTransactionsListResponseResultsItem,
+        CreditTransactionsListResponseResultsItemTransactionType,
+        CreditTransactionsRetrieveResponse,
+        CreditTransactionsRetrieveResponseTransactionType,
+    )
+_dynamic_imports: typing.Dict[str, str] = {
+    "CreditTransactionsListResponse": ".types",
+    "CreditTransactionsListResponseResultsItem": ".types",
+    "CreditTransactionsListResponseResultsItemTransactionType": ".types",
+    "CreditTransactionsRetrieveResponse": ".types",
+    "CreditTransactionsRetrieveResponseTransactionType": ".types",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +43,10 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["CreditTransactionsListResponse"]
+__all__ = [
+    "CreditTransactionsListResponse",
+    "CreditTransactionsListResponseResultsItem",
+    "CreditTransactionsListResponseResultsItemTransactionType",
+    "CreditTransactionsRetrieveResponse",
+    "CreditTransactionsRetrieveResponseTransactionType",
+]
