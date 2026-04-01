@@ -22,7 +22,11 @@ class RawAutomationsClient:
         self._client_wrapper = client_wrapper
 
     def create_automation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateAutomationResponse]:
         """
         Creates an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
@@ -377,6 +381,9 @@ class RawAutomationsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -393,6 +400,7 @@ class RawAutomationsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -427,6 +435,7 @@ class RawAutomationsClient:
         self,
         automation_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateAutomationResponse]:
@@ -732,6 +741,9 @@ class RawAutomationsClient:
         automation_id : str
             Automation Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -748,6 +760,7 @@ class RawAutomationsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -784,7 +797,11 @@ class AsyncRawAutomationsClient:
         self._client_wrapper = client_wrapper
 
     async def create_automation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateAutomationResponse]:
         """
         Creates an online evaluation automation that automatically runs evaluators on spans matching specified conditions.
@@ -1139,6 +1156,9 @@ class AsyncRawAutomationsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1155,6 +1175,7 @@ class AsyncRawAutomationsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1189,6 +1210,7 @@ class AsyncRawAutomationsClient:
         self,
         automation_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateAutomationResponse]:
@@ -1494,6 +1516,9 @@ class AsyncRawAutomationsClient:
         automation_id : str
             Automation Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1510,6 +1535,7 @@ class AsyncRawAutomationsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,

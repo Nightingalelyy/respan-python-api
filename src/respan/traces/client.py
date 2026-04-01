@@ -28,7 +28,11 @@ class TracesClient:
         return self._raw_client
 
     def list(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a paginated list of traces matching your filters. This endpoint supports both `POST` (recommended for complex filters) and `GET` for simple queries.
@@ -210,6 +214,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -224,18 +231,17 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.list(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.list(request=request, request_options=request_options)
+        _response = self._raw_client.list(authorization=authorization, request=request, request_options=request_options)
         return _response.data
 
     def retrieve_trace(
-        self, trace_unique_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, trace_unique_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves detailed information about a specific trace, including the complete span tree with full input/output for all spans. Supports both `GET` and `POST` methods.
@@ -407,6 +413,9 @@ class TracesClient:
         trace_unique_id : str
             Trace Unique Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -419,20 +428,22 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.retrieve_trace(
             trace_unique_id="trace_unique_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_trace(trace_unique_id, request_options=request_options)
+        _response = self._raw_client.retrieve_trace(
+            trace_unique_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def delete_trace(
         self,
         trace_unique_id: str,
         *,
+        authorization: str,
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -534,6 +545,9 @@ class TracesClient:
         trace_unique_id : str
             Unique identifier of the trace to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         start_time : typing.Optional[str]
             ISO 8601 start of time range for efficient lookup. Defaults to end_time minus 1 hour.
         
@@ -551,20 +565,27 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.delete_trace(
             trace_unique_id="trace_unique_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.delete_trace(
-            trace_unique_id, start_time=start_time, end_time=end_time, request_options=request_options
+            trace_unique_id,
+            authorization=authorization,
+            start_time=start_time,
+            end_time=end_time,
+            request_options=request_options,
         )
         return _response.data
 
     def retrieve_traces_summary(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves aggregated summary statistics for traces matching your filters.
@@ -671,6 +692,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -685,19 +709,21 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.retrieve_traces_summary(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.retrieve_traces_summary(request=request, request_options=request_options)
+        _response = self._raw_client.retrieve_traces_summary(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def bulk_delete_traces(
         self,
         *,
+        authorization: str,
         filters: typing.Dict[str, typing.Any],
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
@@ -900,6 +926,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         filters : typing.Dict[str, typing.Any]
             Filter object to select traces for deletion. Must be non-empty. Uses the same format as the List Traces endpoint. Available filter fields: - trace_unique_id, customer_identifier, environment - span_count, llm_call_count, error_count - total_cost, total_tokens, total_prompt_tokens, total_completion_tokens - Custom metadata: metadata__your_field See the Filters API Reference for complete operators and format documentation.
         
@@ -924,14 +953,14 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.bulk_delete_traces(
+            authorization="Bearer sk_live_xxxxx",
             filters={"key": "value"},
         )
         """
         _response = self._raw_client.bulk_delete_traces(
+            authorization=authorization,
             filters=filters,
             start_time=start_time,
             end_time=end_time,
@@ -941,7 +970,11 @@ class TracesClient:
         return _response.data
 
     def ingest_traces_from_logs(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> IngestTracesFromLogsResponse:
         """
         Ingest a batch of spans to construct one or more traces. Use this to import historical data or programmatically build traces when SDK instrumentation isn't feasible.
@@ -1243,6 +1276,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1257,18 +1293,23 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.ingest_traces_from_logs(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.ingest_traces_from_logs(request=request, request_options=request_options)
+        _response = self._raw_client.ingest_traces_from_logs(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def ingest_traces_via_otlp(
-        self, *, resource_spans: typing.Sequence[str], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        resource_spans: typing.Sequence[str],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
@@ -1488,6 +1529,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         resource_spans : typing.Sequence[str]
             Array of resource spans. Each element represents spans from a single resource (service).
         
@@ -1503,15 +1547,14 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.ingest_traces_via_otlp(
+            authorization="Bearer sk_live_xxxxx",
             resource_spans=["resourceSpans"],
         )
         """
         _response = self._raw_client.ingest_traces_via_otlp(
-            resource_spans=resource_spans, request_options=request_options
+            authorization=authorization, resource_spans=resource_spans, request_options=request_options
         )
         return _response.data
 
@@ -1532,7 +1575,11 @@ class AsyncTracesClient:
         return self._raw_client
 
     async def list(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a paginated list of traces matching your filters. This endpoint supports both `POST` (recommended for complex filters) and `GET` for simple queries.
@@ -1714,6 +1761,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1730,24 +1780,25 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.list(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list(request=request, request_options=request_options)
+        _response = await self._raw_client.list(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_trace(
-        self, trace_unique_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, trace_unique_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves detailed information about a specific trace, including the complete span tree with full input/output for all spans. Supports both `GET` and `POST` methods.
@@ -1919,6 +1970,9 @@ class AsyncTracesClient:
         trace_unique_id : str
             Trace Unique Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1933,26 +1987,28 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.retrieve_trace(
                 trace_unique_id="trace_unique_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_trace(trace_unique_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_trace(
+            trace_unique_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def delete_trace(
         self,
         trace_unique_id: str,
         *,
+        authorization: str,
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2054,6 +2110,9 @@ class AsyncTracesClient:
         trace_unique_id : str
             Unique identifier of the trace to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         start_time : typing.Optional[str]
             ISO 8601 start of time range for efficient lookup. Defaults to end_time minus 1 hour.
         
@@ -2073,26 +2132,33 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.delete_trace(
                 trace_unique_id="trace_unique_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
         _response = await self._raw_client.delete_trace(
-            trace_unique_id, start_time=start_time, end_time=end_time, request_options=request_options
+            trace_unique_id,
+            authorization=authorization,
+            start_time=start_time,
+            end_time=end_time,
+            request_options=request_options,
         )
         return _response.data
 
     async def retrieve_traces_summary(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves aggregated summary statistics for traces matching your filters.
@@ -2199,6 +2265,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2215,25 +2284,27 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.retrieve_traces_summary(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_traces_summary(request=request, request_options=request_options)
+        _response = await self._raw_client.retrieve_traces_summary(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def bulk_delete_traces(
         self,
         *,
+        authorization: str,
         filters: typing.Dict[str, typing.Any],
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
@@ -2436,6 +2507,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         filters : typing.Dict[str, typing.Any]
             Filter object to select traces for deletion. Must be non-empty. Uses the same format as the List Traces endpoint. Available filter fields: - trace_unique_id, customer_identifier, environment - span_count, llm_call_count, error_count - total_cost, total_tokens, total_prompt_tokens, total_completion_tokens - Custom metadata: metadata__your_field See the Filters API Reference for complete operators and format documentation.
         
@@ -2462,13 +2536,12 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.bulk_delete_traces(
+                authorization="Bearer sk_live_xxxxx",
                 filters={"key": "value"},
             )
         
@@ -2476,6 +2549,7 @@ class AsyncTracesClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.bulk_delete_traces(
+            authorization=authorization,
             filters=filters,
             start_time=start_time,
             end_time=end_time,
@@ -2485,7 +2559,11 @@ class AsyncTracesClient:
         return _response.data
 
     async def ingest_traces_from_logs(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> IngestTracesFromLogsResponse:
         """
         Ingest a batch of spans to construct one or more traces. Use this to import historical data or programmatically build traces when SDK instrumentation isn't feasible.
@@ -2787,6 +2865,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2803,24 +2884,29 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.ingest_traces_from_logs(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.ingest_traces_from_logs(request=request, request_options=request_options)
+        _response = await self._raw_client.ingest_traces_from_logs(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def ingest_traces_via_otlp(
-        self, *, resource_spans: typing.Sequence[str], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        resource_spans: typing.Sequence[str],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
@@ -3040,6 +3126,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         resource_spans : typing.Sequence[str]
             Array of resource spans. Each element represents spans from a single resource (service).
         
@@ -3057,13 +3146,12 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.ingest_traces_via_otlp(
+                authorization="Bearer sk_live_xxxxx",
                 resource_spans=["resourceSpans"],
             )
         
@@ -3071,6 +3159,6 @@ class AsyncTracesClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.ingest_traces_via_otlp(
-            resource_spans=resource_spans, request_options=request_options
+            authorization=authorization, resource_spans=resource_spans, request_options=request_options
         )
         return _response.data
