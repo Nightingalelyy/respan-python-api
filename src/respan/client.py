@@ -20,13 +20,14 @@ if typing.TYPE_CHECKING:
     from .evaluators.client import AsyncEvaluatorsClient, EvaluatorsClient
     from .experiments.client import AsyncExperimentsClient, ExperimentsClient
     from .gateway.client import AsyncGatewayClient, GatewayClient
+    from .health.client import AsyncHealthClient, HealthClient
     from .log_scores.client import AsyncLogScoresClient, LogScoresClient
-    from .logs.client import AsyncLogsClient, LogsClient
     from .models.client import AsyncModelsClient, ModelsClient
     from .multimodal.client import AsyncMultimodalClient, MultimodalClient
     from .open_ai_batch.client import AsyncOpenAiBatchClient, OpenAiBatchClient
     from .prompts.client import AsyncPromptsClient, PromptsClient
     from .scores.client import AsyncScoresClient, ScoresClient
+    from .spans.client import AsyncSpansClient, SpansClient
     from .temporary_api_keys.client import AsyncTemporaryApiKeysClient, TemporaryApiKeysClient
     from .testsets.client import AsyncTestsetsClient, TestsetsClient
     from .threads.client import AsyncThreadsClient, ThreadsClient
@@ -54,7 +55,6 @@ class RespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -74,9 +74,7 @@ class RespanClient:
     --------
     from respan import RespanClient
 
-    client = RespanClient(
-        token="YOUR_TOKEN",
-    )
+    client = RespanClient()
     """
 
     def __init__(
@@ -84,7 +82,6 @@ class RespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -96,7 +93,6 @@ class RespanClient:
         )
         self._client_wrapper = SyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
-            token=token,
             headers=headers,
             httpx_client=httpx_client
             if httpx_client is not None
@@ -107,7 +103,8 @@ class RespanClient:
             logging=logging,
         )
         self._raw_client = RawRespanClient(client_wrapper=self._client_wrapper)
-        self._logs: typing.Optional[LogsClient] = None
+        self._spans: typing.Optional[SpansClient] = None
+        self._health: typing.Optional[HealthClient] = None
         self._traces: typing.Optional[TracesClient] = None
         self._threads: typing.Optional[ThreadsClient] = None
         self._users: typing.Optional[UsersClient] = None
@@ -139,7 +136,11 @@ class RespanClient:
         return self._raw_client
 
     def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> TextGenerationResponse:
         """
         <Note>Make sure you add **Bearer** prefix to your token</Note>
@@ -509,6 +510,9 @@ class RespanClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -523,23 +527,32 @@ class RespanClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.text_generation(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.text_generation(request=request, request_options=request_options)
+        _response = self._raw_client.text_generation(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     @property
-    def logs(self):
-        if self._logs is None:
-            from .logs.client import LogsClient  # noqa: E402
+    def spans(self):
+        if self._spans is None:
+            from .spans.client import SpansClient  # noqa: E402
 
-            self._logs = LogsClient(client_wrapper=self._client_wrapper)
-        return self._logs
+            self._spans = SpansClient(client_wrapper=self._client_wrapper)
+        return self._spans
+
+    @property
+    def health(self):
+        if self._health is None:
+            from .health.client import HealthClient  # noqa: E402
+
+            self._health = HealthClient(client_wrapper=self._client_wrapper)
+        return self._health
 
     @property
     def traces(self):
@@ -704,7 +717,6 @@ class AsyncRespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -724,9 +736,7 @@ class AsyncRespanClient:
     --------
     from respan import AsyncRespanClient
 
-    client = AsyncRespanClient(
-        token="YOUR_TOKEN",
-    )
+    client = AsyncRespanClient()
     """
 
     def __init__(
@@ -734,7 +744,6 @@ class AsyncRespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -746,7 +755,6 @@ class AsyncRespanClient:
         )
         self._client_wrapper = AsyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
-            token=token,
             headers=headers,
             httpx_client=httpx_client
             if httpx_client is not None
@@ -757,7 +765,8 @@ class AsyncRespanClient:
             logging=logging,
         )
         self._raw_client = AsyncRawRespanClient(client_wrapper=self._client_wrapper)
-        self._logs: typing.Optional[AsyncLogsClient] = None
+        self._spans: typing.Optional[AsyncSpansClient] = None
+        self._health: typing.Optional[AsyncHealthClient] = None
         self._traces: typing.Optional[AsyncTracesClient] = None
         self._threads: typing.Optional[AsyncThreadsClient] = None
         self._users: typing.Optional[AsyncUsersClient] = None
@@ -789,7 +798,11 @@ class AsyncRespanClient:
         return self._raw_client
 
     async def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> TextGenerationResponse:
         """
         <Note>Make sure you add **Bearer** prefix to your token</Note>
@@ -1159,6 +1172,9 @@ class AsyncRespanClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1175,29 +1191,38 @@ class AsyncRespanClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.text_generation(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.text_generation(request=request, request_options=request_options)
+        _response = await self._raw_client.text_generation(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     @property
-    def logs(self):
-        if self._logs is None:
-            from .logs.client import AsyncLogsClient  # noqa: E402
+    def spans(self):
+        if self._spans is None:
+            from .spans.client import AsyncSpansClient  # noqa: E402
 
-            self._logs = AsyncLogsClient(client_wrapper=self._client_wrapper)
-        return self._logs
+            self._spans = AsyncSpansClient(client_wrapper=self._client_wrapper)
+        return self._spans
+
+    @property
+    def health(self):
+        if self._health is None:
+            from .health.client import AsyncHealthClient  # noqa: E402
+
+            self._health = AsyncHealthClient(client_wrapper=self._client_wrapper)
+        return self._health
 
     @property
     def traces(self):

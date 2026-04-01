@@ -27,7 +27,9 @@ class OpenAiBatchClient:
         """
         return self._raw_client
 
-    def list_files(self, *, request_options: typing.Optional[RequestOptions] = None) -> typing.Dict[str, typing.Any]:
+    def list_files(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a list of all files uploaded to your OpenAI account through Respan. This is useful for checking existing files before uploading new ones or for cleanup purposes.
         
@@ -105,6 +107,9 @@ class OpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -117,16 +122,21 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.open_ai_batch.list_files(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.open_ai_batch.list_files()
         """
-        _response = self._raw_client.list_files(request_options=request_options)
+        _response = self._raw_client.list_files(authorization=authorization, request_options=request_options)
         return _response.data
 
     def upload_file(
-        self, *, file: core.File, purpose: str, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        file: core.File,
+        purpose: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Upload a file for use with OpenAI Batch API. The uploaded file is stored on OpenAI's servers and can be used to create batch jobs for asynchronous LLM request processing.
@@ -238,6 +248,9 @@ class OpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         file : core.File
             See core.File for more documentation
         
@@ -256,18 +269,19 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.open_ai_batch.upload_file(
+            authorization="Bearer sk_live_xxxxx",
             purpose="purpose",
         )
         """
-        _response = self._raw_client.upload_file(file=file, purpose=purpose, request_options=request_options)
+        _response = self._raw_client.upload_file(
+            authorization=authorization, file=file, purpose=purpose, request_options=request_options
+        )
         return _response.data
 
     def retrieve_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Get information about a specific file by its ID. Returns metadata including filename, size, creation time, and purpose.
@@ -360,6 +374,9 @@ class OpenAiBatchClient:
         file_id : str
             The unique identifier of the file to retrieve. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -372,17 +389,20 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.open_ai_batch.retrieve_file(
             file_id="file_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_file(file_id, request_options=request_options)
+        _response = self._raw_client.retrieve_file(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    def delete_file(self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_file(
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Delete a file from OpenAI's storage. This is useful for cleanup and managing storage costs.
         
@@ -475,6 +495,9 @@ class OpenAiBatchClient:
         file_id : str
             The unique identifier of the file to delete. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -486,18 +509,17 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.open_ai_batch.delete_file(
             file_id="file_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_file(file_id, request_options=request_options)
+        _response = self._raw_client.delete_file(file_id, authorization=authorization, request_options=request_options)
         return _response.data
 
     def retrieve_file_content(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Download the raw contents of a file. This is particularly useful for downloading batch output files after a batch job completes.
@@ -593,6 +615,9 @@ class OpenAiBatchClient:
         file_id : str
             The unique identifier of the file whose content you want to download. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -605,19 +630,21 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.open_ai_batch.retrieve_file_content(
             file_id="file_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_file_content(file_id, request_options=request_options)
+        _response = self._raw_client.retrieve_file_content(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def list_batches(
         self,
         *,
+        authorization: str,
         limit: typing.Optional[int] = None,
         after: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -750,6 +777,9 @@ class OpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         limit : typing.Optional[int]
             Maximum number of batches to return.
         
@@ -768,17 +798,20 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.open_ai_batch.list_batches(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.open_ai_batch.list_batches()
         """
-        _response = self._raw_client.list_batches(limit=limit, after=after, request_options=request_options)
+        _response = self._raw_client.list_batches(
+            authorization=authorization, limit=limit, after=after, request_options=request_options
+        )
         return _response.data
 
     def create_batch(
         self,
         *,
+        authorization: str,
         input_file_id: str,
         endpoint: str,
         completion_window: str,
@@ -1004,6 +1037,9 @@ class OpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input_file_id : str
             ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint.
         
@@ -1028,16 +1064,16 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.open_ai_batch.create_batch(
+            authorization="Bearer sk_live_xxxxx",
             input_file_id="input_file_id",
             endpoint="endpoint",
             completion_window="completion_window",
         )
         """
         _response = self._raw_client.create_batch(
+            authorization=authorization,
             input_file_id=input_file_id,
             endpoint=endpoint,
             completion_window=completion_window,
@@ -1047,7 +1083,7 @@ class OpenAiBatchClient:
         return _response.data
 
     def retrieve_batch(
-        self, batch_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, batch_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve the status and details of a specific batch job. Use this to monitor batch progress and get the output file ID when the batch completes.
@@ -1185,6 +1221,9 @@ class OpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to retrieve. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1197,20 +1236,22 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.open_ai_batch.retrieve_batch(
             batch_id="batch_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_batch(batch_id, request_options=request_options)
+        _response = self._raw_client.retrieve_batch(
+            batch_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def cancel_batch(
         self,
         batch_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -1351,6 +1392,9 @@ class OpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to cancel. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1365,15 +1409,16 @@ class OpenAiBatchClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.open_ai_batch.cancel_batch(
             batch_id="batch_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.cancel_batch(batch_id, request=request, request_options=request_options)
+        _response = self._raw_client.cancel_batch(
+            batch_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
 
@@ -1393,7 +1438,7 @@ class AsyncOpenAiBatchClient:
         return self._raw_client
 
     async def list_files(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve a list of all files uploaded to your OpenAI account through Respan. This is useful for checking existing files before uploading new ones or for cleanup purposes.
@@ -1472,6 +1517,9 @@ class AsyncOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1486,22 +1534,27 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            await client.open_ai_batch.list_files()
+            await client.open_ai_batch.list_files(
+                authorization="Bearer sk_live_xxxxx",
+            )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_files(request_options=request_options)
+        _response = await self._raw_client.list_files(authorization=authorization, request_options=request_options)
         return _response.data
 
     async def upload_file(
-        self, *, file: core.File, purpose: str, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        file: core.File,
+        purpose: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Upload a file for use with OpenAI Batch API. The uploaded file is stored on OpenAI's servers and can be used to create batch jobs for asynchronous LLM request processing.
@@ -1613,6 +1666,9 @@ class AsyncOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         file : core.File
             See core.File for more documentation
         
@@ -1633,24 +1689,25 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.open_ai_batch.upload_file(
+                authorization="Bearer sk_live_xxxxx",
                 purpose="purpose",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.upload_file(file=file, purpose=purpose, request_options=request_options)
+        _response = await self._raw_client.upload_file(
+            authorization=authorization, file=file, purpose=purpose, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Get information about a specific file by its ID. Returns metadata including filename, size, creation time, and purpose.
@@ -1743,6 +1800,9 @@ class AsyncOpenAiBatchClient:
         file_id : str
             The unique identifier of the file to retrieve. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1757,23 +1817,26 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.open_ai_batch.retrieve_file(
                 file_id="file_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_file(file_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_file(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    async def delete_file(self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def delete_file(
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Delete a file from OpenAI's storage. This is useful for cleanup and managing storage costs.
         
@@ -1866,6 +1929,9 @@ class AsyncOpenAiBatchClient:
         file_id : str
             The unique identifier of the file to delete. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1879,24 +1945,25 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.open_ai_batch.delete_file(
                 file_id="file_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_file(file_id, request_options=request_options)
+        _response = await self._raw_client.delete_file(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_file_content(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Download the raw contents of a file. This is particularly useful for downloading batch output files after a batch job completes.
@@ -1992,6 +2059,9 @@ class AsyncOpenAiBatchClient:
         file_id : str
             The unique identifier of the file whose content you want to download. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2006,25 +2076,27 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.open_ai_batch.retrieve_file_content(
                 file_id="file_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_file_content(file_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_file_content(
+            file_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def list_batches(
         self,
         *,
+        authorization: str,
         limit: typing.Optional[int] = None,
         after: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2157,6 +2229,9 @@ class AsyncOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         limit : typing.Optional[int]
             Maximum number of batches to return.
         
@@ -2177,23 +2252,26 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            await client.open_ai_batch.list_batches()
+            await client.open_ai_batch.list_batches(
+                authorization="Bearer sk_live_xxxxx",
+            )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_batches(limit=limit, after=after, request_options=request_options)
+        _response = await self._raw_client.list_batches(
+            authorization=authorization, limit=limit, after=after, request_options=request_options
+        )
         return _response.data
 
     async def create_batch(
         self,
         *,
+        authorization: str,
         input_file_id: str,
         endpoint: str,
         completion_window: str,
@@ -2419,6 +2497,9 @@ class AsyncOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input_file_id : str
             ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint.
         
@@ -2445,13 +2526,12 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.open_ai_batch.create_batch(
+                authorization="Bearer sk_live_xxxxx",
                 input_file_id="input_file_id",
                 endpoint="endpoint",
                 completion_window="completion_window",
@@ -2461,6 +2541,7 @@ class AsyncOpenAiBatchClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_batch(
+            authorization=authorization,
             input_file_id=input_file_id,
             endpoint=endpoint,
             completion_window=completion_window,
@@ -2470,7 +2551,7 @@ class AsyncOpenAiBatchClient:
         return _response.data
 
     async def retrieve_batch(
-        self, batch_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, batch_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieve the status and details of a specific batch job. Use this to monitor batch progress and get the output file ID when the batch completes.
@@ -2608,6 +2689,9 @@ class AsyncOpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to retrieve. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2622,26 +2706,28 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.open_ai_batch.retrieve_batch(
                 batch_id="batch_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_batch(batch_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_batch(
+            batch_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def cancel_batch(
         self,
         batch_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -2782,6 +2868,9 @@ class AsyncOpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to cancel. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2798,19 +2887,20 @@ class AsyncOpenAiBatchClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.open_ai_batch.cancel_batch(
                 batch_id="batch_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.cancel_batch(batch_id, request=request, request_options=request_options)
+        _response = await self._raw_client.cancel_batch(
+            batch_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
