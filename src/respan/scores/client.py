@@ -25,7 +25,9 @@ class ScoresClient:
         """
         return self._raw_client
 
-    def list_scores(self, *, request_options: typing.Optional[RequestOptions] = None) -> typing.Dict[str, typing.Any]:
+    def list_scores(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a list of all evaluation scores.
 
@@ -87,6 +89,9 @@ class ScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -99,17 +104,18 @@ class ScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.scores.list_scores(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.scores.list_scores()
         """
-        _response = self._raw_client.list_scores(request_options=request_options)
+        _response = self._raw_client.list_scores(authorization=authorization, request_options=request_options)
         return _response.data
 
     def create_score(
         self,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -186,6 +192,9 @@ class ScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan platform
 
@@ -213,12 +222,13 @@ class ScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.scores.create_score(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.scores.create_score()
         """
         _response = self._raw_client.create_score(
+            authorization=authorization,
             evaluator_id=evaluator_id,
             evaluator_slug=evaluator_slug,
             numerical_value=numerical_value,
@@ -229,7 +239,7 @@ class ScoresClient:
         return _response.data
 
     def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a specific evaluation score by ID.
@@ -273,6 +283,9 @@ class ScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -285,17 +298,18 @@ class ScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.scores.retrieve_score(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_score(id, request_options=request_options)
+        _response = self._raw_client.retrieve_score(id, authorization=authorization, request_options=request_options)
         return _response.data
 
-    def delete_score(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_score(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Deletes an evaluation score.
 
@@ -324,6 +338,9 @@ class ScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -335,20 +352,20 @@ class ScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.scores.delete_score(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_score(id, request_options=request_options)
+        _response = self._raw_client.delete_score(id, authorization=authorization, request_options=request_options)
         return _response.data
 
     def update_score(
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -416,6 +433,9 @@ class ScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value
 
@@ -437,15 +457,15 @@ class ScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.scores.update_score(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_score(
             id,
+            authorization=authorization,
             numerical_value=numerical_value,
             string_value=string_value,
             boolean_value=boolean_value,
@@ -470,7 +490,7 @@ class AsyncScoresClient:
         return self._raw_client
 
     async def list_scores(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a list of all evaluation scores.
@@ -533,6 +553,9 @@ class AsyncScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -547,23 +570,24 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.scores.list_scores()
+            await client.scores.list_scores(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_scores(request_options=request_options)
+        _response = await self._raw_client.list_scores(authorization=authorization, request_options=request_options)
         return _response.data
 
     async def create_score(
         self,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -640,6 +664,9 @@ class AsyncScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan platform
 
@@ -669,18 +696,19 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.scores.create_score()
+            await client.scores.create_score(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
         asyncio.run(main())
         """
         _response = await self._raw_client.create_score(
+            authorization=authorization,
             evaluator_id=evaluator_id,
             evaluator_slug=evaluator_slug,
             numerical_value=numerical_value,
@@ -691,7 +719,7 @@ class AsyncScoresClient:
         return _response.data
 
     async def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a specific evaluation score by ID.
@@ -735,6 +763,9 @@ class AsyncScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -749,23 +780,26 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.scores.retrieve_score(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_score(id, request_options=request_options)
+        _response = await self._raw_client.retrieve_score(
+            id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    async def delete_score(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def delete_score(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Deletes an evaluation score.
 
@@ -794,6 +828,9 @@ class AsyncScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -807,26 +844,28 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.scores.delete_score(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_score(id, request_options=request_options)
+        _response = await self._raw_client.delete_score(
+            id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_score(
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -894,6 +933,9 @@ class AsyncScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value
 
@@ -917,14 +959,13 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.scores.update_score(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
@@ -932,6 +973,7 @@ class AsyncScoresClient:
         """
         _response = await self._raw_client.update_score(
             id,
+            authorization=authorization,
             numerical_value=numerical_value,
             string_value=string_value,
             boolean_value=boolean_value,

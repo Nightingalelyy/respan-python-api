@@ -35,7 +35,7 @@ class DatasetsClient:
         return self._raw_client
 
     def retrieve_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> RetrieveDatasetResponse:
         """
         ## Authentication
@@ -76,6 +76,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -88,17 +91,20 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.retrieve_dataset(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_dataset(dataset_id, request_options=request_options)
+        _response = self._raw_client.retrieve_dataset(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    def delete_dataset(self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_dataset(
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         ## Authentication
 
@@ -116,6 +122,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -127,20 +136,22 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.delete_dataset(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_dataset(dataset_id, request_options=request_options)
+        _response = self._raw_client.delete_dataset(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_dataset(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateDatasetResponse:
@@ -193,6 +204,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -207,20 +221,22 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.update_dataset(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.update_dataset(dataset_id, request=request, request_options=request_options)
+        _response = self._raw_client.update_dataset(
+            dataset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def create_dataset(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         sampling: typing.Optional[int] = OMIT,
@@ -357,6 +373,9 @@ class DatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
             The name of the dataset.
 
@@ -390,14 +409,14 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.create_dataset(
+            authorization="Bearer sk_live_xxxxx",
             name="name",
         )
         """
         _response = self._raw_client.create_dataset(
+            authorization=authorization,
             name=name,
             description=description,
             sampling=sampling,
@@ -409,7 +428,9 @@ class DatasetsClient:
         )
         return _response.data
 
-    def list_datasets(self, *, request_options: typing.Optional[RequestOptions] = None) -> ListDatasetsResponse:
+    def list_datasets(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListDatasetsResponse:
         """
         ## Authentication
 
@@ -453,6 +474,9 @@ class DatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -465,16 +489,16 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.datasets.list_datasets(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.datasets.list_datasets()
         """
-        _response = self._raw_client.list_datasets(request_options=request_options)
+        _response = self._raw_client.list_datasets(authorization=authorization, request_options=request_options)
         return _response.data
 
     def listspans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         This endpoint retrieves the spans that have been added to a dataset. It supports pagination, filtering, and ordering.
@@ -574,6 +598,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -586,20 +613,20 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.listspans(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.listspans(dataset_id, request_options=request_options)
+        _response = self._raw_client.listspans(dataset_id, authorization=authorization, request_options=request_options)
         return _response.data
 
     def listspanswithfilters(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DatasetsListSpansWithFiltersResponse:
@@ -701,6 +728,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -715,21 +745,23 @@ class DatasetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.listspanswithfilters(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.listspanswithfilters(dataset_id, request=request, request_options=request_options)
+        _response = self._raw_client.listspanswithfilters(
+            dataset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def create_dataset_span(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         input: str,
         output: str,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -920,6 +952,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input : str
             The input data - can be any JSON structure (objects, arrays, strings, etc.)
         
@@ -944,22 +979,32 @@ class DatasetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.create_dataset_span(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
             input="input",
             output="output",
         )
         """
         _response = self._raw_client.create_dataset_span(
-            dataset_id, input=input, output=output, metadata=metadata, metrics=metrics, request_options=request_options
+            dataset_id,
+            authorization=authorization,
+            input=input,
+            output=output,
+            metadata=metadata,
+            metrics=metrics,
+            request_options=request_options,
         )
         return _response.data
 
     def retrievespan(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         This endpoint retrieves the complete object for a single log within a dataset, including all prompt/completion text and metadata.
@@ -1036,6 +1081,9 @@ class DatasetsClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1048,15 +1096,16 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.retrievespan(
             dataset_id="dataset_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrievespan(dataset_id, log_id, request_options=request_options)
+        _response = self._raw_client.retrievespan(
+            dataset_id, log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_span(
@@ -1064,6 +1113,7 @@ class DatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateSpanResponse:
@@ -1171,6 +1221,9 @@ class DatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1185,20 +1238,26 @@ class DatasetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.update_span(
             dataset_id="dataset_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.update_span(dataset_id, log_id, request=request, request_options=request_options)
+        _response = self._raw_client.update_span(
+            dataset_id, log_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def delete_span(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> None:
         """
         ## Authentication
@@ -1227,6 +1286,9 @@ class DatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1238,15 +1300,16 @@ class DatasetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.delete_span(
             dataset_id="dataset_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_span(dataset_id, log_id, request_options=request_options)
+        _response = self._raw_client.delete_span(
+            dataset_id, log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_span_partial(
@@ -1254,6 +1317,7 @@ class DatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateSpanPartialResponse:
@@ -1332,6 +1396,9 @@ class DatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1346,22 +1413,21 @@ class DatasetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.update_span_partial(
             dataset_id="dataset_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
         _response = self._raw_client.update_span_partial(
-            dataset_id, log_id, request=request, request_options=request_options
+            dataset_id, log_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
     def delete_spans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> DeleteSpansResponse:
         """
         ## Authentication
@@ -1403,6 +1469,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1415,20 +1484,22 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.delete_spans(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_spans(dataset_id, request_options=request_options)
+        _response = self._raw_client.delete_spans(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def add_spans_to_dataset(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AddSpansToDatasetResponse:
@@ -1475,6 +1546,9 @@ class DatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -1489,21 +1563,23 @@ class DatasetsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.add_spans_to_dataset(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.add_spans_to_dataset(dataset_id, request=request, request_options=request_options)
+        _response = self._raw_client.add_spans_to_dataset(
+            dataset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def run_eval_on_dataset(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -1578,6 +1654,9 @@ class DatasetsClient:
         dataset_id : str
             The ID of the dataset to run evaluations on.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1592,19 +1671,20 @@ class DatasetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.run_eval_on_dataset(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.run_eval_on_dataset(dataset_id, request=request, request_options=request_options)
+        _response = self._raw_client.run_eval_on_dataset(
+            dataset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def list_eval_runs(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all evaluation reports (eval runs) for a specific dataset.
@@ -1664,6 +1744,9 @@ class DatasetsClient:
         dataset_id : str
             The ID of the dataset to list evaluation reports for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1676,14 +1759,15 @@ class DatasetsClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.datasets.list_eval_runs(
             dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.list_eval_runs(dataset_id, request_options=request_options)
+        _response = self._raw_client.list_eval_runs(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
 
@@ -1703,7 +1787,7 @@ class AsyncDatasetsClient:
         return self._raw_client
 
     async def retrieve_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> RetrieveDatasetResponse:
         """
         ## Authentication
@@ -1744,6 +1828,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1758,23 +1845,26 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.retrieve_dataset(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_dataset(dataset_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_dataset(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    async def delete_dataset(self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def delete_dataset(
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         ## Authentication
 
@@ -1792,6 +1882,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1805,26 +1898,28 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.delete_dataset(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_dataset(dataset_id, request_options=request_options)
+        _response = await self._raw_client.delete_dataset(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_dataset(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateDatasetResponse:
@@ -1877,6 +1972,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -1893,26 +1991,28 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.update_dataset(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_dataset(dataset_id, request=request, request_options=request_options)
+        _response = await self._raw_client.update_dataset(
+            dataset_id, authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def create_dataset(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         sampling: typing.Optional[int] = OMIT,
@@ -2049,6 +2149,9 @@ class AsyncDatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
             The name of the dataset.
 
@@ -2084,13 +2187,12 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.create_dataset(
+                authorization="Bearer sk_live_xxxxx",
                 name="name",
             )
 
@@ -2098,6 +2200,7 @@ class AsyncDatasetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_dataset(
+            authorization=authorization,
             name=name,
             description=description,
             sampling=sampling,
@@ -2109,7 +2212,9 @@ class AsyncDatasetsClient:
         )
         return _response.data
 
-    async def list_datasets(self, *, request_options: typing.Optional[RequestOptions] = None) -> ListDatasetsResponse:
+    async def list_datasets(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListDatasetsResponse:
         """
         ## Authentication
 
@@ -2153,6 +2258,9 @@ class AsyncDatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2167,22 +2275,22 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.datasets.list_datasets()
+            await client.datasets.list_datasets(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_datasets(request_options=request_options)
+        _response = await self._raw_client.list_datasets(authorization=authorization, request_options=request_options)
         return _response.data
 
     async def listspans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         This endpoint retrieves the spans that have been added to a dataset. It supports pagination, filtering, and ordering.
@@ -2282,6 +2390,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2296,26 +2407,28 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.listspans(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.listspans(dataset_id, request_options=request_options)
+        _response = await self._raw_client.listspans(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def listspanswithfilters(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DatasetsListSpansWithFiltersResponse:
@@ -2417,6 +2530,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2433,14 +2549,13 @@ class AsyncDatasetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.datasets.listspanswithfilters(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -2448,7 +2563,7 @@ class AsyncDatasetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.listspanswithfilters(
-            dataset_id, request=request, request_options=request_options
+            dataset_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -2456,6 +2571,7 @@ class AsyncDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         input: str,
         output: str,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -2646,6 +2762,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input : str
             The input data - can be any JSON structure (objects, arrays, strings, etc.)
         
@@ -2672,14 +2791,13 @@ class AsyncDatasetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.datasets.create_dataset_span(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
                 input="input",
                 output="output",
             )
@@ -2688,12 +2806,23 @@ class AsyncDatasetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_dataset_span(
-            dataset_id, input=input, output=output, metadata=metadata, metrics=metrics, request_options=request_options
+            dataset_id,
+            authorization=authorization,
+            input=input,
+            output=output,
+            metadata=metadata,
+            metrics=metrics,
+            request_options=request_options,
         )
         return _response.data
 
     async def retrievespan(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         This endpoint retrieves the complete object for a single log within a dataset, including all prompt/completion text and metadata.
@@ -2770,6 +2899,9 @@ class AsyncDatasetsClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2784,21 +2916,22 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.retrievespan(
                 dataset_id="dataset_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrievespan(dataset_id, log_id, request_options=request_options)
+        _response = await self._raw_client.retrievespan(
+            dataset_id, log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_span(
@@ -2806,6 +2939,7 @@ class AsyncDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateSpanResponse:
@@ -2913,6 +3047,9 @@ class AsyncDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2929,15 +3066,14 @@ class AsyncDatasetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.datasets.update_span(
                 dataset_id="dataset_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -2945,12 +3081,17 @@ class AsyncDatasetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.update_span(
-            dataset_id, log_id, request=request, request_options=request_options
+            dataset_id, log_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
     async def delete_span(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> None:
         """
         ## Authentication
@@ -2979,6 +3120,9 @@ class AsyncDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2992,21 +3136,22 @@ class AsyncDatasetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.datasets.delete_span(
                 dataset_id="dataset_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_span(dataset_id, log_id, request_options=request_options)
+        _response = await self._raw_client.delete_span(
+            dataset_id, log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_span_partial(
@@ -3014,6 +3159,7 @@ class AsyncDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdateSpanPartialResponse:
@@ -3092,6 +3238,9 @@ class AsyncDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -3108,15 +3257,14 @@ class AsyncDatasetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.datasets.update_span_partial(
                 dataset_id="dataset_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -3124,12 +3272,12 @@ class AsyncDatasetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.update_span_partial(
-            dataset_id, log_id, request=request, request_options=request_options
+            dataset_id, log_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
     async def delete_spans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> DeleteSpansResponse:
         """
         ## Authentication
@@ -3171,6 +3319,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -3185,26 +3336,28 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.delete_spans(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_spans(dataset_id, request_options=request_options)
+        _response = await self._raw_client.delete_spans(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def add_spans_to_dataset(
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AddSpansToDatasetResponse:
@@ -3251,6 +3404,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -3267,14 +3423,13 @@ class AsyncDatasetsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.datasets.add_spans_to_dataset(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
 
@@ -3282,7 +3437,7 @@ class AsyncDatasetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.add_spans_to_dataset(
-            dataset_id, request=request, request_options=request_options
+            dataset_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -3290,6 +3445,7 @@ class AsyncDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
@@ -3364,6 +3520,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             The ID of the dataset to run evaluations on.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -3380,14 +3539,13 @@ class AsyncDatasetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.datasets.run_eval_on_dataset(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
@@ -3395,12 +3553,12 @@ class AsyncDatasetsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.run_eval_on_dataset(
-            dataset_id, request=request, request_options=request_options
+            dataset_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
     async def list_eval_runs(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         List all evaluation reports (eval runs) for a specific dataset.
@@ -3460,6 +3618,9 @@ class AsyncDatasetsClient:
         dataset_id : str
             The ID of the dataset to list evaluation reports for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3474,18 +3635,19 @@ class AsyncDatasetsClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.datasets.list_eval_runs(
                 dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_eval_runs(dataset_id, request_options=request_options)
+        _response = await self._raw_client.list_eval_runs(
+            dataset_id, authorization=authorization, request_options=request_options
+        )
         return _response.data

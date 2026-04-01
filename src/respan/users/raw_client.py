@@ -29,6 +29,7 @@ class RawUsersClient:
     def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -122,6 +123,9 @@ class RawUsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -153,6 +157,9 @@ class RawUsersClient:
                 "sort_by": sort_by,
                 "environment": environment,
             },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -167,6 +174,7 @@ class RawUsersClient:
                 _items = _parsed_response.results
                 _has_next = True
                 _get_next = lambda: self.list(
+                    authorization=authorization,
                     page=page + 1,
                     page_size=page_size,
                     sort_by=sort_by,
@@ -193,6 +201,7 @@ class RawUsersClient:
     def search(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -321,6 +330,9 @@ class RawUsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -360,6 +372,7 @@ class RawUsersClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -376,6 +389,7 @@ class RawUsersClient:
                 _items = _parsed_response.results
                 _has_next = True
                 _get_next = lambda: self.search(
+                    authorization=authorization,
                     page=page + 1,
                     page_size=page_size,
                     sort_by=sort_by,
@@ -404,6 +418,7 @@ class RawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         environment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[RetrieveUserResponse]:
@@ -494,6 +509,9 @@ class RawUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
         
@@ -510,6 +528,9 @@ class RawUsersClient:
             method="GET",
             params={
                 "environment": environment,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -540,7 +561,7 @@ class RawUsersClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_user(
-        self, customer_identifier: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, customer_identifier: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         Deletes a customer and all associated data.
@@ -596,6 +617,9 @@ class RawUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -606,6 +630,9 @@ class RawUsersClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/users/{jsonable_encoder(customer_identifier)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -631,6 +658,7 @@ class RawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         email: typing.Optional[str] = OMIT,
         name: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -772,6 +800,9 @@ class RawUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         email : typing.Optional[str]
             Customer email address.
         
@@ -815,6 +846,7 @@ class RawUsersClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -853,6 +885,7 @@ class AsyncRawUsersClient:
     async def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -946,6 +979,9 @@ class AsyncRawUsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -977,6 +1013,9 @@ class AsyncRawUsersClient:
                 "sort_by": sort_by,
                 "environment": environment,
             },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -993,6 +1032,7 @@ class AsyncRawUsersClient:
 
                 async def _get_next():
                     return await self.list(
+                        authorization=authorization,
                         page=page + 1,
                         page_size=page_size,
                         sort_by=sort_by,
@@ -1020,6 +1060,7 @@ class AsyncRawUsersClient:
     async def search(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -1148,6 +1189,9 @@ class AsyncRawUsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -1187,6 +1231,7 @@ class AsyncRawUsersClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1205,6 +1250,7 @@ class AsyncRawUsersClient:
 
                 async def _get_next():
                     return await self.search(
+                        authorization=authorization,
                         page=page + 1,
                         page_size=page_size,
                         sort_by=sort_by,
@@ -1234,6 +1280,7 @@ class AsyncRawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         environment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[RetrieveUserResponse]:
@@ -1324,6 +1371,9 @@ class AsyncRawUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
         
@@ -1340,6 +1390,9 @@ class AsyncRawUsersClient:
             method="GET",
             params={
                 "environment": environment,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -1370,7 +1423,7 @@ class AsyncRawUsersClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_user(
-        self, customer_identifier: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, customer_identifier: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Deletes a customer and all associated data.
@@ -1426,6 +1479,9 @@ class AsyncRawUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1436,6 +1492,9 @@ class AsyncRawUsersClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/users/{jsonable_encoder(customer_identifier)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1461,6 +1520,7 @@ class AsyncRawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         email: typing.Optional[str] = OMIT,
         name: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -1602,6 +1662,9 @@ class AsyncRawUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         email : typing.Optional[str]
             Customer email address.
         
@@ -1645,6 +1708,7 @@ class AsyncRawUsersClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
