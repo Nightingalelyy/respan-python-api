@@ -27,7 +27,7 @@ class LogScoresClient:
         return self._raw_client
 
     def list_span_scores(
-        self, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves all scores associated with a specific log.
@@ -98,6 +98,9 @@ class LogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -110,20 +113,22 @@ class LogScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.log_scores.list_span_scores(
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.list_span_scores(log_id, request_options=request_options)
+        _response = self._raw_client.list_span_scores(
+            log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def log_scores_create_span_score(
         self,
         log_id: str,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -213,6 +218,9 @@ class LogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan. Either this or evaluator_slug must be provided.
 
@@ -243,15 +251,15 @@ class LogScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.log_scores.log_scores_create_span_score(
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.log_scores_create_span_score(
             log_id,
+            authorization=authorization,
             evaluator_id=evaluator_id,
             evaluator_slug=evaluator_slug,
             numerical_value=numerical_value,
@@ -263,7 +271,7 @@ class LogScoresClient:
         return _response.data
 
     def retrieve_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> RetrieveSpanScoreResponse:
         """
         Gets detailed information about a specific score for a log.
@@ -345,6 +353,9 @@ class LogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -357,19 +368,20 @@ class LogScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.log_scores.retrieve_span_score(
             log_id="log_id",
             score_id="score_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_span_score(log_id, score_id, request_options=request_options)
+        _response = self._raw_client.retrieve_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def delete_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
         Removes a score from a log.
@@ -402,6 +414,9 @@ class LogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -413,15 +428,16 @@ class LogScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.log_scores.delete_span_score(
             log_id="log_id",
             score_id="score_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_span_score(log_id, score_id, request_options=request_options)
+        _response = self._raw_client.delete_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_span_score(
@@ -429,6 +445,7 @@ class LogScoresClient:
         log_id: str,
         score_id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -503,6 +520,9 @@ class LogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value.
 
@@ -527,17 +547,17 @@ class LogScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.log_scores.update_span_score(
             log_id="log_id",
             score_id="score_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_span_score(
             log_id,
             score_id,
+            authorization=authorization,
             numerical_value=numerical_value,
             string_value=string_value,
             boolean_value=boolean_value,
@@ -563,7 +583,7 @@ class AsyncLogScoresClient:
         return self._raw_client
 
     async def list_span_scores(
-        self, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves all scores associated with a specific log.
@@ -634,6 +654,9 @@ class AsyncLogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -648,26 +671,28 @@ class AsyncLogScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.log_scores.list_span_scores(
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_span_scores(log_id, request_options=request_options)
+        _response = await self._raw_client.list_span_scores(
+            log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def log_scores_create_span_score(
         self,
         log_id: str,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -757,6 +782,9 @@ class AsyncLogScoresClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan. Either this or evaluator_slug must be provided.
 
@@ -789,14 +817,13 @@ class AsyncLogScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.log_scores.log_scores_create_span_score(
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
@@ -804,6 +831,7 @@ class AsyncLogScoresClient:
         """
         _response = await self._raw_client.log_scores_create_span_score(
             log_id,
+            authorization=authorization,
             evaluator_id=evaluator_id,
             evaluator_slug=evaluator_slug,
             numerical_value=numerical_value,
@@ -815,7 +843,7 @@ class AsyncLogScoresClient:
         return _response.data
 
     async def retrieve_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> RetrieveSpanScoreResponse:
         """
         Gets detailed information about a specific score for a log.
@@ -897,6 +925,9 @@ class AsyncLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -911,25 +942,26 @@ class AsyncLogScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.log_scores.retrieve_span_score(
                 log_id="log_id",
                 score_id="score_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_span_score(log_id, score_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def delete_span_score(
-        self, log_id: str, score_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
         Removes a score from a log.
@@ -962,6 +994,9 @@ class AsyncLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -975,21 +1010,22 @@ class AsyncLogScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.log_scores.delete_span_score(
                 log_id="log_id",
                 score_id="score_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_span_score(log_id, score_id, request_options=request_options)
+        _response = await self._raw_client.delete_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_span_score(
@@ -997,6 +1033,7 @@ class AsyncLogScoresClient:
         log_id: str,
         score_id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -1071,6 +1108,9 @@ class AsyncLogScoresClient:
         score_id : str
             Score Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value.
 
@@ -1097,15 +1137,14 @@ class AsyncLogScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.log_scores.update_span_score(
                 log_id="log_id",
                 score_id="score_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
@@ -1114,6 +1153,7 @@ class AsyncLogScoresClient:
         _response = await self._raw_client.update_span_score(
             log_id,
             score_id,
+            authorization=authorization,
             numerical_value=numerical_value,
             string_value=string_value,
             boolean_value=boolean_value,
