@@ -22,7 +22,11 @@ class RawTracesClient:
         self._client_wrapper = client_wrapper
 
     def list(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves a paginated list of traces matching your filters. This endpoint supports both `POST` (recommended for complex filters) and `GET` for simple queries.
@@ -204,6 +208,9 @@ class RawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -220,6 +227,7 @@ class RawTracesClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -251,7 +259,7 @@ class RawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_trace(
-        self, trace_unique_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, trace_unique_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves detailed information about a specific trace, including the complete span tree with full input/output for all spans. Supports both `GET` and `POST` methods.
@@ -423,6 +431,9 @@ class RawTracesClient:
         trace_unique_id : str
             Trace Unique Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -434,6 +445,9 @@ class RawTracesClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/traces/{jsonable_encoder(trace_unique_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -466,6 +480,7 @@ class RawTracesClient:
         self,
         trace_unique_id: str,
         *,
+        authorization: str,
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -567,6 +582,9 @@ class RawTracesClient:
         trace_unique_id : str
             Unique identifier of the trace to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         start_time : typing.Optional[str]
             ISO 8601 start of time range for efficient lookup. Defaults to end_time minus 1 hour.
         
@@ -586,6 +604,9 @@ class RawTracesClient:
             params={
                 "start_time": start_time,
                 "end_time": end_time,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -609,7 +630,11 @@ class RawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_traces_summary(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves aggregated summary statistics for traces matching your filters.
@@ -716,6 +741,9 @@ class RawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -732,6 +760,7 @@ class RawTracesClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -765,6 +794,7 @@ class RawTracesClient:
     def bulk_delete_traces(
         self,
         *,
+        authorization: str,
         filters: typing.Dict[str, typing.Any],
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
@@ -967,6 +997,9 @@ class RawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         filters : typing.Dict[str, typing.Any]
             Filter object to select traces for deletion. Must be non-empty. Uses the same format as the List Traces endpoint. Available filter fields: - trace_unique_id, customer_identifier, environment - span_count, llm_call_count, error_count - total_cost, total_tokens, total_prompt_tokens, total_completion_tokens - Custom metadata: metadata__your_field See the Filters API Reference for complete operators and format documentation.
         
@@ -1000,6 +1033,7 @@ class RawTracesClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1031,7 +1065,11 @@ class RawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def ingest_traces_from_logs(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[IngestTracesFromLogsResponse]:
         """
         Ingest a batch of spans to construct one or more traces. Use this to import historical data or programmatically build traces when SDK instrumentation isn't feasible.
@@ -1333,6 +1371,9 @@ class RawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1349,6 +1390,7 @@ class RawTracesClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1380,7 +1422,11 @@ class RawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def ingest_traces_via_otlp(
-        self, *, resource_spans: typing.Sequence[str], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        resource_spans: typing.Sequence[str],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
@@ -1600,6 +1646,9 @@ class RawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         resource_spans : typing.Sequence[str]
             Array of resource spans. Each element represents spans from a single resource (service).
         
@@ -1619,6 +1668,7 @@ class RawTracesClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1655,7 +1705,11 @@ class AsyncRawTracesClient:
         self._client_wrapper = client_wrapper
 
     async def list(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves a paginated list of traces matching your filters. This endpoint supports both `POST` (recommended for complex filters) and `GET` for simple queries.
@@ -1837,6 +1891,9 @@ class AsyncRawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1853,6 +1910,7 @@ class AsyncRawTracesClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1884,7 +1942,7 @@ class AsyncRawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_trace(
-        self, trace_unique_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, trace_unique_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves detailed information about a specific trace, including the complete span tree with full input/output for all spans. Supports both `GET` and `POST` methods.
@@ -2056,6 +2114,9 @@ class AsyncRawTracesClient:
         trace_unique_id : str
             Trace Unique Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2067,6 +2128,9 @@ class AsyncRawTracesClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/traces/{jsonable_encoder(trace_unique_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2099,6 +2163,7 @@ class AsyncRawTracesClient:
         self,
         trace_unique_id: str,
         *,
+        authorization: str,
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2200,6 +2265,9 @@ class AsyncRawTracesClient:
         trace_unique_id : str
             Unique identifier of the trace to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         start_time : typing.Optional[str]
             ISO 8601 start of time range for efficient lookup. Defaults to end_time minus 1 hour.
         
@@ -2219,6 +2287,9 @@ class AsyncRawTracesClient:
             params={
                 "start_time": start_time,
                 "end_time": end_time,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -2242,7 +2313,11 @@ class AsyncRawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_traces_summary(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves aggregated summary statistics for traces matching your filters.
@@ -2349,6 +2424,9 @@ class AsyncRawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2365,6 +2443,7 @@ class AsyncRawTracesClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2398,6 +2477,7 @@ class AsyncRawTracesClient:
     async def bulk_delete_traces(
         self,
         *,
+        authorization: str,
         filters: typing.Dict[str, typing.Any],
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
@@ -2600,6 +2680,9 @@ class AsyncRawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         filters : typing.Dict[str, typing.Any]
             Filter object to select traces for deletion. Must be non-empty. Uses the same format as the List Traces endpoint. Available filter fields: - trace_unique_id, customer_identifier, environment - span_count, llm_call_count, error_count - total_cost, total_tokens, total_prompt_tokens, total_completion_tokens - Custom metadata: metadata__your_field See the Filters API Reference for complete operators and format documentation.
         
@@ -2633,6 +2716,7 @@ class AsyncRawTracesClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2664,7 +2748,11 @@ class AsyncRawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def ingest_traces_from_logs(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[IngestTracesFromLogsResponse]:
         """
         Ingest a batch of spans to construct one or more traces. Use this to import historical data or programmatically build traces when SDK instrumentation isn't feasible.
@@ -2966,6 +3054,9 @@ class AsyncRawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2982,6 +3073,7 @@ class AsyncRawTracesClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3013,7 +3105,11 @@ class AsyncRawTracesClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def ingest_traces_via_otlp(
-        self, *, resource_spans: typing.Sequence[str], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        resource_spans: typing.Sequence[str],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
@@ -3233,6 +3329,9 @@ class AsyncRawTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         resource_spans : typing.Sequence[str]
             Array of resource spans. Each element represents spans from a single resource (service).
         
@@ -3252,6 +3351,7 @@ class AsyncRawTracesClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,

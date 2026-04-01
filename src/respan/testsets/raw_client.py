@@ -20,7 +20,11 @@ class RawTestsetsClient:
         self._client_wrapper = client_wrapper
 
     def create_testset(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Create a new testset for evaluation.
@@ -106,6 +110,9 @@ class RawTestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -122,6 +129,7 @@ class RawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -153,7 +161,11 @@ class RawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_testsets(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all testsets with optional filtering.
@@ -232,6 +244,9 @@ class RawTestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -248,6 +263,7 @@ class RawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -279,7 +295,7 @@ class RawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific testset by ID.
@@ -336,6 +352,9 @@ class RawTestsetsClient:
         testset_id : str
             The ID of the testset to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -347,6 +366,9 @@ class RawTestsetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -376,7 +398,7 @@ class RawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         Delete a testset.
@@ -424,6 +446,9 @@ class RawTestsetsClient:
         testset_id : str
             The ID of the testset to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -434,6 +459,9 @@ class RawTestsetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -459,6 +487,7 @@ class RawTestsetsClient:
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -536,6 +565,9 @@ class RawTestsetsClient:
         testset_id : str
             The ID of the testset to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -552,6 +584,7 @@ class RawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -583,7 +616,7 @@ class RawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_testset_rows(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all rows in a testset.
@@ -648,6 +681,9 @@ class RawTestsetsClient:
         testset_id : str
             The ID of the testset to list rows from.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -659,6 +695,9 @@ class RawTestsetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -691,6 +730,7 @@ class RawTestsetsClient:
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -792,6 +832,9 @@ class RawTestsetsClient:
         testset_id : str
             The ID of the testset to add rows to.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -808,6 +851,7 @@ class RawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -839,7 +883,12 @@ class RawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_testset_row(
-        self, testset_id: str, row_index: int, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        testset_id: str,
+        row_index: int,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[None]:
         """
         Delete a specific row from a testset.
@@ -894,6 +943,9 @@ class RawTestsetsClient:
         row_index : int
             The index of the row to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -904,6 +956,9 @@ class RawTestsetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/{jsonable_encoder(row_index)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -930,6 +985,7 @@ class RawTestsetsClient:
         testset_id: str,
         row_index: int,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -1023,6 +1079,9 @@ class RawTestsetsClient:
         row_index : int
             The index of the row to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1039,6 +1098,7 @@ class RawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1075,7 +1135,11 @@ class AsyncRawTestsetsClient:
         self._client_wrapper = client_wrapper
 
     async def create_testset(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Create a new testset for evaluation.
@@ -1161,6 +1225,9 @@ class AsyncRawTestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1177,6 +1244,7 @@ class AsyncRawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1208,7 +1276,11 @@ class AsyncRawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_testsets(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all testsets with optional filtering.
@@ -1287,6 +1359,9 @@ class AsyncRawTestsetsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1303,6 +1378,7 @@ class AsyncRawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1334,7 +1410,7 @@ class AsyncRawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific testset by ID.
@@ -1391,6 +1467,9 @@ class AsyncRawTestsetsClient:
         testset_id : str
             The ID of the testset to retrieve.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1402,6 +1481,9 @@ class AsyncRawTestsetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1431,7 +1513,7 @@ class AsyncRawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Delete a testset.
@@ -1479,6 +1561,9 @@ class AsyncRawTestsetsClient:
         testset_id : str
             The ID of the testset to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1489,6 +1574,9 @@ class AsyncRawTestsetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1514,6 +1602,7 @@ class AsyncRawTestsetsClient:
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -1591,6 +1680,9 @@ class AsyncRawTestsetsClient:
         testset_id : str
             The ID of the testset to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1607,6 +1699,7 @@ class AsyncRawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1638,7 +1731,7 @@ class AsyncRawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_testset_rows(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all rows in a testset.
@@ -1703,6 +1796,9 @@ class AsyncRawTestsetsClient:
         testset_id : str
             The ID of the testset to list rows from.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1714,6 +1810,9 @@ class AsyncRawTestsetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1746,6 +1845,7 @@ class AsyncRawTestsetsClient:
         self,
         testset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -1847,6 +1947,9 @@ class AsyncRawTestsetsClient:
         testset_id : str
             The ID of the testset to add rows to.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1863,6 +1966,7 @@ class AsyncRawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1894,7 +1998,12 @@ class AsyncRawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_testset_row(
-        self, testset_id: str, row_index: int, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        testset_id: str,
+        row_index: int,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[None]:
         """
         Delete a specific row from a testset.
@@ -1949,6 +2058,9 @@ class AsyncRawTestsetsClient:
         row_index : int
             The index of the row to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1959,6 +2071,9 @@ class AsyncRawTestsetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/{jsonable_encoder(row_index)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1985,6 +2100,7 @@ class AsyncRawTestsetsClient:
         testset_id: str,
         row_index: int,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -2078,6 +2194,9 @@ class AsyncRawTestsetsClient:
         row_index : int
             The index of the row to update.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2094,6 +2213,7 @@ class AsyncRawTestsetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
