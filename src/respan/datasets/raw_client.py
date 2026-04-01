@@ -29,7 +29,7 @@ class RawDatasetsClient:
         self._client_wrapper = client_wrapper
 
     def retrieve_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[RetrieveDatasetResponse]:
         """
         ## Authentication
@@ -70,6 +70,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -81,6 +84,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -110,7 +116,7 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         ## Authentication
@@ -129,6 +135,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -139,6 +148,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -164,6 +176,7 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateDatasetResponse]:
@@ -216,6 +229,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -232,6 +248,7 @@ class RawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -265,6 +282,7 @@ class RawDatasetsClient:
     def create_dataset(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         sampling: typing.Optional[int] = OMIT,
@@ -401,6 +419,9 @@ class RawDatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
             The name of the dataset.
 
@@ -444,6 +465,7 @@ class RawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -475,7 +497,7 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_datasets(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[ListDatasetsResponse]:
         """
         ## Authentication
@@ -520,6 +542,9 @@ class RawDatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -531,6 +556,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/datasets/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -560,7 +588,7 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def listspans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         This endpoint retrieves the spans that have been added to a dataset. It supports pagination, filtering, and ordering.
@@ -660,6 +688,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -671,6 +702,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -703,6 +737,7 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[DatasetsListSpansWithFiltersResponse]:
@@ -804,6 +839,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -820,6 +858,7 @@ class RawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -854,6 +893,7 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         input: str,
         output: str,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -1044,6 +1084,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input : str
             The input data - can be any JSON structure (objects, arrays, strings, etc.)
         
@@ -1075,6 +1118,7 @@ class RawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1106,7 +1150,12 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrievespan(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         This endpoint retrieves the complete object for a single log within a dataset, including all prompt/completion text and metadata.
@@ -1183,6 +1232,9 @@ class RawDatasetsClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1194,6 +1246,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1227,6 +1282,7 @@ class RawDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateSpanResponse]:
@@ -1334,6 +1390,9 @@ class RawDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1350,6 +1409,7 @@ class RawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1381,7 +1441,12 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_span(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[None]:
         """
         ## Authentication
@@ -1410,6 +1475,9 @@ class RawDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1420,6 +1488,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1446,6 +1517,7 @@ class RawDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateSpanPartialResponse]:
@@ -1524,6 +1596,9 @@ class RawDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1540,6 +1615,7 @@ class RawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1571,7 +1647,7 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_spans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[DeleteSpansResponse]:
         """
         ## Authentication
@@ -1613,6 +1689,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1624,6 +1703,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/delete/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1656,6 +1738,7 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[AddSpansToDatasetResponse]:
@@ -1702,6 +1785,9 @@ class RawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -1718,6 +1804,7 @@ class RawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1752,6 +1839,7 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -1826,6 +1914,9 @@ class RawDatasetsClient:
         dataset_id : str
             The ID of the dataset to run evaluations on.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1842,6 +1933,7 @@ class RawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1873,7 +1965,7 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_eval_runs(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all evaluation reports (eval runs) for a specific dataset.
@@ -1933,6 +2025,9 @@ class RawDatasetsClient:
         dataset_id : str
             The ID of the dataset to list evaluation reports for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1944,6 +2039,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/eval-reports/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1978,7 +2076,7 @@ class AsyncRawDatasetsClient:
         self._client_wrapper = client_wrapper
 
     async def retrieve_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[RetrieveDatasetResponse]:
         """
         ## Authentication
@@ -2019,6 +2117,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2030,6 +2131,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2059,7 +2163,7 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         ## Authentication
@@ -2078,6 +2182,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2088,6 +2195,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2113,6 +2223,7 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateDatasetResponse]:
@@ -2165,6 +2276,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -2181,6 +2295,7 @@ class AsyncRawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2214,6 +2329,7 @@ class AsyncRawDatasetsClient:
     async def create_dataset(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         sampling: typing.Optional[int] = OMIT,
@@ -2350,6 +2466,9 @@ class AsyncRawDatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
             The name of the dataset.
 
@@ -2393,6 +2512,7 @@ class AsyncRawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2424,7 +2544,7 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_datasets(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[ListDatasetsResponse]:
         """
         ## Authentication
@@ -2469,6 +2589,9 @@ class AsyncRawDatasetsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2480,6 +2603,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/datasets/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2509,7 +2635,7 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def listspans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         This endpoint retrieves the spans that have been added to a dataset. It supports pagination, filtering, and ordering.
@@ -2609,6 +2735,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2620,6 +2749,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2652,6 +2784,7 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[DatasetsListSpansWithFiltersResponse]:
@@ -2753,6 +2886,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2769,6 +2905,7 @@ class AsyncRawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2803,6 +2940,7 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         input: str,
         output: str,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -2993,6 +3131,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input : str
             The input data - can be any JSON structure (objects, arrays, strings, etc.)
         
@@ -3024,6 +3165,7 @@ class AsyncRawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3055,7 +3197,12 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrievespan(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         This endpoint retrieves the complete object for a single log within a dataset, including all prompt/completion text and metadata.
@@ -3132,6 +3279,9 @@ class AsyncRawDatasetsClient:
         log_id : str
             Log Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -3143,6 +3293,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3176,6 +3329,7 @@ class AsyncRawDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateSpanResponse]:
@@ -3283,6 +3437,9 @@ class AsyncRawDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -3299,6 +3456,7 @@ class AsyncRawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3330,7 +3488,12 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_span(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[None]:
         """
         ## Authentication
@@ -3359,6 +3522,9 @@ class AsyncRawDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3369,6 +3535,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3395,6 +3564,7 @@ class AsyncRawDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateSpanPartialResponse]:
@@ -3473,6 +3643,9 @@ class AsyncRawDatasetsClient:
         log_id : str
             Log Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -3489,6 +3662,7 @@ class AsyncRawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3520,7 +3694,7 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_spans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[DeleteSpansResponse]:
         """
         ## Authentication
@@ -3562,6 +3736,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -3573,6 +3750,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/delete/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3605,6 +3785,7 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[AddSpansToDatasetResponse]:
@@ -3651,6 +3832,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             Dataset Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
 
         request_options : typing.Optional[RequestOptions]
@@ -3667,6 +3851,7 @@ class AsyncRawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3701,6 +3886,7 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -3775,6 +3961,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             The ID of the dataset to run evaluations on.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -3791,6 +3980,7 @@ class AsyncRawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3822,7 +4012,7 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_eval_runs(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all evaluation reports (eval runs) for a specific dataset.
@@ -3882,6 +4072,9 @@ class AsyncRawDatasetsClient:
         dataset_id : str
             The ID of the dataset to list evaluation reports for.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -3893,6 +4086,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/eval-reports/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:

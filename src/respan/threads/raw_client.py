@@ -22,6 +22,7 @@ class RawThreadsClient:
     def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         environment: typing.Optional[str] = None,
@@ -152,6 +153,9 @@ class RawThreadsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             The page number to retrieve.
 
@@ -187,6 +191,7 @@ class RawThreadsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -203,6 +208,7 @@ class RawThreadsClient:
                 _items = _parsed_response.results
                 _has_next = True
                 _get_next = lambda: self.list(
+                    authorization=authorization,
                     page=page + 1,
                     page_size=page_size,
                     environment=environment,
@@ -234,6 +240,7 @@ class AsyncRawThreadsClient:
     async def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         environment: typing.Optional[str] = None,
@@ -364,6 +371,9 @@ class AsyncRawThreadsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             The page number to retrieve.
 
@@ -399,6 +409,7 @@ class AsyncRawThreadsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -417,6 +428,7 @@ class AsyncRawThreadsClient:
 
                 async def _get_next():
                     return await self.list(
+                        authorization=authorization,
                         page=page + 1,
                         page_size=page_size,
                         environment=environment,

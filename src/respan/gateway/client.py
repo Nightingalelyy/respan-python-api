@@ -6,6 +6,7 @@ from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from .raw_client import AsyncRawGatewayClient, RawGatewayClient
 from .types.create_chat_completion_response import CreateChatCompletionResponse
+from .types.create_response_request_input import CreateResponseRequestInput
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -29,8 +30,10 @@ class GatewayClient:
     def create_chat_completion(
         self,
         *,
+        authorization: str,
         messages: typing.Sequence[str],
         model: str,
+        respan_beta: typing.Optional[str] = None,
         stream: typing.Optional[bool] = OMIT,
         tools: typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]] = OMIT,
         tool_choice: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -67,6 +70,8 @@ class GatewayClient:
         positive_feedback: typing.Optional[bool] = OMIT,
         customer_api_keys: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         loadbalance_models: typing.Optional[typing.Sequence[str]] = OMIT,
+        thread_identifier: typing.Optional[str] = OMIT,
+        properties: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateChatCompletionResponse:
         """
@@ -460,6 +465,80 @@ class GatewayClient:
         
         - `parallel_tool_calls` *boolean*: Whether to enable parallel function calling during tool use.
         
+        
+        ## How to pass Respan parameters
+        
+        Respan parameters can be passed in **three ways**. All can be used simultaneously; later layers override earlier ones.
+        
+        ### 1. Top-level body fields (simplest)
+        
+        Most Respan params are accepted directly at the top level of the request body alongside standard OpenAI fields:
+        
+        ```python
+        from openai import OpenAI
+        
+        client = OpenAI(
+            base_url="https://api.respan.ai/api/",
+            api_key="YOUR_API_KEY",
+        )
+        
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "user", "content": "Hello"}],
+            extra_body={
+                "customer_identifier": "user_123",
+                "metadata": {"feature": "chatbot"},
+            },
+        )
+        ```
+        
+        ### 2. Nested under `respan_params` (explicit namespacing)
+        
+        For clarity or when using the standard API (not OpenAI SDK), nest under `respan_params`:
+        
+        ```json
+        {
+          "model": "gpt-4o",
+          "messages": [{"role": "user", "content": "Hello"}],
+          "respan_params": {
+            "customer_identifier": "user_123",
+            "metadata": {"session": "abc"},
+            "disable_log": false
+          }
+        }
+        ```
+        
+        **Legacy name:** `keywordsai_params` is still accepted and merged into `respan_params`.
+        
+        ### 3. Header (base64-encoded JSON)
+        
+        Send a `X-Data-Respan-Params` header with base64-encoded JSON:
+        
+        ```bash
+        PARAMS=$(echo -n '{"customer_identifier":"user_123","disable_log":false}' | base64)
+        
+        curl -X POST https://api.respan.ai/api/chat/completions \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "X-Data-Respan-Params: $PARAMS" \\
+          -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+        ```
+        
+        **Legacy header:** `X-Data-Keywordsai-Params` is still accepted.
+        
+        ### Merge order
+        
+        When multiple layers are used:
+        
+        ```
+        final = {**header_params, **body_respan_params, **body_top_level}
+        ```
+        
+        Body top-level wins over nested `respan_params`, which wins over header.
+        
+        
+        <Note>
+        All Respan parameters documented below are accepted by every gateway endpoint: Chat Completions, Responses API, Embeddings, Audio (transcriptions/speech), Anthropic passthrough, Google AI passthrough, AssemblyAI passthrough, and Batch API.
+        </Note>
         
         ## Respan parameters
         See how to make a standard Respan API call in the [Gateway Quickstart](/documentation/features/gateway/gateway-quickstart) guide.
@@ -875,6 +954,45 @@ class GatewayClient:
         ```
         
         
+        
+        
+        - `thread_identifier` *string*: Group logs into a conversation thread. Logs with the same `thread_identifier` are grouped together.
+        
+        **Example**
+        
+        ```json
+        {
+          "thread_identifier": "conversation_abc123"
+        }
+        ```
+        
+        
+        - `disable_log` *boolean*: When `true`, omits input/output messages from the log. Metrics (tokens, cost, latency) are still recorded. Useful for privacy-sensitive requests.
+        
+        **Example**
+        
+        ```json
+        {
+          "disable_log": true
+        }
+        ```
+        
+        
+        
+        - `properties` *object*: Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike `metadata` which coerces all values to strings, `properties` stores values as-is. Filter in the dashboard with `properties__<key>`.
+        
+        **Example**
+        
+        ```json
+        {
+          "properties": {
+            "token_budget": 4096,
+            "is_production": true,
+            "user": {"tier": "enterprise", "region": "us-east"}
+          }
+        }
+        ```
+        
         - `customer_params` *object*: Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data [here](/api-reference/observe/users/update-user)
           
         **Properties**
@@ -1066,6 +1184,25 @@ class GatewayClient:
         ```
         
         
+        ## Beta features
+        
+        Opt-in to experimental features via the `X-Respan-Beta` request header. Send comma-separated feature flags:
+        
+        ```bash
+        curl -X POST https://api.respan.ai/api/chat/completions \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "X-Respan-Beta: token-breakdown-2026-03-26,env-scoped-integrations-2026-03-28" \\
+          -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+        ```
+        
+        | Flag | Description |
+        |------|-------------|
+        | `token-breakdown-2026-03-26` | Estimates per-part token breakdown and stores in `properties`: `{system_tokens, tools_tokens, user_message_tokens}`. Best-effort estimate using litellm token counter, scaled to match actual `prompt_tokens`. |
+        | `env-scoped-integrations-2026-03-28` | Switches credential lookup from org-wide to per-environment. Configure different provider API keys for prod, development, and test environments on the same Integration. Without this flag, existing org-wide behavior is unchanged. |
+        
+        
+        **Response header:** Every gateway response includes `X-Respan-Log-Id` with the span's unique ID for log correlation. Use this to retrieve the full log via the [Logs API](/api-reference/observe/logs/retrieve-span).
+        
         ## Response
         
         Below is an example response payload with the `usage` object. This helps you reconcile token accounting across providers and caching scenarios.
@@ -1115,11 +1252,17 @@ class GatewayClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         messages : typing.Sequence[str]
             List of messages to send to the endpoint in the OpenAI style, each of them following this format: Image processing: If you want to use the image processing feature, you need to use the following format to upload the image.
         
         model : str
             Specify which model to use. See the list of model here
+        
+        respan_beta : typing.Optional[str]
+            Comma-separated beta feature flags. Available: token-breakdown-2026-03-26, env-scoped-integrations-2026-03-28
         
         stream : typing.Optional[bool]
             Whether to stream back partial progress token by token
@@ -1212,7 +1355,7 @@ class GatewayClient:
             You can use this parameter to send an extra custom tag with your request. This will help you to identify LLM spans faster than metadata parameter, because it's indexed. You can see it in Spans with name Custom ID field.
         
         customer_identifier : typing.Optional[str]
-            Use this as a tag to identify the user associated with the API call. See the details of customer identifier here.
+            Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. Max 254 characters; auto-truncated if exceeded.
         
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data here
@@ -1229,6 +1372,12 @@ class GatewayClient:
         loadbalance_models : typing.Optional[typing.Sequence[str]]
             Balance the load of your requests between different models. See the details of load balancing here.
         
+        thread_identifier : typing.Optional[str]
+            Group logs into a conversation thread. Logs with the same thread_identifier are grouped together.
+        
+        properties : typing.Optional[typing.Dict[str, typing.Any]]
+            Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike metadata which coerces to strings.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1241,17 +1390,18 @@ class GatewayClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.gateway.create_chat_completion(
+            authorization="Bearer sk_live_xxxxx",
             messages=["messages"],
             model="model",
         )
         """
         _response = self._raw_client.create_chat_completion(
+            authorization=authorization,
             messages=messages,
             model=model,
+            respan_beta=respan_beta,
             stream=stream,
             tools=tools,
             tool_choice=tool_choice,
@@ -1288,6 +1438,213 @@ class GatewayClient:
             positive_feedback=positive_feedback,
             customer_api_keys=customer_api_keys,
             loadbalance_models=loadbalance_models,
+            thread_identifier=thread_identifier,
+            properties=properties,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def create_response(
+        self,
+        *,
+        authorization: str,
+        model: str,
+        input: CreateResponseRequestInput,
+        respan_beta: typing.Optional[str] = None,
+        instructions: typing.Optional[str] = OMIT,
+        stream: typing.Optional[bool] = OMIT,
+        temperature: typing.Optional[float] = OMIT,
+        max_output_tokens: typing.Optional[int] = OMIT,
+        top_p: typing.Optional[float] = OMIT,
+        tools: typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]] = OMIT,
+        previous_response_id: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Create a model response using the OpenAI Responses API through the Respan gateway. Supports text and image inputs, text outputs, and stateful interactions.
+
+        <Warning>
+        This endpoint works exclusively with **OpenAI models** and cannot be used with models from other providers.
+        </Warning>
+
+        ## How to pass Respan parameters
+
+        All [Respan parameters](/api-reference/develop/gateway/create-chat-completion#how-to-pass-respan-parameters) are supported. Pass them via the `X-Data-Respan-Params` header (base64-encoded JSON), since the Responses API body schema does not support extra top-level fields.
+
+        ```python
+        from openai import OpenAI
+        from base64 import b64encode
+        import json
+
+        client = OpenAI(
+            base_url="https://api.respan.ai/api/",
+            api_key="YOUR_RESPAN_API_KEY",
+        )
+
+        respan_params = {
+            "customer_identifier": "user_123",
+            "metadata": {"feature": "responses-api"},
+            "thread_identifier": "thread_abc",
+        }
+
+        respan_params_header = {
+            "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+        }
+
+        response = client.responses.create(
+            model="gpt-4o-mini",
+            input="Tell me a joke about programming",
+            extra_headers=respan_params_header,
+        )
+        print(response.output_text)
+        ```
+
+        ```typescript TypeScript
+        import OpenAI from "openai";
+
+        const client = new OpenAI({
+          baseURL: "https://api.respan.ai/api",
+          apiKey: "YOUR_RESPAN_API_KEY",
+        });
+
+        const respanParams = {
+          customer_identifier: "user_123",
+          metadata: { feature: "responses-api" },
+        };
+
+        const respanParamsHeader = {
+          "X-Data-Respan-Params": Buffer.from(JSON.stringify(respanParams)).toString("base64"),
+        };
+
+        const response = await client.responses.create(
+          {
+            model: "gpt-4o-mini",
+            input: "Tell me a joke about programming",
+          },
+          { headers: respanParamsHeader }
+        );
+        console.log(response.output_text);
+        ```
+
+        ## With prompt management
+
+        Load a managed prompt and pass runtime variables:
+
+        ```python
+        respan_params = {
+            "prompt": {
+                "prompt_id": "042f5f",
+                "schema_version": 2,
+                "variables": {"audience": "executive"},
+                "patch": {"temperature": 0.1},
+            },
+        }
+
+        respan_params_header = {
+            "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+        }
+
+        response = client.responses.create(
+            model="gpt-4o-mini",
+            input=[{"role": "user", "content": "Summarize this text"}],
+            extra_headers=respan_params_header,
+        )
+        ```
+
+        ## Streaming
+
+        ```python
+        respan_params_header = {
+            "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+        }
+
+        stream = client.responses.create(
+            model="gpt-4o-mini",
+            input="Tell me a joke about programming",
+            stream=True,
+            extra_headers=respan_params_header,
+        )
+
+        for event in stream:
+            print(event)
+        ```
+
+        ## Supported features
+
+        All standard OpenAI Responses API parameters are passed through to OpenAI. Additionally, Respan provides:
+        - **Observability**: All requests are logged with full telemetry (latency, tokens, cost)
+        - **Customer tracking**: Tag requests with `customer_identifier` and `metadata`
+        - **Prompt management**: Load and render managed prompts via the `prompt` parameter
+        - **Thread grouping**: Group related requests with `thread_identifier`
+
+        For the full list of Respan parameters, see [Chat Completions Respan Parameters](/api-reference/develop/gateway/create-chat-completion#respan-parameters).
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        model : str
+            The model to use for generating the response (e.g., gpt-4o, gpt-4o-mini). Must be an OpenAI model.
+
+        input : CreateResponseRequestInput
+            Text, image, or file inputs to the model. Can be a string or an array of input objects.
+
+        respan_beta : typing.Optional[str]
+            Comma-separated beta feature flags. Available: token-breakdown-2026-03-26, env-scoped-integrations-2026-03-28
+
+        instructions : typing.Optional[str]
+            System instructions for the model.
+
+        stream : typing.Optional[bool]
+            Whether to stream the response.
+
+        temperature : typing.Optional[float]
+            Sampling temperature (0-2).
+
+        max_output_tokens : typing.Optional[int]
+            Maximum number of output tokens.
+
+        top_p : typing.Optional[float]
+            Nucleus sampling parameter.
+
+        tools : typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]]
+            Tools available to the model (web_search, file_search, function, etc.).
+
+        previous_response_id : typing.Optional[str]
+            ID of a previous response for multi-turn conversations.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Model response
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.gateway.create_response(
+            authorization="Bearer sk_live_xxxxx",
+            model="model",
+            input="input",
+        )
+        """
+        _response = self._raw_client.create_response(
+            authorization=authorization,
+            model=model,
+            input=input,
+            respan_beta=respan_beta,
+            instructions=instructions,
+            stream=stream,
+            temperature=temperature,
+            max_output_tokens=max_output_tokens,
+            top_p=top_p,
+            tools=tools,
+            previous_response_id=previous_response_id,
             request_options=request_options,
         )
         return _response.data
@@ -1311,8 +1668,10 @@ class AsyncGatewayClient:
     async def create_chat_completion(
         self,
         *,
+        authorization: str,
         messages: typing.Sequence[str],
         model: str,
+        respan_beta: typing.Optional[str] = None,
         stream: typing.Optional[bool] = OMIT,
         tools: typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]] = OMIT,
         tool_choice: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -1349,6 +1708,8 @@ class AsyncGatewayClient:
         positive_feedback: typing.Optional[bool] = OMIT,
         customer_api_keys: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         loadbalance_models: typing.Optional[typing.Sequence[str]] = OMIT,
+        thread_identifier: typing.Optional[str] = OMIT,
+        properties: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateChatCompletionResponse:
         """
@@ -1742,6 +2103,80 @@ class AsyncGatewayClient:
         
         - `parallel_tool_calls` *boolean*: Whether to enable parallel function calling during tool use.
         
+        
+        ## How to pass Respan parameters
+        
+        Respan parameters can be passed in **three ways**. All can be used simultaneously; later layers override earlier ones.
+        
+        ### 1. Top-level body fields (simplest)
+        
+        Most Respan params are accepted directly at the top level of the request body alongside standard OpenAI fields:
+        
+        ```python
+        from openai import OpenAI
+        
+        client = OpenAI(
+            base_url="https://api.respan.ai/api/",
+            api_key="YOUR_API_KEY",
+        )
+        
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "user", "content": "Hello"}],
+            extra_body={
+                "customer_identifier": "user_123",
+                "metadata": {"feature": "chatbot"},
+            },
+        )
+        ```
+        
+        ### 2. Nested under `respan_params` (explicit namespacing)
+        
+        For clarity or when using the standard API (not OpenAI SDK), nest under `respan_params`:
+        
+        ```json
+        {
+          "model": "gpt-4o",
+          "messages": [{"role": "user", "content": "Hello"}],
+          "respan_params": {
+            "customer_identifier": "user_123",
+            "metadata": {"session": "abc"},
+            "disable_log": false
+          }
+        }
+        ```
+        
+        **Legacy name:** `keywordsai_params` is still accepted and merged into `respan_params`.
+        
+        ### 3. Header (base64-encoded JSON)
+        
+        Send a `X-Data-Respan-Params` header with base64-encoded JSON:
+        
+        ```bash
+        PARAMS=$(echo -n '{"customer_identifier":"user_123","disable_log":false}' | base64)
+        
+        curl -X POST https://api.respan.ai/api/chat/completions \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "X-Data-Respan-Params: $PARAMS" \\
+          -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+        ```
+        
+        **Legacy header:** `X-Data-Keywordsai-Params` is still accepted.
+        
+        ### Merge order
+        
+        When multiple layers are used:
+        
+        ```
+        final = {**header_params, **body_respan_params, **body_top_level}
+        ```
+        
+        Body top-level wins over nested `respan_params`, which wins over header.
+        
+        
+        <Note>
+        All Respan parameters documented below are accepted by every gateway endpoint: Chat Completions, Responses API, Embeddings, Audio (transcriptions/speech), Anthropic passthrough, Google AI passthrough, AssemblyAI passthrough, and Batch API.
+        </Note>
         
         ## Respan parameters
         See how to make a standard Respan API call in the [Gateway Quickstart](/documentation/features/gateway/gateway-quickstart) guide.
@@ -2157,6 +2592,45 @@ class AsyncGatewayClient:
         ```
         
         
+        
+        
+        - `thread_identifier` *string*: Group logs into a conversation thread. Logs with the same `thread_identifier` are grouped together.
+        
+        **Example**
+        
+        ```json
+        {
+          "thread_identifier": "conversation_abc123"
+        }
+        ```
+        
+        
+        - `disable_log` *boolean*: When `true`, omits input/output messages from the log. Metrics (tokens, cost, latency) are still recorded. Useful for privacy-sensitive requests.
+        
+        **Example**
+        
+        ```json
+        {
+          "disable_log": true
+        }
+        ```
+        
+        
+        
+        - `properties` *object*: Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike `metadata` which coerces all values to strings, `properties` stores values as-is. Filter in the dashboard with `properties__<key>`.
+        
+        **Example**
+        
+        ```json
+        {
+          "properties": {
+            "token_budget": 4096,
+            "is_production": true,
+            "user": {"tier": "enterprise", "region": "us-east"}
+          }
+        }
+        ```
+        
         - `customer_params` *object*: Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data [here](/api-reference/observe/users/update-user)
           
         **Properties**
@@ -2348,6 +2822,25 @@ class AsyncGatewayClient:
         ```
         
         
+        ## Beta features
+        
+        Opt-in to experimental features via the `X-Respan-Beta` request header. Send comma-separated feature flags:
+        
+        ```bash
+        curl -X POST https://api.respan.ai/api/chat/completions \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "X-Respan-Beta: token-breakdown-2026-03-26,env-scoped-integrations-2026-03-28" \\
+          -d '{"model": "gpt-4o", "messages": [{"role": "user", "content": "Hello"}]}'
+        ```
+        
+        | Flag | Description |
+        |------|-------------|
+        | `token-breakdown-2026-03-26` | Estimates per-part token breakdown and stores in `properties`: `{system_tokens, tools_tokens, user_message_tokens}`. Best-effort estimate using litellm token counter, scaled to match actual `prompt_tokens`. |
+        | `env-scoped-integrations-2026-03-28` | Switches credential lookup from org-wide to per-environment. Configure different provider API keys for prod, development, and test environments on the same Integration. Without this flag, existing org-wide behavior is unchanged. |
+        
+        
+        **Response header:** Every gateway response includes `X-Respan-Log-Id` with the span's unique ID for log correlation. Use this to retrieve the full log via the [Logs API](/api-reference/observe/logs/retrieve-span).
+        
         ## Response
         
         Below is an example response payload with the `usage` object. This helps you reconcile token accounting across providers and caching scenarios.
@@ -2397,11 +2890,17 @@ class AsyncGatewayClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         messages : typing.Sequence[str]
             List of messages to send to the endpoint in the OpenAI style, each of them following this format: Image processing: If you want to use the image processing feature, you need to use the following format to upload the image.
         
         model : str
             Specify which model to use. See the list of model here
+        
+        respan_beta : typing.Optional[str]
+            Comma-separated beta feature flags. Available: token-breakdown-2026-03-26, env-scoped-integrations-2026-03-28
         
         stream : typing.Optional[bool]
             Whether to stream back partial progress token by token
@@ -2494,7 +2993,7 @@ class AsyncGatewayClient:
             You can use this parameter to send an extra custom tag with your request. This will help you to identify LLM spans faster than metadata parameter, because it's indexed. You can see it in Spans with name Custom ID field.
         
         customer_identifier : typing.Optional[str]
-            Use this as a tag to identify the user associated with the API call. See the details of customer identifier here.
+            Use this as a tag to identify the user associated with the API call. See the details of customer identifier here. Max 254 characters; auto-truncated if exceeded.
         
         customer_params : typing.Optional[typing.Dict[str, typing.Any]]
             Pass the customer's parameters in the API call to monitor the user's data in the Respan platform. See how to get insights into your users' data here
@@ -2511,6 +3010,12 @@ class AsyncGatewayClient:
         loadbalance_models : typing.Optional[typing.Sequence[str]]
             Balance the load of your requests between different models. See the details of load balancing here.
         
+        thread_identifier : typing.Optional[str]
+            Group logs into a conversation thread. Logs with the same thread_identifier are grouped together.
+        
+        properties : typing.Optional[typing.Dict[str, typing.Any]]
+            Typed metadata that preserves native types (numbers, booleans, nested objects). Unlike metadata which coerces to strings.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2525,13 +3030,12 @@ class AsyncGatewayClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.gateway.create_chat_completion(
+                authorization="Bearer sk_live_xxxxx",
                 messages=["messages"],
                 model="model",
             )
@@ -2540,8 +3044,10 @@ class AsyncGatewayClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_chat_completion(
+            authorization=authorization,
             messages=messages,
             model=model,
+            respan_beta=respan_beta,
             stream=stream,
             tools=tools,
             tool_choice=tool_choice,
@@ -2578,6 +3084,221 @@ class AsyncGatewayClient:
             positive_feedback=positive_feedback,
             customer_api_keys=customer_api_keys,
             loadbalance_models=loadbalance_models,
+            thread_identifier=thread_identifier,
+            properties=properties,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def create_response(
+        self,
+        *,
+        authorization: str,
+        model: str,
+        input: CreateResponseRequestInput,
+        respan_beta: typing.Optional[str] = None,
+        instructions: typing.Optional[str] = OMIT,
+        stream: typing.Optional[bool] = OMIT,
+        temperature: typing.Optional[float] = OMIT,
+        max_output_tokens: typing.Optional[int] = OMIT,
+        top_p: typing.Optional[float] = OMIT,
+        tools: typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]] = OMIT,
+        previous_response_id: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Create a model response using the OpenAI Responses API through the Respan gateway. Supports text and image inputs, text outputs, and stateful interactions.
+
+        <Warning>
+        This endpoint works exclusively with **OpenAI models** and cannot be used with models from other providers.
+        </Warning>
+
+        ## How to pass Respan parameters
+
+        All [Respan parameters](/api-reference/develop/gateway/create-chat-completion#how-to-pass-respan-parameters) are supported. Pass them via the `X-Data-Respan-Params` header (base64-encoded JSON), since the Responses API body schema does not support extra top-level fields.
+
+        ```python
+        from openai import OpenAI
+        from base64 import b64encode
+        import json
+
+        client = OpenAI(
+            base_url="https://api.respan.ai/api/",
+            api_key="YOUR_RESPAN_API_KEY",
+        )
+
+        respan_params = {
+            "customer_identifier": "user_123",
+            "metadata": {"feature": "responses-api"},
+            "thread_identifier": "thread_abc",
+        }
+
+        respan_params_header = {
+            "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+        }
+
+        response = client.responses.create(
+            model="gpt-4o-mini",
+            input="Tell me a joke about programming",
+            extra_headers=respan_params_header,
+        )
+        print(response.output_text)
+        ```
+
+        ```typescript TypeScript
+        import OpenAI from "openai";
+
+        const client = new OpenAI({
+          baseURL: "https://api.respan.ai/api",
+          apiKey: "YOUR_RESPAN_API_KEY",
+        });
+
+        const respanParams = {
+          customer_identifier: "user_123",
+          metadata: { feature: "responses-api" },
+        };
+
+        const respanParamsHeader = {
+          "X-Data-Respan-Params": Buffer.from(JSON.stringify(respanParams)).toString("base64"),
+        };
+
+        const response = await client.responses.create(
+          {
+            model: "gpt-4o-mini",
+            input: "Tell me a joke about programming",
+          },
+          { headers: respanParamsHeader }
+        );
+        console.log(response.output_text);
+        ```
+
+        ## With prompt management
+
+        Load a managed prompt and pass runtime variables:
+
+        ```python
+        respan_params = {
+            "prompt": {
+                "prompt_id": "042f5f",
+                "schema_version": 2,
+                "variables": {"audience": "executive"},
+                "patch": {"temperature": 0.1},
+            },
+        }
+
+        respan_params_header = {
+            "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+        }
+
+        response = client.responses.create(
+            model="gpt-4o-mini",
+            input=[{"role": "user", "content": "Summarize this text"}],
+            extra_headers=respan_params_header,
+        )
+        ```
+
+        ## Streaming
+
+        ```python
+        respan_params_header = {
+            "X-Data-Respan-Params": b64encode(json.dumps(respan_params).encode()).decode(),
+        }
+
+        stream = client.responses.create(
+            model="gpt-4o-mini",
+            input="Tell me a joke about programming",
+            stream=True,
+            extra_headers=respan_params_header,
+        )
+
+        for event in stream:
+            print(event)
+        ```
+
+        ## Supported features
+
+        All standard OpenAI Responses API parameters are passed through to OpenAI. Additionally, Respan provides:
+        - **Observability**: All requests are logged with full telemetry (latency, tokens, cost)
+        - **Customer tracking**: Tag requests with `customer_identifier` and `metadata`
+        - **Prompt management**: Load and render managed prompts via the `prompt` parameter
+        - **Thread grouping**: Group related requests with `thread_identifier`
+
+        For the full list of Respan parameters, see [Chat Completions Respan Parameters](/api-reference/develop/gateway/create-chat-completion#respan-parameters).
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        model : str
+            The model to use for generating the response (e.g., gpt-4o, gpt-4o-mini). Must be an OpenAI model.
+
+        input : CreateResponseRequestInput
+            Text, image, or file inputs to the model. Can be a string or an array of input objects.
+
+        respan_beta : typing.Optional[str]
+            Comma-separated beta feature flags. Available: token-breakdown-2026-03-26, env-scoped-integrations-2026-03-28
+
+        instructions : typing.Optional[str]
+            System instructions for the model.
+
+        stream : typing.Optional[bool]
+            Whether to stream the response.
+
+        temperature : typing.Optional[float]
+            Sampling temperature (0-2).
+
+        max_output_tokens : typing.Optional[int]
+            Maximum number of output tokens.
+
+        top_p : typing.Optional[float]
+            Nucleus sampling parameter.
+
+        tools : typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]]
+            Tools available to the model (web_search, file_search, function, etc.).
+
+        previous_response_id : typing.Optional[str]
+            ID of a previous response for multi-turn conversations.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Model response
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.gateway.create_response(
+                authorization="Bearer sk_live_xxxxx",
+                model="model",
+                input="input",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.create_response(
+            authorization=authorization,
+            model=model,
+            input=input,
+            respan_beta=respan_beta,
+            instructions=instructions,
+            stream=stream,
+            temperature=temperature,
+            max_output_tokens=max_output_tokens,
+            top_p=top_p,
+            tools=tools,
+            previous_response_id=previous_response_id,
             request_options=request_options,
         )
         return _response.data
