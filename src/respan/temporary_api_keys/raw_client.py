@@ -25,30 +25,6 @@ class RawTemporaryApiKeysClient:
         """
         You can list all temporary API keys by sending a GET request to the temporary keys endpoint.
 
-        ## Response
-
-        ```json
-        {
-            "results": [
-                {
-                    "id": "vcjRcdm8...",
-                    "name": "Respan temporary key",
-                    "expiry_date": "2025-03-15T01:19:33.263343Z",
-                    "max_usage": -1,
-                },
-                {
-                    "id": "vcjRcdm8...",
-                    "name": "Respan temporary key",
-                    "expiry_date": "2025-03-15T01:19:33.263343Z",
-                    "max_usage": -1,
-                }
-            ],
-            "count": 0,
-            "previous": null, // pagination
-            "next": null, // pagination
-            "current_filters": {}
-        }
-
         Parameters
         ----------
         request_options : typing.Optional[RequestOptions]
@@ -103,60 +79,6 @@ class RawTemporaryApiKeysClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         You can create a temporary API key by sending a POST request to the temporary keys endpoint. Keys will not show in the platform.
-
-        ## Body
-
-
-        - `name` *string*: The name of the temporary API key.
-
-
-        - `expiry_date` *string*: The expiry date of the temporary API key.
-
-            It should be ISO format string, like `2025-03-15T01:19:33.263343Z`
-
-
-        - `max_usage` *integer*: Number of times this key can be used for logging. -1 being default, means infinite times
-
-
-        - `rate_limit` *integer*: Calls per minute. This is going to be overridden by the plan's rate limit.
-
-        Default is `Null`.
-
-
-        - `spending_limit` *float*: Spending with proxy. In US dollars
-
-        Default is `Null`.
-
-
-        - `is_test` *boolean*: Is this a test key or a prod key
-
-        Default is `false`.
-
-
-        ## Response
-        <Warning>
-        This is the only time the `api_key` will show, KEEP IT SOME WHERE SAFE
-        </Warning>
-
-        ```json
-        {
-            "id": "vcjRcdm8...",
-            "api_key": "vcjRcdm8.5hSZiXrA698O6KAiWX5CJj8Zrbp0H6gV", // This is the only time this will show, KEEP IT SOME WHERE SAFE
-            "prefix": "vcjRcdm8",
-            "created": "2025-03-16T01:19:17.074170Z",
-            "name": "Respan temporary key",
-            "revoked": false,
-            "expiry_date": "2025-03-15T01:19:33.263343Z",
-            "key_usage": 0,
-            "max_usage": -1,
-            "last_used": "1970-01-01T00:00:00Z",
-            "rate_limit": null,
-            "spending_limit": null,
-            "spending_in_period": 0.0,
-            "is_test": false,
-            "is_temporary": true
-        }
-        ```
 
         Parameters
         ----------
@@ -233,12 +155,7 @@ class RawTemporaryApiKeysClient:
         self, id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
-        You can retrieve a temporary API key by sending a GET request to the temporary keys endpoint.
-
-        ## Path parameters
-
-
-        - `id` *string*: The ID of the temporary API key to retrieve.
+        Retrieve details of a specific API key.
 
         Parameters
         ----------
@@ -286,12 +203,7 @@ class RawTemporaryApiKeysClient:
 
     def delete_api_key(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> HttpResponse[None]:
         """
-        You can delete a temporary API key by sending a DELETE request to the temporary keys endpoint.
-
-        ## Path parameters
-
-
-        - `id` *string*: The ID of the temporary API key to delete.
+        Delete an API key. This action is irreversible.
 
         Parameters
         ----------
@@ -341,26 +253,6 @@ class RawTemporaryApiKeysClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         You can update a temporary API key by sending a PUT request to the temporary keys endpoint.
-
-        ## Path parameters
-
-
-        - `id` *string*: The ID of the temporary API key to update.
-
-
-        ## Body
-
-
-        - `name` *string*: The name of the temporary API key.
-
-
-        - `expiry_date` *string*: The expiry date of the temporary API key.
-
-
-        - `is_test` *boolean*: Is this a test key or a prod key
-
-
-        - `prefix` *string*: The prefix of the temporary API key.
 
         Parameters
         ----------
@@ -439,30 +331,6 @@ class AsyncRawTemporaryApiKeysClient:
         """
         You can list all temporary API keys by sending a GET request to the temporary keys endpoint.
 
-        ## Response
-
-        ```json
-        {
-            "results": [
-                {
-                    "id": "vcjRcdm8...",
-                    "name": "Respan temporary key",
-                    "expiry_date": "2025-03-15T01:19:33.263343Z",
-                    "max_usage": -1,
-                },
-                {
-                    "id": "vcjRcdm8...",
-                    "name": "Respan temporary key",
-                    "expiry_date": "2025-03-15T01:19:33.263343Z",
-                    "max_usage": -1,
-                }
-            ],
-            "count": 0,
-            "previous": null, // pagination
-            "next": null, // pagination
-            "current_filters": {}
-        }
-
         Parameters
         ----------
         request_options : typing.Optional[RequestOptions]
@@ -517,60 +385,6 @@ class AsyncRawTemporaryApiKeysClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         You can create a temporary API key by sending a POST request to the temporary keys endpoint. Keys will not show in the platform.
-
-        ## Body
-
-
-        - `name` *string*: The name of the temporary API key.
-
-
-        - `expiry_date` *string*: The expiry date of the temporary API key.
-
-            It should be ISO format string, like `2025-03-15T01:19:33.263343Z`
-
-
-        - `max_usage` *integer*: Number of times this key can be used for logging. -1 being default, means infinite times
-
-
-        - `rate_limit` *integer*: Calls per minute. This is going to be overridden by the plan's rate limit.
-
-        Default is `Null`.
-
-
-        - `spending_limit` *float*: Spending with proxy. In US dollars
-
-        Default is `Null`.
-
-
-        - `is_test` *boolean*: Is this a test key or a prod key
-
-        Default is `false`.
-
-
-        ## Response
-        <Warning>
-        This is the only time the `api_key` will show, KEEP IT SOME WHERE SAFE
-        </Warning>
-
-        ```json
-        {
-            "id": "vcjRcdm8...",
-            "api_key": "vcjRcdm8.5hSZiXrA698O6KAiWX5CJj8Zrbp0H6gV", // This is the only time this will show, KEEP IT SOME WHERE SAFE
-            "prefix": "vcjRcdm8",
-            "created": "2025-03-16T01:19:17.074170Z",
-            "name": "Respan temporary key",
-            "revoked": false,
-            "expiry_date": "2025-03-15T01:19:33.263343Z",
-            "key_usage": 0,
-            "max_usage": -1,
-            "last_used": "1970-01-01T00:00:00Z",
-            "rate_limit": null,
-            "spending_limit": null,
-            "spending_in_period": 0.0,
-            "is_test": false,
-            "is_temporary": true
-        }
-        ```
 
         Parameters
         ----------
@@ -647,12 +461,7 @@ class AsyncRawTemporaryApiKeysClient:
         self, id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
-        You can retrieve a temporary API key by sending a GET request to the temporary keys endpoint.
-
-        ## Path parameters
-
-
-        - `id` *string*: The ID of the temporary API key to retrieve.
+        Retrieve details of a specific API key.
 
         Parameters
         ----------
@@ -702,12 +511,7 @@ class AsyncRawTemporaryApiKeysClient:
         self, id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        You can delete a temporary API key by sending a DELETE request to the temporary keys endpoint.
-
-        ## Path parameters
-
-
-        - `id` *string*: The ID of the temporary API key to delete.
+        Delete an API key. This action is irreversible.
 
         Parameters
         ----------
@@ -757,26 +561,6 @@ class AsyncRawTemporaryApiKeysClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         You can update a temporary API key by sending a PUT request to the temporary keys endpoint.
-
-        ## Path parameters
-
-
-        - `id` *string*: The ID of the temporary API key to update.
-
-
-        ## Body
-
-
-        - `name` *string*: The name of the temporary API key.
-
-
-        - `expiry_date` *string*: The expiry date of the temporary API key.
-
-
-        - `is_test` *boolean*: Is this a test key or a prod key
-
-
-        - `prefix` *string*: The prefix of the temporary API key.
 
         Parameters
         ----------

@@ -24,93 +24,14 @@ class RawTestsetsClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Create a new testset for evaluation.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {
-              "field": "input"
-            },
-            {
-              "field": "expected_output"
-            }
-          ],
-          "starred": false
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Test API Key Dataset",
-            "description": "Dataset for testing new features",
-            "column_definitions": [
-                {"field": "input"},
-                {"field": "expected_output"}
-            ],
-            "starred": False
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Test API Key Dataset",
-            "column_definitions": [
-              {"field": "input"},
-              {"field": "expected_output"}
-            ]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[typing.Dict[str, typing.Any]]
@@ -157,86 +78,14 @@ class RawTestsetsClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all testsets with optional filtering.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "name": {
-              "value": "E"
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "name": {
-                    "value": "E"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "name": {
-                "value": "E"
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "testset_id_123",
-              "name": "Example Testset",
-              "description": "Example description"
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[typing.Dict[str, typing.Any]]
@@ -283,62 +132,15 @@ class RawTestsetsClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific testset by ID.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to retrieve.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[typing.Dict[str, typing.Any]]
@@ -380,53 +182,15 @@ class RawTestsetsClient:
     ) -> HttpResponse[None]:
         """
         Delete a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to delete.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -464,83 +228,17 @@ class RawTestsetsClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Update a testset's metadata.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Updated Test API Dataset",
-          "starred": false,
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Updated Test API Dataset",
-            "description": "Updated description for the dataset"
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Updated Test API Dataset",
-            "description": "Updated description"
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Updated Test API Dataset",
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to update.
-        
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[typing.Dict[str, typing.Any]]
@@ -587,70 +285,15 @@ class RawTestsetsClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all rows in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to list rows from.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 2,
-          "results": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            },
-            {
-              "row_index": 1,
-              "row_data": {
-                "expected_output": "ccc"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to list rows from.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[typing.Dict[str, typing.Any]]
@@ -696,107 +339,17 @@ class RawTestsetsClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Add rows to a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to add rows to.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        [
-          {
-            "row_data": {
-              "input": "sdf"
-            }
-          },
-          {
-            "row_data": {
-              "expected_output": "ccc"
-            }
-          }
-        ]
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = [
-            {
-                "row_data": {
-                    "input": "sdf"
-                }
-            },
-            {
-                "row_data": {
-                    "expected_output": "ccc"
-                }
-            }
-        ]
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '[
-            {
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "created": 2,
-          "rows": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to add rows to.
-        
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[typing.Dict[str, typing.Any]]
@@ -843,60 +396,18 @@ class RawTestsetsClient:
     ) -> HttpResponse[None]:
         """
         Delete a specific row from a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to delete.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -935,99 +446,20 @@ class RawTestsetsClient:
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Update a specific row in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "row_data": {
-            "name": "Alice",
-            "variable1": "",
-            "first_name": "raymond",
-            "object_var": { "some_key": "some_var" },
-            "variable_1": "the_row_with_object"
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "row_data": {
-                "name": "Alice",
-                "first_name": "raymond"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "row_data": {
-              "name": "Alice"
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "row_index": 0,
-          "row_data": {
-            "name": "Alice",
-            "first_name": "raymond"
-          }
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to update.
-        
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[typing.Dict[str, typing.Any]]
@@ -1079,93 +511,14 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Create a new testset for evaluation.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {
-              "field": "input"
-            },
-            {
-              "field": "expected_output"
-            }
-          ],
-          "starred": false
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Test API Key Dataset",
-            "description": "Dataset for testing new features",
-            "column_definitions": [
-                {"field": "input"},
-                {"field": "expected_output"}
-            ],
-            "starred": False
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Test API Key Dataset",
-            "column_definitions": [
-              {"field": "input"},
-              {"field": "expected_output"}
-            ]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[typing.Dict[str, typing.Any]]
@@ -1212,86 +565,14 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all testsets with optional filtering.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "name": {
-              "value": "E"
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "name": {
-                    "value": "E"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "name": {
-                "value": "E"
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "testset_id_123",
-              "name": "Example Testset",
-              "description": "Example description"
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[typing.Dict[str, typing.Any]]
@@ -1338,62 +619,15 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a specific testset by ID.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to retrieve.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[typing.Dict[str, typing.Any]]
@@ -1435,53 +669,15 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[None]:
         """
         Delete a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to delete.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -1519,83 +715,17 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Update a testset's metadata.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Updated Test API Dataset",
-          "starred": false,
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Updated Test API Dataset",
-            "description": "Updated description for the dataset"
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Updated Test API Dataset",
-            "description": "Updated description"
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Updated Test API Dataset",
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to update.
-        
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[typing.Dict[str, typing.Any]]
@@ -1642,70 +772,15 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         List all rows in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to list rows from.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 2,
-          "results": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            },
-            {
-              "row_index": 1,
-              "row_data": {
-                "expected_output": "ccc"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to list rows from.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[typing.Dict[str, typing.Any]]
@@ -1751,107 +826,17 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Add rows to a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to add rows to.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        [
-          {
-            "row_data": {
-              "input": "sdf"
-            }
-          },
-          {
-            "row_data": {
-              "expected_output": "ccc"
-            }
-          }
-        ]
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = [
-            {
-                "row_data": {
-                    "input": "sdf"
-                }
-            },
-            {
-                "row_data": {
-                    "expected_output": "ccc"
-                }
-            }
-        ]
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '[
-            {
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "created": 2,
-          "rows": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to add rows to.
-        
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[typing.Dict[str, typing.Any]]
@@ -1898,60 +883,18 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[None]:
         """
         Delete a specific row from a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to delete.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -1990,99 +933,20 @@ class AsyncRawTestsetsClient:
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Update a specific row in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "row_data": {
-            "name": "Alice",
-            "variable1": "",
-            "first_name": "raymond",
-            "object_var": { "some_key": "some_var" },
-            "variable_1": "the_row_with_object"
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "row_data": {
-                "name": "Alice",
-                "first_name": "raymond"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "row_data": {
-              "name": "Alice"
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "row_index": 0,
-          "row_data": {
-            "name": "Alice",
-            "first_name": "raymond"
-          }
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to update.
-        
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[typing.Dict[str, typing.Any]]

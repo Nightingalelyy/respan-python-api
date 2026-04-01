@@ -43,115 +43,33 @@ class UsersClient:
     ) -> SyncPager[UsersListResponseResultsItem, UsersListResponse]:
         """
         The Users List endpoint allows you to retrieve customers with pagination and sorting.
-        
-        ## Authentication
-        
-        <Note>Use your Respan API key in `Authorization: Bearer YOUR_API_KEY`.</Note>
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-          Examples: `customer_identifier`, `-total_cost`, `email`, `-number_of_requests`.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        from urllib.parse import urlencode
-        
-        base_url = "https://api.respan.ai/api/users/list/"
-        params = {
-            "page": 1,
-            "page_size": 50,
-            "sort_by": "-first_seen",
-            "environment": "prod",
-        }
-        url = f"{base_url}?{urlencode(params)}"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         page : typing.Optional[float]
             Page number.
-        
+
         page_size : typing.Optional[float]
             The number of customers to return per page. Maximum is 1000.
-        
+
         sort_by : typing.Optional[str]
             Sort field. Prefix with - for descending. Examples: customer_identifier, -total_cost, email, -number_of_requests.
-        
+
         environment : typing.Optional[str]
             Filter by environment. Options: prod, test.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         SyncPager[UsersListResponseResultsItem, UsersListResponse]
             Successful response for List customers
-        
+
         Examples
         --------
         from respan import RespanClient
-        
+
         client = RespanClient(
             token="YOUR_TOKEN",
         )
@@ -178,152 +96,36 @@ class UsersClient:
     ) -> SyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]:
         """
         List customers with advanced filtering. Use POST when you need complex filters.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        The Users List endpoint allows you to list customers with advanced filtering using POST.
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "filters": {
-                "total_cost": {
-                    "operator": "gt",
-                    "value": [10.0]
-                }
-            }
-        }
-        response = requests.post(url, headers=headers, json=data)
-        ```
-        
-        
-        - `filters` *object*: Filters to apply. Supported filter fields include:
-          `customer_identifier`, `name`, `email`, `number_of_requests`, `total_tokens`, `total_cost`, `active_days`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {
-            "filters": {
-                "email": {"operator": "contains", "value": ["example.com"]},
-            }
-        }
-        
-        resp = requests.post(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/users/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "email": {
-                "operator": "contains",
-                "value": ["example.com"]
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         page : typing.Optional[float]
             Page number.
-        
+
         page_size : typing.Optional[float]
             The number of customers to return per page. Maximum is 1000.
-        
+
         sort_by : typing.Optional[str]
             Sort field. Prefix with - for descending.
-        
+
         environment : typing.Optional[str]
             Filter by environment. Options: prod, test.
-        
+
         filters : typing.Optional[typing.Dict[str, typing.Any]]
             Filters to apply. Supported filter fields include: customer_identifier, name, email, number_of_requests, total_tokens, total_cost, active_days.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         SyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]
             Successful response for List customers with filters
-        
+
         Examples
         --------
         from respan import RespanClient
-        
+
         client = RespanClient(
             token="YOUR_TOKEN",
         )
@@ -352,106 +154,27 @@ class UsersClient:
     ) -> RetrieveUserResponse:
         """
         Retrieves detailed information about a specific customer, including current budget usage.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        
-        
-        - `environment` *string*: Specify environment if you are not using the default. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.get(url, headers=headers)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 100.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": null,
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         RetrieveUserResponse
             Successful response for Retrieve user
-        
+
         Examples
         --------
         from respan import RespanClient
-        
+
         client = RespanClient(
             token="YOUR_TOKEN",
         )
@@ -467,69 +190,23 @@ class UsersClient:
     def delete_user(self, customer_identifier: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
         """
         Deletes a customer and all associated data.
-        
-        <Warning>
-        This operation is irreversible. All usage data and settings for this customer will be permanently deleted.
-        </Warning>
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.delete(url, headers=headers)
-        print(resp.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        Returns `204 No Content` on success.
-        
-        
-        ```text
-        204 No Content
-        ```
-        
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         None
-        
+
         Examples
         --------
         from respan import RespanClient
-        
+
         client = RespanClient(
             token="YOUR_TOKEN",
         )
@@ -555,169 +232,45 @@ class UsersClient:
     ) -> UpdateUserResponse:
         """
         Updates an existing customer. Use this to change budgets or contact info.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "period_budget": 200.0,
-            "metadata": {"plan": "pro"},
-        }
-        response = requests.patch(url, headers=headers, json=data)
-        ```
-        
-        
-        - `email` *string*: Customer email address.
-        
-        
-        - `name` *string*: Customer display name.
-        
-        
-        - `metadata` *object*: Custom metadata associated with this customer (optional).
-        
-        
-        - `period_budget` *number*: Budget for the current period in USD. Set to `null` to remove the budget limit.
-        
-        
-        - `budget_duration` *string*: Budget renewal period. Options: `daily`, `weekly`, `monthly`.
-        
-        
-        - `total_budget` *number*: Total all-time budget limit across all periods (optional).
-        
-        
-        - `markup_percentage` *number*: Markup percentage applied to this customer's usage (optional).
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {"period_budget": 200.0, "metadata": {"plan": "pro"}}
-        
-        resp = requests.patch(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "period_budget": 200.0,
-            "metadata": { "plan": "pro" }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        Returns the updated customer object (same structure as the GET detail endpoint).
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 200.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": {
-            "plan": "pro"
-          },
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
-        
-        <Tip>
-        To remove a budget limit, set `period_budget` to `null`.
-        </Tip>
-        
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
         email : typing.Optional[str]
             Customer email address.
-        
+
         name : typing.Optional[str]
             Customer display name.
-        
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
             Custom metadata associated with this customer (optional).
-        
+
         period_budget : typing.Optional[float]
             Budget for the current period in USD. Set to null to remove the budget limit.
-        
+
         budget_duration : typing.Optional[str]
             Budget renewal period. Options: daily, weekly, monthly.
-        
+
         total_budget : typing.Optional[float]
             Total all-time budget limit across all periods (optional).
-        
+
         markup_percentage : typing.Optional[float]
             Markup percentage applied to this customer's usage (optional).
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         UpdateUserResponse
             Successful response for Update user
-        
+
         Examples
         --------
         from respan import RespanClient
-        
+
         client = RespanClient(
             token="YOUR_TOKEN",
         )
@@ -765,132 +318,50 @@ class AsyncUsersClient:
     ) -> AsyncPager[UsersListResponseResultsItem, UsersListResponse]:
         """
         The Users List endpoint allows you to retrieve customers with pagination and sorting.
-        
-        ## Authentication
-        
-        <Note>Use your Respan API key in `Authorization: Bearer YOUR_API_KEY`.</Note>
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-          Examples: `customer_identifier`, `-total_cost`, `email`, `-number_of_requests`.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        from urllib.parse import urlencode
-        
-        base_url = "https://api.respan.ai/api/users/list/"
-        params = {
-            "page": 1,
-            "page_size": 50,
-            "sort_by": "-first_seen",
-            "environment": "prod",
-        }
-        url = f"{base_url}?{urlencode(params)}"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         page : typing.Optional[float]
             Page number.
-        
+
         page_size : typing.Optional[float]
             The number of customers to return per page. Maximum is 1000.
-        
+
         sort_by : typing.Optional[str]
             Sort field. Prefix with - for descending. Examples: customer_identifier, -total_cost, email, -number_of_requests.
-        
+
         environment : typing.Optional[str]
             Filter by environment. Options: prod, test.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncPager[UsersListResponseResultsItem, UsersListResponse]
             Successful response for List customers
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
+
         client = AsyncRespanClient(
             token="YOUR_TOKEN",
         )
-        
-        
+
+
         async def main() -> None:
             response = await client.users.list()
             async for item in response:
                 yield item
-        
+
             # alternatively, you can paginate page-by-page
             async for page in response.iter_pages():
                 yield page
-        
-        
+
+
         asyncio.run(main())
         """
         return await self._raw_client.list(
@@ -909,169 +380,53 @@ class AsyncUsersClient:
     ) -> AsyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]:
         """
         List customers with advanced filtering. Use POST when you need complex filters.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        The Users List endpoint allows you to list customers with advanced filtering using POST.
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "filters": {
-                "total_cost": {
-                    "operator": "gt",
-                    "value": [10.0]
-                }
-            }
-        }
-        response = requests.post(url, headers=headers, json=data)
-        ```
-        
-        
-        - `filters` *object*: Filters to apply. Supported filter fields include:
-          `customer_identifier`, `name`, `email`, `number_of_requests`, `total_tokens`, `total_cost`, `active_days`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {
-            "filters": {
-                "email": {"operator": "contains", "value": ["example.com"]},
-            }
-        }
-        
-        resp = requests.post(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/users/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "email": {
-                "operator": "contains",
-                "value": ["example.com"]
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         page : typing.Optional[float]
             Page number.
-        
+
         page_size : typing.Optional[float]
             The number of customers to return per page. Maximum is 1000.
-        
+
         sort_by : typing.Optional[str]
             Sort field. Prefix with - for descending.
-        
+
         environment : typing.Optional[str]
             Filter by environment. Options: prod, test.
-        
+
         filters : typing.Optional[typing.Dict[str, typing.Any]]
             Filters to apply. Supported filter fields include: customer_identifier, name, email, number_of_requests, total_tokens, total_cost, active_days.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]
             Successful response for List customers with filters
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
+
         client = AsyncRespanClient(
             token="YOUR_TOKEN",
         )
-        
-        
+
+
         async def main() -> None:
             response = await client.users.search()
             async for item in response:
                 yield item
-        
+
             # alternatively, you can paginate page-by-page
             async for page in response.iter_pages():
                 yield page
-        
-        
+
+
         asyncio.run(main())
         """
         return await self._raw_client.search(
@@ -1092,119 +447,40 @@ class AsyncUsersClient:
     ) -> RetrieveUserResponse:
         """
         Retrieves detailed information about a specific customer, including current budget usage.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        
-        
-        - `environment` *string*: Specify environment if you are not using the default. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.get(url, headers=headers)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 100.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": null,
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         RetrieveUserResponse
             Successful response for Retrieve user
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
+
         client = AsyncRespanClient(
             token="YOUR_TOKEN",
         )
-        
-        
+
+
         async def main() -> None:
             await client.users.retrieve_user(
                 customer_identifier="customer_identifier",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.retrieve_user(
@@ -1217,82 +493,36 @@ class AsyncUsersClient:
     ) -> None:
         """
         Deletes a customer and all associated data.
-        
-        <Warning>
-        This operation is irreversible. All usage data and settings for this customer will be permanently deleted.
-        </Warning>
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.delete(url, headers=headers)
-        print(resp.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        Returns `204 No Content` on success.
-        
-        
-        ```text
-        204 No Content
-        ```
-        
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         None
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
+
         client = AsyncRespanClient(
             token="YOUR_TOKEN",
         )
-        
-        
+
+
         async def main() -> None:
             await client.users.delete_user(
                 customer_identifier="customer_identifier",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.delete_user(customer_identifier, request_options=request_options)
@@ -1313,182 +543,58 @@ class AsyncUsersClient:
     ) -> UpdateUserResponse:
         """
         Updates an existing customer. Use this to change budgets or contact info.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "period_budget": 200.0,
-            "metadata": {"plan": "pro"},
-        }
-        response = requests.patch(url, headers=headers, json=data)
-        ```
-        
-        
-        - `email` *string*: Customer email address.
-        
-        
-        - `name` *string*: Customer display name.
-        
-        
-        - `metadata` *object*: Custom metadata associated with this customer (optional).
-        
-        
-        - `period_budget` *number*: Budget for the current period in USD. Set to `null` to remove the budget limit.
-        
-        
-        - `budget_duration` *string*: Budget renewal period. Options: `daily`, `weekly`, `monthly`.
-        
-        
-        - `total_budget` *number*: Total all-time budget limit across all periods (optional).
-        
-        
-        - `markup_percentage` *number*: Markup percentage applied to this customer's usage (optional).
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {"period_budget": 200.0, "metadata": {"plan": "pro"}}
-        
-        resp = requests.patch(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "period_budget": 200.0,
-            "metadata": { "plan": "pro" }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        Returns the updated customer object (same structure as the GET detail endpoint).
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 200.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": {
-            "plan": "pro"
-          },
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
-        
-        <Tip>
-        To remove a budget limit, set `period_budget` to `null`.
-        </Tip>
-        
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
         email : typing.Optional[str]
             Customer email address.
-        
+
         name : typing.Optional[str]
             Customer display name.
-        
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
             Custom metadata associated with this customer (optional).
-        
+
         period_budget : typing.Optional[float]
             Budget for the current period in USD. Set to null to remove the budget limit.
-        
+
         budget_duration : typing.Optional[str]
             Budget renewal period. Options: daily, weekly, monthly.
-        
+
         total_budget : typing.Optional[float]
             Total all-time budget limit across all periods (optional).
-        
+
         markup_percentage : typing.Optional[float]
             Markup percentage applied to this customer's usage (optional).
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         UpdateUserResponse
             Successful response for Update user
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
+
         client = AsyncRespanClient(
             token="YOUR_TOKEN",
         )
-        
-        
+
+
         async def main() -> None:
             await client.users.update_user(
                 customer_identifier="customer_identifier",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.update_user(
