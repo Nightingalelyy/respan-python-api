@@ -8,10 +8,25 @@ from .list_datasets_response_results_item import ListDatasetsResponseResultsItem
 
 
 class ListDatasetsResponse(UniversalBaseModel):
-    count: typing.Optional[int] = None
-    next: typing.Optional[str] = None
-    previous: typing.Optional[str] = None
-    results: typing.Optional[typing.List[ListDatasetsResponseResultsItem]] = None
+    count: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Total matching datasets.
+    """
+
+    next: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Next page URL.
+    """
+
+    previous: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Previous page URL.
+    """
+
+    results: typing.Optional[typing.List[ListDatasetsResponseResultsItem]] = pydantic.Field(default=None)
+    """
+    Array of dataset objects.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

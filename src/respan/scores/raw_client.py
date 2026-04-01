@@ -9,7 +9,18 @@ from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..errors.conflict_error import ConflictError
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
+from ..types.conflict_error_body import ConflictErrorBody
+from .types.create_score_response import CreateScoreResponse
+from .types.list_scores_response import ListScoresResponse
+from .types.list_span_scores_response import ListSpanScoresResponse
+from .types.log_scores_create_span_score_response import LogScoresCreateSpanScoreResponse
+from .types.retrieve_score_response import RetrieveScoreResponse
+from .types.retrieve_span_score_response import RetrieveSpanScoreResponse
+from .types.update_score_response import UpdateScoreResponse
+from .types.update_span_score_response import UpdateSpanScoreResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -20,88 +31,38 @@ class RawScoresClient:
         self._client_wrapper = client_wrapper
 
     def list_scores(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[ListScoresResponse]:
         """
-        Retrieves a list of all evaluation scores.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "count": 3,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "eval_result_unique_id_1",
-              "created_at": "2024-01-15T10:30:00Z",
-              "type": "llm",
-              "environment": "test",
-              "numerical_value": 4.5,
-              "string_value": "Good quality",
-              "boolean_value": true,
-              "is_passed": false,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "quality_evaluator",
-              "log_id": "log_unique_id_1",
-              "dataset_id": null
-            },
-            {
-              "id": "eval_result_unique_id_2",
-              "created_at": "2024-01-15T11:15:00Z",
-              "type": "llm",
-              "environment": "production",
-              "numerical_value": 3.8,
-              "string_value": "Average quality",
-              "boolean_value": false,
-              "is_passed": true,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "relevance_evaluator",
-              "log_id": "log_unique_id_2",
-              "dataset_id": null
-            }
-          ]
-        }
-        ```
+        List all evaluation scores with pagination.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List scores
+        HttpResponse[ListScoresResponse]
+            Paginated list of scores.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/scores/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListScoresResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListScoresResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -125,104 +86,48 @@ class RawScoresClient:
     def create_score(
         self,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[CreateScoreResponse]:
         """
-        Creates a new evaluation score.
-
-
-        - `evaluator_id` *string*: UUID of evaluator created in Respan platform
-
-
-        - `evaluator_slug` *string*: Custom string identifier for your evaluator
-
-
-        - `numerical_value` *number*: Optional numerical score value
-
-
-        - `string_value` *string*: Optional string score value
-
-
-        - `boolean_value` *boolean*: Optional boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "evaluator_slug": "my_custom_evaluator",
-            "numerical_value": 4.5,
-            "string_value": "Good response quality",
-            "boolean_value": True
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "evaluator_slug": "my_custom_evaluator",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true
-        }
-        ```
-
-
-        ```json 201 Created
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "my_custom_evaluator",
-          "log_id": null,
-          "dataset_id": null
-        }
-        ```
+        Create a new evaluation score.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
-            UUID of evaluator created in Respan platform
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
 
         evaluator_slug : typing.Optional[str]
-            Custom string identifier for your evaluator
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
 
         numerical_value : typing.Optional[float]
-            Optional numerical score value
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
 
         string_value : typing.Optional[str]
-            Optional string score value
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
 
         boolean_value : typing.Optional[bool]
-            Optional boolean score value
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create score
+        HttpResponse[CreateScoreResponse]
+            Created score.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/scores/",
@@ -233,9 +138,11 @@ class RawScoresClient:
                 "numerical_value": numerical_value,
                 "string_value": string_value,
                 "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -243,9 +150,9 @@ class RawScoresClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateScoreResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateScoreResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -267,69 +174,41 @@ class RawScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[RetrieveScoreResponse]:
         """
-        Retrieves a specific evaluation score by ID.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
+        Retrieve a specific score by ID.
 
         Parameters
         ----------
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve score
+        HttpResponse[RetrieveScoreResponse]
+            Score details.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveScoreResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveScoreResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -345,39 +224,35 @@ class RawScoresClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    def delete_score(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> HttpResponse[None]:
+    def delete_score(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[None]:
         """
-        Deletes an evaluation score.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)  # Should print 204 for successful deletion
-        ```
-
-
-        ```json 204 No Content
-        // No response body is returned for successful deletions.
-        ```
+        Delete an evaluation score.
 
         Parameters
         ----------
         id : str
             Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -389,6 +264,9 @@ class RawScoresClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -396,6 +274,17 @@ class RawScoresClient:
                 return HttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -414,89 +303,43 @@ class RawScoresClient:
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[UpdateScoreResponse]:
         """
-        Updates an existing evaluation score.
-
-
-        - `numerical_value` *number*: Optional updated numerical score value
-
-
-        - `string_value` *string*: Optional updated string score value
-
-
-        - `boolean_value` *boolean*: Optional updated boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "numerical_value": 4.8,
-            "string_value": "Excellent quality"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality"
-        }
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
+        Update an existing score. Only provided fields are updated.
 
         Parameters
         ----------
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
-            Optional updated numerical score value
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
 
         string_value : typing.Optional[str]
-            Optional updated string score value
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
 
         boolean_value : typing.Optional[bool]
-            Optional updated boolean score value
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Update score
+        HttpResponse[UpdateScoreResponse]
+            Updated score.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
@@ -505,9 +348,11 @@ class RawScoresClient:
                 "numerical_value": numerical_value,
                 "string_value": string_value,
                 "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -515,15 +360,440 @@ class RawScoresClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    UpdateScoreResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=UpdateScoreResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def list_span_scores(
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[ListSpanScoresResponse]:
+        """
+        List all scores for a specific span. Scores are automatically enriched with evaluator names when retrieving span details.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[ListSpanScoresResponse]
+            Paginated list of scores for this span.
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/",
+            method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListSpanScoresResponse,
+                    parse_obj_as(
+                        type_=ListSpanScoresResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def log_scores_create_span_score(
+        self,
+        log_id: str,
+        *,
+        authorization: str,
+        evaluator_id: typing.Optional[str] = OMIT,
+        evaluator_slug: typing.Optional[str] = OMIT,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[LogScoresCreateSpanScoreResponse]:
+        """
+        Create a score for a specific span. Only one score per evaluator per span is allowed.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        evaluator_id : typing.Optional[str]
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
+
+        evaluator_slug : typing.Optional[str]
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[LogScoresCreateSpanScoreResponse]
+            Created score.
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/",
+            method="POST",
+            json={
+                "evaluator_id": evaluator_id,
+                "evaluator_slug": evaluator_slug,
+                "numerical_value": numerical_value,
+                "string_value": string_value,
+                "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    LogScoresCreateSpanScoreResponse,
+                    parse_obj_as(
+                        type_=LogScoresCreateSpanScoreResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ConflictErrorBody,
+                        parse_obj_as(
+                            type_=ConflictErrorBody,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def retrieve_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[RetrieveSpanScoreResponse]:
+        """
+        Retrieve a specific score for a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[RetrieveSpanScoreResponse]
+            Score details.
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
+            method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    RetrieveSpanScoreResponse,
+                    parse_obj_as(
+                        type_=RetrieveSpanScoreResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def delete_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[None]:
+        """
+        Delete a score from a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[None]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
+            method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return HttpResponse(response=_response, data=None)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def update_span_score(
+        self,
+        log_id: str,
+        score_id: str,
+        *,
+        authorization: str,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[UpdateSpanScoreResponse]:
+        """
+        Update a score for a specific span. Only provided fields are updated.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[UpdateSpanScoreResponse]
+            Updated score.
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
+            method="PATCH",
+            json={
+                "numerical_value": numerical_value,
+                "string_value": string_value,
+                "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    UpdateSpanScoreResponse,
+                    parse_obj_as(
+                        type_=UpdateSpanScoreResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -544,88 +814,38 @@ class AsyncRawScoresClient:
         self._client_wrapper = client_wrapper
 
     async def list_scores(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[ListScoresResponse]:
         """
-        Retrieves a list of all evaluation scores.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "count": 3,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "eval_result_unique_id_1",
-              "created_at": "2024-01-15T10:30:00Z",
-              "type": "llm",
-              "environment": "test",
-              "numerical_value": 4.5,
-              "string_value": "Good quality",
-              "boolean_value": true,
-              "is_passed": false,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "quality_evaluator",
-              "log_id": "log_unique_id_1",
-              "dataset_id": null
-            },
-            {
-              "id": "eval_result_unique_id_2",
-              "created_at": "2024-01-15T11:15:00Z",
-              "type": "llm",
-              "environment": "production",
-              "numerical_value": 3.8,
-              "string_value": "Average quality",
-              "boolean_value": false,
-              "is_passed": true,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "relevance_evaluator",
-              "log_id": "log_unique_id_2",
-              "dataset_id": null
-            }
-          ]
-        }
-        ```
+        List all evaluation scores with pagination.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List scores
+        AsyncHttpResponse[ListScoresResponse]
+            Paginated list of scores.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/scores/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListScoresResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListScoresResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -649,104 +869,48 @@ class AsyncRawScoresClient:
     async def create_score(
         self,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[CreateScoreResponse]:
         """
-        Creates a new evaluation score.
-
-
-        - `evaluator_id` *string*: UUID of evaluator created in Respan platform
-
-
-        - `evaluator_slug` *string*: Custom string identifier for your evaluator
-
-
-        - `numerical_value` *number*: Optional numerical score value
-
-
-        - `string_value` *string*: Optional string score value
-
-
-        - `boolean_value` *boolean*: Optional boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "evaluator_slug": "my_custom_evaluator",
-            "numerical_value": 4.5,
-            "string_value": "Good response quality",
-            "boolean_value": True
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "evaluator_slug": "my_custom_evaluator",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true
-        }
-        ```
-
-
-        ```json 201 Created
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "my_custom_evaluator",
-          "log_id": null,
-          "dataset_id": null
-        }
-        ```
+        Create a new evaluation score.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
-            UUID of evaluator created in Respan platform
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
 
         evaluator_slug : typing.Optional[str]
-            Custom string identifier for your evaluator
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
 
         numerical_value : typing.Optional[float]
-            Optional numerical score value
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
 
         string_value : typing.Optional[str]
-            Optional string score value
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
 
         boolean_value : typing.Optional[bool]
-            Optional boolean score value
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create score
+        AsyncHttpResponse[CreateScoreResponse]
+            Created score.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/scores/",
@@ -757,9 +921,11 @@ class AsyncRawScoresClient:
                 "numerical_value": numerical_value,
                 "string_value": string_value,
                 "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -767,9 +933,9 @@ class AsyncRawScoresClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateScoreResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateScoreResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -791,69 +957,41 @@ class AsyncRawScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[RetrieveScoreResponse]:
         """
-        Retrieves a specific evaluation score by ID.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
+        Retrieve a specific score by ID.
 
         Parameters
         ----------
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve score
+        AsyncHttpResponse[RetrieveScoreResponse]
+            Score details.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveScoreResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveScoreResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -869,41 +1007,35 @@ class AsyncRawScoresClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        Deletes an evaluation score.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)  # Should print 204 for successful deletion
-        ```
-
-
-        ```json 204 No Content
-        // No response body is returned for successful deletions.
-        ```
+        Delete an evaluation score.
 
         Parameters
         ----------
         id : str
             Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -915,6 +1047,9 @@ class AsyncRawScoresClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -922,6 +1057,17 @@ class AsyncRawScoresClient:
                 return AsyncHttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -940,89 +1086,43 @@ class AsyncRawScoresClient:
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[UpdateScoreResponse]:
         """
-        Updates an existing evaluation score.
-
-
-        - `numerical_value` *number*: Optional updated numerical score value
-
-
-        - `string_value` *string*: Optional updated string score value
-
-
-        - `boolean_value` *boolean*: Optional updated boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "numerical_value": 4.8,
-            "string_value": "Excellent quality"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality"
-        }
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
+        Update an existing score. Only provided fields are updated.
 
         Parameters
         ----------
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
-            Optional updated numerical score value
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
 
         string_value : typing.Optional[str]
-            Optional updated string score value
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
 
         boolean_value : typing.Optional[bool]
-            Optional updated boolean score value
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Update score
+        AsyncHttpResponse[UpdateScoreResponse]
+            Updated score.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
@@ -1031,9 +1131,11 @@ class AsyncRawScoresClient:
                 "numerical_value": numerical_value,
                 "string_value": string_value,
                 "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1041,15 +1143,440 @@ class AsyncRawScoresClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    UpdateScoreResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=UpdateScoreResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def list_span_scores(
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[ListSpanScoresResponse]:
+        """
+        List all scores for a specific span. Scores are automatically enriched with evaluator names when retrieving span details.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[ListSpanScoresResponse]
+            Paginated list of scores for this span.
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/",
+            method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListSpanScoresResponse,
+                    parse_obj_as(
+                        type_=ListSpanScoresResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def log_scores_create_span_score(
+        self,
+        log_id: str,
+        *,
+        authorization: str,
+        evaluator_id: typing.Optional[str] = OMIT,
+        evaluator_slug: typing.Optional[str] = OMIT,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[LogScoresCreateSpanScoreResponse]:
+        """
+        Create a score for a specific span. Only one score per evaluator per span is allowed.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        evaluator_id : typing.Optional[str]
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
+
+        evaluator_slug : typing.Optional[str]
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[LogScoresCreateSpanScoreResponse]
+            Created score.
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/",
+            method="POST",
+            json={
+                "evaluator_id": evaluator_id,
+                "evaluator_slug": evaluator_slug,
+                "numerical_value": numerical_value,
+                "string_value": string_value,
+                "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    LogScoresCreateSpanScoreResponse,
+                    parse_obj_as(
+                        type_=LogScoresCreateSpanScoreResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ConflictErrorBody,
+                        parse_obj_as(
+                            type_=ConflictErrorBody,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def retrieve_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[RetrieveSpanScoreResponse]:
+        """
+        Retrieve a specific score for a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[RetrieveSpanScoreResponse]
+            Score details.
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
+            method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    RetrieveSpanScoreResponse,
+                    parse_obj_as(
+                        type_=RetrieveSpanScoreResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def delete_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[None]:
+        """
+        Delete a score from a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[None]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
+            method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return AsyncHttpResponse(response=_response, data=None)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def update_span_score(
+        self,
+        log_id: str,
+        score_id: str,
+        *,
+        authorization: str,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[UpdateSpanScoreResponse]:
+        """
+        Update a score for a specific span. Only provided fields are updated.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[UpdateSpanScoreResponse]
+            Updated score.
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"api/logs/{jsonable_encoder(log_id)}/scores/{jsonable_encoder(score_id)}/",
+            method="PATCH",
+            json={
+                "numerical_value": numerical_value,
+                "string_value": string_value,
+                "boolean_value": boolean_value,
+                "categorical_value": categorical_value,
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    UpdateSpanScoreResponse,
+                    parse_obj_as(
+                        type_=UpdateSpanScoreResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

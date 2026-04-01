@@ -8,8 +8,12 @@ from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.pagination import AsyncPager, SyncPager
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..core.serialization import convert_and_respect_annotation_metadata
 from ..errors.unauthorized_error import UnauthorizedError
+from .types.threads_list_request_filters import ThreadsListRequestFilters
+from .types.threads_list_request_operator import ThreadsListRequestOperator
 from .types.threads_list_response import ThreadsListResponse
+from .types.threads_list_response_results_item import ThreadsListResponseResultsItem
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -22,136 +26,22 @@ class RawThreadsClient:
     def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         environment: typing.Optional[str] = None,
-        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        filters: typing.Optional[ThreadsListRequestFilters] = OMIT,
+        operator: typing.Optional[ThreadsListRequestOperator] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> SyncPager[typing.Dict[str, typing.Any], ThreadsListResponse]:
+    ) -> SyncPager[ThreadsListResponseResultsItem, ThreadsListResponse]:
         """
-        This endpoint retrieves log threads based on specified filters and pagination parameters.
-
-        ## Authentication
-
-        Requires API key authentication via Bearer token in the Authorization header.
-
-        ## Query Params
-
-
-        - `page` *integer*: The page number to retrieve.
-
-
-        - `page_size` *integer*: The number of items per page. Maximum is 1000.
-
-
-        - `environment` *string*: This is controlled by the API key. A `prod` API key creates `prod` threads, `test` key creates `test` threads.
-
-
-        ## Post params
-
-
-        - `filters` *object*: The filters to apply to the threads. For complete filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-
-        **Properties**
-
-
-        - `thread_identifier` *string*: The identifier of the thread. Operators: "" (is), "in" (is in list)
-
-        **Properties**
-
-
-        - `operator` *string*: The operator to use. Operators: "" (is), "in" (is in list)
-
-
-        - `value` *array*: The value to filter by.
-
-
-
-        - `organization_key_id` *string*: The ID of the organization. Operators: "" (is), "not" (is not)
-
-        **Properties**
-
-
-        - `operator` *string*: The operator to use. Operators: "" (is), "not" (is not)
-
-
-        - `value` *array*: The value to filter by.
-
-
-
-        - `customer_identifier` *string*: Filter by customer ID Operators: "" (is), "not" (is not)
-
-        **Properties**
-
-
-        - `operator` *string*: The operator to use. Operators: "" (is), "not" (is not)
-
-
-        - `value` *array*: The value to filter by.
-
-
-        ## Example
-        ```python Python
-
-
-        url = "https://api.respan.ai/api/log_threads/?page_size=100"
-        payload = json.dumps({
-          "filters": {
-            "thread_identifier": {
-              "operator": "in",
-              "value": [
-                "thread_identifier_1"
-              ]
-            }
-          }
-        })
-        headers = {
-          'Authorization': 'Bearer YOUR_API_KEY',
-          'Content-Type': 'application/json'
-        }
-        response = requests.request("POST", url, headers=headers, data=payload)
-        print(response.text)
-        ```
-
-
-        ## Response
-        ```json
-        {
-          "results": [
-            {
-              "thread_identifier": "thread_id_1",
-              "environment": "prod",
-              "log_count": 21
-            }
-          ],
-          "count": 1,
-          "previous": null,
-          "next": null,
-          "current_filters": {
-            "thread_identifier": {
-              "operator": "in",
-              "value": ["thread_id_1"]
-            }
-          },
-          "filters_data": {
-            "thread_identifier": {
-              "display_name": "Thread ID",
-              "metric": "thread_identifier",
-              "operator_choices": [
-                {"name": "is", "value": ""},
-                {"name": "in", "value": "in"}
-              ],
-              "value_choices": [],
-              "value_field_type": "text",
-              "hidden": false
-            },
-            // Other available filters and their options...
-          }
-        }
-        ```
+        Retrieve threads matching the specified filters with pagination.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             The page number to retrieve.
 
@@ -161,16 +51,19 @@ class RawThreadsClient:
         environment : typing.Optional[str]
             This is controlled by the API key. A prod API key creates prod threads, test key creates test threads.
 
-        filters : typing.Optional[typing.Dict[str, typing.Any]]
-            The filters to apply to the threads. For complete filter operators and examples, see the Filters API Reference.
+        filters : typing.Optional[ThreadsListRequestFilters]
+            Filter criteria. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference).
+
+        operator : typing.Optional[ThreadsListRequestOperator]
+            Logical operator to combine filters.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        SyncPager[typing.Dict[str, typing.Any], ThreadsListResponse]
-            Successful response for List thread
+        SyncPager[ThreadsListResponseResultsItem, ThreadsListResponse]
+            Paginated list of threads.
         """
         page = page if page is not None else 1
 
@@ -183,10 +76,14 @@ class RawThreadsClient:
                 "environment": environment,
             },
             json={
-                "filters": filters,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=ThreadsListRequestFilters, direction="write"
+                ),
+                "operator": operator,
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -203,10 +100,12 @@ class RawThreadsClient:
                 _items = _parsed_response.results
                 _has_next = True
                 _get_next = lambda: self.list(
+                    authorization=authorization,
                     page=page + 1,
                     page_size=page_size,
                     environment=environment,
                     filters=filters,
+                    operator=operator,
                     request_options=request_options,
                 )
                 return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
@@ -234,136 +133,22 @@ class AsyncRawThreadsClient:
     async def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         environment: typing.Optional[str] = None,
-        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        filters: typing.Optional[ThreadsListRequestFilters] = OMIT,
+        operator: typing.Optional[ThreadsListRequestOperator] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncPager[typing.Dict[str, typing.Any], ThreadsListResponse]:
+    ) -> AsyncPager[ThreadsListResponseResultsItem, ThreadsListResponse]:
         """
-        This endpoint retrieves log threads based on specified filters and pagination parameters.
-
-        ## Authentication
-
-        Requires API key authentication via Bearer token in the Authorization header.
-
-        ## Query Params
-
-
-        - `page` *integer*: The page number to retrieve.
-
-
-        - `page_size` *integer*: The number of items per page. Maximum is 1000.
-
-
-        - `environment` *string*: This is controlled by the API key. A `prod` API key creates `prod` threads, `test` key creates `test` threads.
-
-
-        ## Post params
-
-
-        - `filters` *object*: The filters to apply to the threads. For complete filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-
-        **Properties**
-
-
-        - `thread_identifier` *string*: The identifier of the thread. Operators: "" (is), "in" (is in list)
-
-        **Properties**
-
-
-        - `operator` *string*: The operator to use. Operators: "" (is), "in" (is in list)
-
-
-        - `value` *array*: The value to filter by.
-
-
-
-        - `organization_key_id` *string*: The ID of the organization. Operators: "" (is), "not" (is not)
-
-        **Properties**
-
-
-        - `operator` *string*: The operator to use. Operators: "" (is), "not" (is not)
-
-
-        - `value` *array*: The value to filter by.
-
-
-
-        - `customer_identifier` *string*: Filter by customer ID Operators: "" (is), "not" (is not)
-
-        **Properties**
-
-
-        - `operator` *string*: The operator to use. Operators: "" (is), "not" (is not)
-
-
-        - `value` *array*: The value to filter by.
-
-
-        ## Example
-        ```python Python
-
-
-        url = "https://api.respan.ai/api/log_threads/?page_size=100"
-        payload = json.dumps({
-          "filters": {
-            "thread_identifier": {
-              "operator": "in",
-              "value": [
-                "thread_identifier_1"
-              ]
-            }
-          }
-        })
-        headers = {
-          'Authorization': 'Bearer YOUR_API_KEY',
-          'Content-Type': 'application/json'
-        }
-        response = requests.request("POST", url, headers=headers, data=payload)
-        print(response.text)
-        ```
-
-
-        ## Response
-        ```json
-        {
-          "results": [
-            {
-              "thread_identifier": "thread_id_1",
-              "environment": "prod",
-              "log_count": 21
-            }
-          ],
-          "count": 1,
-          "previous": null,
-          "next": null,
-          "current_filters": {
-            "thread_identifier": {
-              "operator": "in",
-              "value": ["thread_id_1"]
-            }
-          },
-          "filters_data": {
-            "thread_identifier": {
-              "display_name": "Thread ID",
-              "metric": "thread_identifier",
-              "operator_choices": [
-                {"name": "is", "value": ""},
-                {"name": "in", "value": "in"}
-              ],
-              "value_choices": [],
-              "value_field_type": "text",
-              "hidden": false
-            },
-            // Other available filters and their options...
-          }
-        }
-        ```
+        Retrieve threads matching the specified filters with pagination.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             The page number to retrieve.
 
@@ -373,16 +158,19 @@ class AsyncRawThreadsClient:
         environment : typing.Optional[str]
             This is controlled by the API key. A prod API key creates prod threads, test key creates test threads.
 
-        filters : typing.Optional[typing.Dict[str, typing.Any]]
-            The filters to apply to the threads. For complete filter operators and examples, see the Filters API Reference.
+        filters : typing.Optional[ThreadsListRequestFilters]
+            Filter criteria. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference).
+
+        operator : typing.Optional[ThreadsListRequestOperator]
+            Logical operator to combine filters.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncPager[typing.Dict[str, typing.Any], ThreadsListResponse]
-            Successful response for List thread
+        AsyncPager[ThreadsListResponseResultsItem, ThreadsListResponse]
+            Paginated list of threads.
         """
         page = page if page is not None else 1
 
@@ -395,10 +183,14 @@ class AsyncRawThreadsClient:
                 "environment": environment,
             },
             json={
-                "filters": filters,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=ThreadsListRequestFilters, direction="write"
+                ),
+                "operator": operator,
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -417,10 +209,12 @@ class AsyncRawThreadsClient:
 
                 async def _get_next():
                     return await self.list(
+                        authorization=authorization,
                         page=page + 1,
                         page_size=page_size,
                         environment=environment,
                         filters=filters,
+                        operator=operator,
                         request_options=request_options,
                     )
 

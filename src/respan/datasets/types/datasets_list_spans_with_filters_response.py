@@ -4,13 +4,28 @@ import typing
 
 import pydantic
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from .datasets_list_spans_with_filters_response_filters import DatasetsListSpansWithFiltersResponseFilters
 
 
 class DatasetsListSpansWithFiltersResponse(UniversalBaseModel):
-    filters: typing.Optional[DatasetsListSpansWithFiltersResponseFilters] = None
-    page: typing.Optional[int] = None
-    page_size: typing.Optional[int] = None
+    count: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Total matching spans.
+    """
+
+    next: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Next page URL.
+    """
+
+    previous: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Previous page URL.
+    """
+
+    results: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = pydantic.Field(default=None)
+    """
+    Array of span objects.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

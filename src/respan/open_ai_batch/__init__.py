@@ -6,8 +6,56 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import CreateBatchResponse, CreateBatchResponseMetadata
-_dynamic_imports: typing.Dict[str, str] = {"CreateBatchResponse": ".types", "CreateBatchResponseMetadata": ".types"}
+    from .types import (
+        CancelBatchResponse,
+        CancelBatchResponseRequestCounts,
+        CancelBatchResponseStatus,
+        CreateBatchRequestCompletionWindow,
+        CreateBatchRequestEndpoint,
+        CreateBatchResponse,
+        CreateBatchResponseRequestCounts,
+        CreateBatchResponseStatus,
+        DeleteFileResponse,
+        ListBatchesResponse,
+        ListBatchesResponseDataItem,
+        ListBatchesResponseDataItemRequestCounts,
+        ListBatchesResponseDataItemStatus,
+        ListFilesResponse,
+        ListFilesResponseDataItem,
+        ListFilesResponseDataItemStatus,
+        RetrieveBatchResponse,
+        RetrieveBatchResponseRequestCounts,
+        RetrieveBatchResponseStatus,
+        RetrieveFileResponse,
+        RetrieveFileResponseStatus,
+        UploadFileRequestPurpose,
+        UploadFileResponse,
+    )
+_dynamic_imports: typing.Dict[str, str] = {
+    "CancelBatchResponse": ".types",
+    "CancelBatchResponseRequestCounts": ".types",
+    "CancelBatchResponseStatus": ".types",
+    "CreateBatchRequestCompletionWindow": ".types",
+    "CreateBatchRequestEndpoint": ".types",
+    "CreateBatchResponse": ".types",
+    "CreateBatchResponseRequestCounts": ".types",
+    "CreateBatchResponseStatus": ".types",
+    "DeleteFileResponse": ".types",
+    "ListBatchesResponse": ".types",
+    "ListBatchesResponseDataItem": ".types",
+    "ListBatchesResponseDataItemRequestCounts": ".types",
+    "ListBatchesResponseDataItemStatus": ".types",
+    "ListFilesResponse": ".types",
+    "ListFilesResponseDataItem": ".types",
+    "ListFilesResponseDataItemStatus": ".types",
+    "RetrieveBatchResponse": ".types",
+    "RetrieveBatchResponseRequestCounts": ".types",
+    "RetrieveBatchResponseStatus": ".types",
+    "RetrieveFileResponse": ".types",
+    "RetrieveFileResponseStatus": ".types",
+    "UploadFileRequestPurpose": ".types",
+    "UploadFileResponse": ".types",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +79,28 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["CreateBatchResponse", "CreateBatchResponseMetadata"]
+__all__ = [
+    "CancelBatchResponse",
+    "CancelBatchResponseRequestCounts",
+    "CancelBatchResponseStatus",
+    "CreateBatchRequestCompletionWindow",
+    "CreateBatchRequestEndpoint",
+    "CreateBatchResponse",
+    "CreateBatchResponseRequestCounts",
+    "CreateBatchResponseStatus",
+    "DeleteFileResponse",
+    "ListBatchesResponse",
+    "ListBatchesResponseDataItem",
+    "ListBatchesResponseDataItemRequestCounts",
+    "ListBatchesResponseDataItemStatus",
+    "ListFilesResponse",
+    "ListFilesResponseDataItem",
+    "ListFilesResponseDataItemStatus",
+    "RetrieveBatchResponse",
+    "RetrieveBatchResponseRequestCounts",
+    "RetrieveBatchResponseStatus",
+    "RetrieveFileResponse",
+    "RetrieveFileResponseStatus",
+    "UploadFileRequestPurpose",
+    "UploadFileResponse",
+]

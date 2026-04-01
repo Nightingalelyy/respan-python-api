@@ -9,7 +9,18 @@ from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..core.serialization import convert_and_respect_annotation_metadata
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
+from .types.create_testset_request_column_definitions_item import CreateTestsetRequestColumnDefinitionsItem
+from .types.create_testset_response import CreateTestsetResponse
+from .types.create_testset_rows_request_body_item import CreateTestsetRowsRequestBodyItem
+from .types.create_testset_rows_response import CreateTestsetRowsResponse
+from .types.list_testset_rows_response import ListTestsetRowsResponse
+from .types.list_testsets_response import ListTestsetsResponse
+from .types.retrieve_testset_response import RetrieveTestsetResponse
+from .types.update_testset_response import UpdateTestsetResponse
+from .types.update_testset_row_response import UpdateTestsetRowResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -20,108 +31,59 @@ class RawTestsetsClient:
         self._client_wrapper = client_wrapper
 
     def create_testset(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self,
+        *,
+        authorization: str,
+        name: str,
+        description: typing.Optional[str] = OMIT,
+        column_definitions: typing.Optional[typing.Sequence[CreateTestsetRequestColumnDefinitionsItem]] = OMIT,
+        starred: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[CreateTestsetResponse]:
         """
         Create a new testset for evaluation.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {
-              "field": "input"
-            },
-            {
-              "field": "expected_output"
-            }
-          ],
-          "starred": false
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Test API Key Dataset",
-            "description": "Dataset for testing new features",
-            "column_definitions": [
-                {"field": "input"},
-                {"field": "expected_output"}
-            ],
-            "starred": False
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Test API Key Dataset",
-            "column_definitions": [
-              {"field": "input"},
-              {"field": "expected_output"}
-            ]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : str
+            Testset name.
+
+        description : typing.Optional[str]
+            Testset description.
+
+        column_definitions : typing.Optional[typing.Sequence[CreateTestsetRequestColumnDefinitionsItem]]
+            Column definitions for the testset.
+
+        starred : typing.Optional[bool]
+            Star the testset.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create testset
+        HttpResponse[CreateTestsetResponse]
+            Created testset.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/testsets/",
             method="POST",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+                "column_definitions": convert_and_respect_annotation_metadata(
+                    object_=column_definitions,
+                    annotation=typing.Sequence[CreateTestsetRequestColumnDefinitionsItem],
+                    direction="write",
+                ),
+                "starred": starred,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -129,9 +91,9 @@ class RawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateTestsetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateTestsetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -153,101 +115,40 @@ class RawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_testsets(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[ListTestsetsResponse]:
         """
-        List all testsets with optional filtering.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "name": {
-              "value": "E"
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "name": {
-                    "value": "E"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "name": {
-                "value": "E"
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "testset_id_123",
-              "name": "Example Testset",
-              "description": "Example description"
-            }
-          ]
-        }
-        ```
-        
+        List testsets with optional filtering.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[typing.Dict[str, typing.Any]]
+            Filter criteria.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List testsets
+        HttpResponse[ListTestsetsResponse]
+            List of testsets.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/testsets/list/",
             method="POST",
-            json=request,
+            json={
+                "filters": filters,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -255,9 +156,9 @@ class RawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListTestsetsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListTestsetsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -279,82 +180,41 @@ class RawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[RetrieveTestsetResponse]:
         """
-        Retrieve a specific testset by ID.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+        Retrieve a testset by ID, including column definitions.
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to retrieve.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve testset
+        HttpResponse[RetrieveTestsetResponse]
+            Testset details.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveTestsetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveTestsetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -370,63 +230,39 @@ class RawTestsetsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
-        Delete a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+        Delete a testset and all its rows.
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -434,6 +270,9 @@ class RawTestsetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -441,6 +280,17 @@ class RawTestsetsClient:
                 return HttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -459,99 +309,51 @@ class RawTestsetsClient:
         self,
         testset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        starred: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[UpdateTestsetResponse]:
         """
-        Update a testset's metadata.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Updated Test API Dataset",
-          "starred": false,
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Updated Test API Dataset",
-            "description": "Updated description for the dataset"
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Updated Test API Dataset",
-            "description": "Updated description"
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Updated Test API Dataset",
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
+        Update a testset's name, description, or starred status.
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to update.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Testset name.
+
+        description : typing.Optional[str]
+            Testset description.
+
+        starred : typing.Optional[bool]
+            Star the testset.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Update testset
+        HttpResponse[UpdateTestsetResponse]
+            Updated testset.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+                "starred": starred,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -559,9 +361,9 @@ class RawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    UpdateTestsetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=UpdateTestsetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -577,102 +379,75 @@ class RawTestsetsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_testset_rows(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[ListTestsetRowsResponse]:
         """
         List all rows in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to list rows from.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 2,
-          "results": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            },
-            {
-              "row_index": 1,
-              "row_data": {
-                "expected_output": "ccc"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to list rows from.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List testset rows
+        HttpResponse[ListTestsetRowsResponse]
+            List of rows.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListTestsetRowsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListTestsetRowsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -691,123 +466,40 @@ class RawTestsetsClient:
         self,
         testset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        request: typing.Sequence[CreateTestsetRowsRequestBodyItem],
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[CreateTestsetRowsResponse]:
         """
         Add rows to a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to add rows to.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        [
-          {
-            "row_data": {
-              "input": "sdf"
-            }
-          },
-          {
-            "row_data": {
-              "expected_output": "ccc"
-            }
-          }
-        ]
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = [
-            {
-                "row_data": {
-                    "input": "sdf"
-                }
-            },
-            {
-                "row_data": {
-                    "expected_output": "ccc"
-                }
-            }
-        ]
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '[
-            {
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "created": 2,
-          "rows": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to add rows to.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request : typing.Sequence[CreateTestsetRowsRequestBodyItem]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create testset rows
+        HttpResponse[CreateTestsetRowsResponse]
+            Created rows.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/",
             method="POST",
-            json=request,
+            json=convert_and_respect_annotation_metadata(
+                object_=request, annotation=typing.Sequence[CreateTestsetRowsRequestBodyItem], direction="write"
+            ),
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -815,9 +507,9 @@ class RawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateTestsetRowsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateTestsetRowsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -833,70 +525,47 @@ class RawTestsetsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_testset_row(
-        self, testset_id: str, row_index: int, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        testset_id: str,
+        row_index: int,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[None]:
         """
         Delete a specific row from a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -904,6 +573,9 @@ class RawTestsetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/{jsonable_encoder(row_index)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -911,6 +583,17 @@ class RawTestsetsClient:
                 return HttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -930,115 +613,44 @@ class RawTestsetsClient:
         testset_id: str,
         row_index: int,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        row_data: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[UpdateTestsetRowResponse]:
         """
         Update a specific row in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "row_data": {
-            "name": "Alice",
-            "variable1": "",
-            "first_name": "raymond",
-            "object_var": { "some_key": "some_var" },
-            "variable_1": "the_row_with_object"
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "row_data": {
-                "name": "Alice",
-                "first_name": "raymond"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "row_data": {
-              "name": "Alice"
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "row_index": 0,
-          "row_data": {
-            "name": "Alice",
-            "first_name": "raymond"
-          }
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to update.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        row_data : typing.Optional[typing.Dict[str, typing.Any]]
+            Updated row data keyed by column name.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Update testset row
+        HttpResponse[UpdateTestsetRowResponse]
+            Updated row.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/{jsonable_encoder(row_index)}/",
             method="PATCH",
-            json=request,
+            json={
+                "row_data": row_data,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1046,15 +658,26 @@ class RawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    UpdateTestsetRowResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=UpdateTestsetRowResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1075,108 +698,59 @@ class AsyncRawTestsetsClient:
         self._client_wrapper = client_wrapper
 
     async def create_testset(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self,
+        *,
+        authorization: str,
+        name: str,
+        description: typing.Optional[str] = OMIT,
+        column_definitions: typing.Optional[typing.Sequence[CreateTestsetRequestColumnDefinitionsItem]] = OMIT,
+        starred: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[CreateTestsetResponse]:
         """
         Create a new testset for evaluation.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {
-              "field": "input"
-            },
-            {
-              "field": "expected_output"
-            }
-          ],
-          "starred": false
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Test API Key Dataset",
-            "description": "Dataset for testing new features",
-            "column_definitions": [
-                {"field": "input"},
-                {"field": "expected_output"}
-            ],
-            "starred": False
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Test API Key Dataset",
-            "column_definitions": [
-              {"field": "input"},
-              {"field": "expected_output"}
-            ]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : str
+            Testset name.
+
+        description : typing.Optional[str]
+            Testset description.
+
+        column_definitions : typing.Optional[typing.Sequence[CreateTestsetRequestColumnDefinitionsItem]]
+            Column definitions for the testset.
+
+        starred : typing.Optional[bool]
+            Star the testset.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create testset
+        AsyncHttpResponse[CreateTestsetResponse]
+            Created testset.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/testsets/",
             method="POST",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+                "column_definitions": convert_and_respect_annotation_metadata(
+                    object_=column_definitions,
+                    annotation=typing.Sequence[CreateTestsetRequestColumnDefinitionsItem],
+                    direction="write",
+                ),
+                "starred": starred,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1184,9 +758,9 @@ class AsyncRawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateTestsetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateTestsetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1208,101 +782,40 @@ class AsyncRawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_testsets(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[ListTestsetsResponse]:
         """
-        List all testsets with optional filtering.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "name": {
-              "value": "E"
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/testsets/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "name": {
-                    "value": "E"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "name": {
-                "value": "E"
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "testset_id_123",
-              "name": "Example Testset",
-              "description": "Example description"
-            }
-          ]
-        }
-        ```
-        
+        List testsets with optional filtering.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[typing.Dict[str, typing.Any]]
+            Filter criteria.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List testsets
+        AsyncHttpResponse[ListTestsetsResponse]
+            List of testsets.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/testsets/list/",
             method="POST",
-            json=request,
+            json={
+                "filters": filters,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1310,9 +823,9 @@ class AsyncRawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListTestsetsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListTestsetsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1334,82 +847,41 @@ class AsyncRawTestsetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[RetrieveTestsetResponse]:
         """
-        Retrieve a specific testset by ID.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Test API Key Dataset",
-          "description": "Dataset for testing new features",
-          "column_definitions": [
-            {"field": "input"},
-            {"field": "expected_output"}
-          ]
-        }
-        ```
-        
+        Retrieve a testset by ID, including column definitions.
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to retrieve.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve testset
+        AsyncHttpResponse[RetrieveTestsetResponse]
+            Testset details.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveTestsetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveTestsetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1425,63 +897,39 @@ class AsyncRawTestsetsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_testset(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        Delete a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+        Delete a testset and all its rows.
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -1489,6 +937,9 @@ class AsyncRawTestsetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1496,6 +947,17 @@ class AsyncRawTestsetsClient:
                 return AsyncHttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1514,99 +976,51 @@ class AsyncRawTestsetsClient:
         self,
         testset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        starred: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[UpdateTestsetResponse]:
         """
-        Update a testset's metadata.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "name": "Updated Test API Dataset",
-          "starred": false,
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Updated Test API Dataset",
-            "description": "Updated description for the dataset"
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Updated Test API Dataset",
-            "description": "Updated description"
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "testset_id_123",
-          "name": "Updated Test API Dataset",
-          "description": "Updated description for the dataset"
-        }
-        ```
-        
+        Update a testset's name, description, or starred status.
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to update.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Testset name.
+
+        description : typing.Optional[str]
+            Testset description.
+
+        starred : typing.Optional[bool]
+            Star the testset.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Update testset
+        AsyncHttpResponse[UpdateTestsetResponse]
+            Updated testset.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+                "starred": starred,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1614,9 +1028,9 @@ class AsyncRawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    UpdateTestsetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=UpdateTestsetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1632,102 +1046,75 @@ class AsyncRawTestsetsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_testset_rows(
-        self, testset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, testset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[ListTestsetRowsResponse]:
         """
         List all rows in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to list rows from.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 2,
-          "results": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            },
-            {
-              "row_index": 1,
-              "row_data": {
-                "expected_output": "ccc"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to list rows from.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List testset rows
+        AsyncHttpResponse[ListTestsetRowsResponse]
+            List of rows.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListTestsetRowsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListTestsetRowsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1746,123 +1133,40 @@ class AsyncRawTestsetsClient:
         self,
         testset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        request: typing.Sequence[CreateTestsetRowsRequestBodyItem],
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[CreateTestsetRowsResponse]:
         """
         Add rows to a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset to add rows to.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        [
-          {
-            "row_data": {
-              "input": "sdf"
-            }
-          },
-          {
-            "row_data": {
-              "expected_output": "ccc"
-            }
-          }
-        ]
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = [
-            {
-                "row_data": {
-                    "input": "sdf"
-                }
-            },
-            {
-                "row_data": {
-                    "expected_output": "ccc"
-                }
-            }
-        ]
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/testsets/{testset_id}/rows" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '[
-            {
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "created": 2,
-          "rows": [
-            {
-              "row_index": 0,
-              "row_data": {
-                "input": "sdf"
-              }
-            }
-          ]
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset to add rows to.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request : typing.Sequence[CreateTestsetRowsRequestBodyItem]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create testset rows
+        AsyncHttpResponse[CreateTestsetRowsResponse]
+            Created rows.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/",
             method="POST",
-            json=request,
+            json=convert_and_respect_annotation_metadata(
+                object_=request, annotation=typing.Sequence[CreateTestsetRowsRequestBodyItem], direction="write"
+            ),
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1870,9 +1174,9 @@ class AsyncRawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateTestsetRowsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateTestsetRowsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1888,70 +1192,47 @@ class AsyncRawTestsetsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_testset_row(
-        self, testset_id: str, row_index: int, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        testset_id: str,
+        row_index: int,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[None]:
         """
         Delete a specific row from a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -1959,6 +1240,9 @@ class AsyncRawTestsetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/{jsonable_encoder(row_index)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1966,6 +1250,17 @@ class AsyncRawTestsetsClient:
                 return AsyncHttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1985,115 +1280,44 @@ class AsyncRawTestsetsClient:
         testset_id: str,
         row_index: int,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        row_data: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[UpdateTestsetRowResponse]:
         """
         Update a specific row in a testset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `testset_id` *string* **required**: The ID of the testset.
-        
-        
-        - `row_index` *integer* **required**: The index of the row to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "row_data": {
-            "name": "Alice",
-            "variable1": "",
-            "first_name": "raymond",
-            "object_var": { "some_key": "some_var" },
-            "variable_1": "the_row_with_object"
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        testset_id = "testset_id_123"
-        row_index = 0
-        url = f"https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "row_data": {
-                "name": "Alice",
-                "first_name": "raymond"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/testsets/{testset_id}/rows/{row_index}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "row_data": {
-              "name": "Alice"
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "row_index": 0,
-          "row_data": {
-            "name": "Alice",
-            "first_name": "raymond"
-          }
-        }
-        ```
-        
+
         Parameters
         ----------
         testset_id : str
             The ID of the testset.
-        
+
         row_index : int
             The index of the row to update.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        row_data : typing.Optional[typing.Dict[str, typing.Any]]
+            Updated row data keyed by column name.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Update testset row
+        AsyncHttpResponse[UpdateTestsetRowResponse]
+            Updated row.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/testsets/{jsonable_encoder(testset_id)}/rows/{jsonable_encoder(row_index)}/",
             method="PATCH",
-            json=request,
+            json={
+                "row_data": row_data,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2101,15 +1325,26 @@ class AsyncRawTestsetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    UpdateTestsetRowResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=UpdateTestsetRowResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

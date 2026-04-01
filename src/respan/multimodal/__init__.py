@@ -6,11 +6,39 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import EmbeddingsResponse, SpeechToTextResponse, TextToSpeechResponse
+    from .types import (
+        AssemblyaiIntegrationResponse,
+        AssemblyaiIntegrationResponseStatus,
+        AssemblyaiIntegrationResponseWordsItem,
+        EmbeddingsRequestEncodingFormat,
+        EmbeddingsRequestModel,
+        EmbeddingsResponse,
+        EmbeddingsResponseDataItem,
+        EmbeddingsResponseUsage,
+        SpeechToTextRequestModel,
+        SpeechToTextRequestResponseFormat,
+        SpeechToTextResponse,
+        SpeechToTextResponseWordsItem,
+        TextToSpeechRequestModel,
+        TextToSpeechRequestResponseFormat,
+        TextToSpeechRequestVoice,
+    )
 _dynamic_imports: typing.Dict[str, str] = {
+    "AssemblyaiIntegrationResponse": ".types",
+    "AssemblyaiIntegrationResponseStatus": ".types",
+    "AssemblyaiIntegrationResponseWordsItem": ".types",
+    "EmbeddingsRequestEncodingFormat": ".types",
+    "EmbeddingsRequestModel": ".types",
     "EmbeddingsResponse": ".types",
+    "EmbeddingsResponseDataItem": ".types",
+    "EmbeddingsResponseUsage": ".types",
+    "SpeechToTextRequestModel": ".types",
+    "SpeechToTextRequestResponseFormat": ".types",
     "SpeechToTextResponse": ".types",
-    "TextToSpeechResponse": ".types",
+    "SpeechToTextResponseWordsItem": ".types",
+    "TextToSpeechRequestModel": ".types",
+    "TextToSpeechRequestResponseFormat": ".types",
+    "TextToSpeechRequestVoice": ".types",
 }
 
 
@@ -35,4 +63,20 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["EmbeddingsResponse", "SpeechToTextResponse", "TextToSpeechResponse"]
+__all__ = [
+    "AssemblyaiIntegrationResponse",
+    "AssemblyaiIntegrationResponseStatus",
+    "AssemblyaiIntegrationResponseWordsItem",
+    "EmbeddingsRequestEncodingFormat",
+    "EmbeddingsRequestModel",
+    "EmbeddingsResponse",
+    "EmbeddingsResponseDataItem",
+    "EmbeddingsResponseUsage",
+    "SpeechToTextRequestModel",
+    "SpeechToTextRequestResponseFormat",
+    "SpeechToTextResponse",
+    "SpeechToTextResponseWordsItem",
+    "TextToSpeechRequestModel",
+    "TextToSpeechRequestResponseFormat",
+    "TextToSpeechRequestVoice",
+]

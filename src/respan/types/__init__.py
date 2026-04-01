@@ -6,11 +6,29 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .text_generation_response import TextGenerationResponse
-    from .text_generation_response_content_item import TextGenerationResponseContentItem
+    from .bad_request_error_body import BadRequestErrorBody
+    from .conflict_error_body import ConflictErrorBody
+    from .filter_value import FilterValue
+    from .filter_value_operator import FilterValueOperator
+    from .filters import Filters
+    from .internal_server_error_body import InternalServerErrorBody
+    from .not_found_error_body import NotFoundErrorBody
+    from .service_unavailable_error_body import ServiceUnavailableErrorBody
+    from .service_unavailable_error_body_status import ServiceUnavailableErrorBodyStatus
+    from .too_many_requests_error_body import TooManyRequestsErrorBody
+    from .unauthorized_error_body import UnauthorizedErrorBody
 _dynamic_imports: typing.Dict[str, str] = {
-    "TextGenerationResponse": ".text_generation_response",
-    "TextGenerationResponseContentItem": ".text_generation_response_content_item",
+    "BadRequestErrorBody": ".bad_request_error_body",
+    "ConflictErrorBody": ".conflict_error_body",
+    "FilterValue": ".filter_value",
+    "FilterValueOperator": ".filter_value_operator",
+    "Filters": ".filters",
+    "InternalServerErrorBody": ".internal_server_error_body",
+    "NotFoundErrorBody": ".not_found_error_body",
+    "ServiceUnavailableErrorBody": ".service_unavailable_error_body",
+    "ServiceUnavailableErrorBodyStatus": ".service_unavailable_error_body_status",
+    "TooManyRequestsErrorBody": ".too_many_requests_error_body",
+    "UnauthorizedErrorBody": ".unauthorized_error_body",
 }
 
 
@@ -35,4 +53,16 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["TextGenerationResponse", "TextGenerationResponseContentItem"]
+__all__ = [
+    "BadRequestErrorBody",
+    "ConflictErrorBody",
+    "FilterValue",
+    "FilterValueOperator",
+    "Filters",
+    "InternalServerErrorBody",
+    "NotFoundErrorBody",
+    "ServiceUnavailableErrorBody",
+    "ServiceUnavailableErrorBodyStatus",
+    "TooManyRequestsErrorBody",
+    "UnauthorizedErrorBody",
+]

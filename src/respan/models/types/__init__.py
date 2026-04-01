@@ -6,37 +6,51 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .create_custom_model_request_custom_provider_id import CreateCustomModelRequestCustomProviderId
-    from .create_custom_model_request_provider_id import CreateCustomModelRequestProviderId
     from .create_custom_model_response import CreateCustomModelResponse
-    from .create_custom_model_response_supported_params_override import CreateCustomModelResponseSupportedParamsOverride
-    from .create_custom_model_response_supported_params_override_temperature import (
-        CreateCustomModelResponseSupportedParamsOverrideTemperature,
-    )
+    from .create_custom_model_response_affiliation_category import CreateCustomModelResponseAffiliationCategory
+    from .create_custom_model_response_provider import CreateCustomModelResponseProvider
+    from .create_custom_model_response_source import CreateCustomModelResponseSource
     from .create_custom_provider_response import CreateCustomProviderResponse
-    from .create_custom_provider_response_extra_kwargs import CreateCustomProviderResponseExtraKwargs
-    from .update_custom_model_request_custom_provider_id import UpdateCustomModelRequestCustomProviderId
+    from .list_custom_models_response_item import ListCustomModelsResponseItem
+    from .list_custom_models_response_item_affiliation_category import ListCustomModelsResponseItemAffiliationCategory
+    from .list_custom_models_response_item_provider import ListCustomModelsResponseItemProvider
+    from .list_custom_models_response_item_source import ListCustomModelsResponseItemSource
+    from .list_custom_providers_response_item import ListCustomProvidersResponseItem
+    from .list_models_response_item import ListModelsResponseItem
+    from .list_models_response_item_provider import ListModelsResponseItemProvider
+    from .retrieve_custom_model_response import RetrieveCustomModelResponse
+    from .retrieve_custom_model_response_affiliation_category import RetrieveCustomModelResponseAffiliationCategory
+    from .retrieve_custom_model_response_provider import RetrieveCustomModelResponseProvider
+    from .retrieve_custom_model_response_source import RetrieveCustomModelResponseSource
+    from .retrieve_custom_provider_response import RetrieveCustomProviderResponse
     from .update_custom_model_response import UpdateCustomModelResponse
-    from .update_custom_model_response_supported_params_override import UpdateCustomModelResponseSupportedParamsOverride
-    from .update_custom_model_response_supported_params_override_temperature import (
-        UpdateCustomModelResponseSupportedParamsOverrideTemperature,
-    )
+    from .update_custom_model_response_affiliation_category import UpdateCustomModelResponseAffiliationCategory
+    from .update_custom_model_response_provider import UpdateCustomModelResponseProvider
+    from .update_custom_model_response_source import UpdateCustomModelResponseSource
     from .update_custom_provider_response import UpdateCustomProviderResponse
-    from .update_custom_provider_response_extra_kwargs import UpdateCustomProviderResponseExtraKwargs
 _dynamic_imports: typing.Dict[str, str] = {
-    "CreateCustomModelRequestCustomProviderId": ".create_custom_model_request_custom_provider_id",
-    "CreateCustomModelRequestProviderId": ".create_custom_model_request_provider_id",
     "CreateCustomModelResponse": ".create_custom_model_response",
-    "CreateCustomModelResponseSupportedParamsOverride": ".create_custom_model_response_supported_params_override",
-    "CreateCustomModelResponseSupportedParamsOverrideTemperature": ".create_custom_model_response_supported_params_override_temperature",
+    "CreateCustomModelResponseAffiliationCategory": ".create_custom_model_response_affiliation_category",
+    "CreateCustomModelResponseProvider": ".create_custom_model_response_provider",
+    "CreateCustomModelResponseSource": ".create_custom_model_response_source",
     "CreateCustomProviderResponse": ".create_custom_provider_response",
-    "CreateCustomProviderResponseExtraKwargs": ".create_custom_provider_response_extra_kwargs",
-    "UpdateCustomModelRequestCustomProviderId": ".update_custom_model_request_custom_provider_id",
+    "ListCustomModelsResponseItem": ".list_custom_models_response_item",
+    "ListCustomModelsResponseItemAffiliationCategory": ".list_custom_models_response_item_affiliation_category",
+    "ListCustomModelsResponseItemProvider": ".list_custom_models_response_item_provider",
+    "ListCustomModelsResponseItemSource": ".list_custom_models_response_item_source",
+    "ListCustomProvidersResponseItem": ".list_custom_providers_response_item",
+    "ListModelsResponseItem": ".list_models_response_item",
+    "ListModelsResponseItemProvider": ".list_models_response_item_provider",
+    "RetrieveCustomModelResponse": ".retrieve_custom_model_response",
+    "RetrieveCustomModelResponseAffiliationCategory": ".retrieve_custom_model_response_affiliation_category",
+    "RetrieveCustomModelResponseProvider": ".retrieve_custom_model_response_provider",
+    "RetrieveCustomModelResponseSource": ".retrieve_custom_model_response_source",
+    "RetrieveCustomProviderResponse": ".retrieve_custom_provider_response",
     "UpdateCustomModelResponse": ".update_custom_model_response",
-    "UpdateCustomModelResponseSupportedParamsOverride": ".update_custom_model_response_supported_params_override",
-    "UpdateCustomModelResponseSupportedParamsOverrideTemperature": ".update_custom_model_response_supported_params_override_temperature",
+    "UpdateCustomModelResponseAffiliationCategory": ".update_custom_model_response_affiliation_category",
+    "UpdateCustomModelResponseProvider": ".update_custom_model_response_provider",
+    "UpdateCustomModelResponseSource": ".update_custom_model_response_source",
     "UpdateCustomProviderResponse": ".update_custom_provider_response",
-    "UpdateCustomProviderResponseExtraKwargs": ".update_custom_provider_response_extra_kwargs",
 }
 
 
@@ -62,17 +76,26 @@ def __dir__():
 
 
 __all__ = [
-    "CreateCustomModelRequestCustomProviderId",
-    "CreateCustomModelRequestProviderId",
     "CreateCustomModelResponse",
-    "CreateCustomModelResponseSupportedParamsOverride",
-    "CreateCustomModelResponseSupportedParamsOverrideTemperature",
+    "CreateCustomModelResponseAffiliationCategory",
+    "CreateCustomModelResponseProvider",
+    "CreateCustomModelResponseSource",
     "CreateCustomProviderResponse",
-    "CreateCustomProviderResponseExtraKwargs",
-    "UpdateCustomModelRequestCustomProviderId",
+    "ListCustomModelsResponseItem",
+    "ListCustomModelsResponseItemAffiliationCategory",
+    "ListCustomModelsResponseItemProvider",
+    "ListCustomModelsResponseItemSource",
+    "ListCustomProvidersResponseItem",
+    "ListModelsResponseItem",
+    "ListModelsResponseItemProvider",
+    "RetrieveCustomModelResponse",
+    "RetrieveCustomModelResponseAffiliationCategory",
+    "RetrieveCustomModelResponseProvider",
+    "RetrieveCustomModelResponseSource",
+    "RetrieveCustomProviderResponse",
     "UpdateCustomModelResponse",
-    "UpdateCustomModelResponseSupportedParamsOverride",
-    "UpdateCustomModelResponseSupportedParamsOverrideTemperature",
+    "UpdateCustomModelResponseAffiliationCategory",
+    "UpdateCustomModelResponseProvider",
+    "UpdateCustomModelResponseSource",
     "UpdateCustomProviderResponse",
-    "UpdateCustomProviderResponseExtraKwargs",
 ]

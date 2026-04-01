@@ -5,7 +5,9 @@ import typing
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.pagination import AsyncPager, SyncPager
 from ..core.request_options import RequestOptions
+from ..types.filters import Filters
 from .raw_client import AsyncRawExperimentsClient, RawExperimentsClient
+from .types.create_experiment_request_workflows_item import CreateExperimentRequestWorkflowsItem
 from .types.create_experiment_response import CreateExperimentResponse
 from .types.export_experiment_spans_response import ExportExperimentSpansResponse
 
@@ -31,857 +33,267 @@ class ExperimentsClient:
     def create_experiment(
         self,
         *,
+        authorization: str,
         name: str,
         dataset_id: str,
         description: typing.Optional[str] = OMIT,
+        workflows: typing.Optional[typing.Sequence[CreateExperimentRequestWorkflowsItem]] = OMIT,
+        evaluator_slugs: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateExperimentResponse:
         """
-        Creates a new experiment with workflows. Supports three workflow types:
-        - **Custom**: Submit your own workflow results via API
-        - **Completion**: Direct LLM completions with custom parameters
-        - **Prompt**: Load and render Jinja2 prompt templates with dataset variables
-        
-        For custom workflows, the system creates placeholder traces that you update with your results. For built-in workflows (prompt/completion), execution starts automatically in the background.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Parameters
-        
-        
-        - `name` *string* **required**: The name of the experiment.
-        
-        
-        - `description` *string*: Description of the experiment.
-        
-        
-        - `dataset_id` *string* **required**: The ID of the dataset to run the experiment on.
-        
-        
-        - `workflows` *array* **required**: List of workflow configurations.
-          
-        **Properties**
-        
-        
-        - `type` *string* **required**: Type of workflow. Options: `custom`, `completion`, or `prompt`.
-              - `custom`: Submit your own workflow results
-              - `completion`: Direct LLM completions
-              - `prompt`: Load and render Jinja2 prompt templates
-        
-            
-        - `config` *object*: Configuration for the workflow. Structure depends on workflow type:
-              
-        **Custom Workflow Config**
-        
-        
-        - `allow_submission` *boolean*: Allow trace updates (default: true).
-        
-                
-        - `timeout_hours` *number*: Submission timeout in hours.
-        
-        
-              
-        **Completion Workflow Config**
-        
-        
-        - `model` *string* **required**: Model identifier (e.g., "gpt-4o-mini").
-        
-                
-        - `temperature` *number*: Sampling temperature (0-2, default: 1.0).
-        
-                
-        - `max_tokens` *integer*: Maximum completion tokens (default: 150).
-        
-                
-        - `top_p` *number*: Nucleus sampling (0-1, default: 1.0).
-        
-                
-        - `frequency_penalty` *number*: Frequency penalty (-2 to 2, default: 0).
-        
-                
-        - `presence_penalty` *number*: Presence penalty (-2 to 2, default: 0).
-        
-                
-        - `stop` *string or array*: Stop sequences.
-        
-                
-        - `response_format` *object*: Response format (e.g., `{"type": "json_object"}`).
-        
-                
-        - `tools` *array*: Function calling tools.
-        
-                
-        - `tool_choice` *string or object*: Tool choice strategy.
-        
-                
-        - `reasoning_effort` *string*: Reasoning effort for o1 models.
-        
-        
-              
-        **Prompt Workflow Config**
-        
-        
-        - `prompt_id` *string* **required**: Prompt identifier to load and render.
-        
-        
-        - `evaluator_slugs` *array*: List of evaluator slugs to run on the experiment results.
-        
-        
-        ## Response
-        
-        ```json
-        {
-          "id": "experiment-123",
-          "name": "My Custom Workflow Experiment",
-          "description": "Testing custom workflow implementation",
-          "dataset_id": "your-dataset-id",
-          "workflows": [
-            {
-              "type": "custom",
-              "config": {
-                "allow_submission": true,
-                "timeout_hours": 24
-              }
-            }
-          ],
-          "evaluator_slugs": [
-            "response_quality_v1",
-            "factual_accuracy"
-          ],
-          "status": "running",
-          "created_at": "2025-11-18T10:00:00Z",
-          "updated_at": "2025-11-18T10:00:00Z"
-        }
-        ```
-        
-        ## Examples
-        
-        ### Custom Workflow
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/v2/experiments/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Custom Processing Experiment",
-            "dataset_id": "dataset-123",
-            "workflows": [{"type": "custom", "config": {"allow_submission": true}}],
-            "evaluator_slugs": ["response_quality_v1"]
-          }'
-        ```
-        
-        ### Completion Workflow
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/v2/experiments/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Completion Experiment",
-            "dataset_id": "dataset-123",
-            "workflows": [{
-              "type": "completion",
-              "config": {
-                "model": "gpt-4o-mini",
-                "temperature": 0.7,
-                "max_tokens": 150
-              }
-            }],
-            "evaluator_slugs": ["response_quality_v1"]
-          }'
-        ```
-        
-        ### Prompt Workflow
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/v2/experiments/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Prompt Experiment",
-            "dataset_id": "dataset-123",
-            "workflows": [{
-              "type": "prompt",
-              "config": {
-                "prompt_id": "6caa11b48d4d440986b3eb3b96ae795e"
-              }
-            }],
-            "evaluator_slugs": ["response_quality_v1"]
-          }'
-        ```
-        
-        ## Workflow Rules
-        
-        **✅ Valid Combinations:**
-        - Single custom workflow
-        - Single built-in workflow (prompt or completion)
-        - Multiple built-in workflows chained together
-        
-        **❌ Invalid Combinations:**
-        - Multiple custom workflows
-        - Custom workflow + built-in workflow
-        - Mixing custom and built-in types
-        
-        **Chaining (Built-in Only):**
-        When you configure multiple built-in workflows, they execute in sequence - the output of one becomes the input of the next.
-        
+        Create a new experiment with workflows. Supports custom (submit results via API), completion (auto-run LLM calls), and prompt (test prompt versions) workflow types.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
-            The name of the experiment.
-        
+            Experiment name.
+
         dataset_id : str
-            The ID of the dataset to run the experiment on.
-        
+            Dataset ID to run against.
+
         description : typing.Optional[str]
-            Description of the experiment.
-        
+            Experiment description.
+
+        workflows : typing.Optional[typing.Sequence[CreateExperimentRequestWorkflowsItem]]
+            Array of workflow configs. Each has `type`, `config`, and optional settings.
+
+        evaluator_slugs : typing.Optional[typing.Sequence[str]]
+            Evaluator slugs to auto-run on results.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         CreateExperimentResponse
             Successful response for Create experiment
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.create_experiment(
-            name="name",
-            dataset_id="dataset_id",
+            authorization="Bearer sk_live_xxxxx",
+            name="model-comparison",
+            dataset_id="ds_abc123",
         )
         """
         _response = self._raw_client.create_experiment(
-            name=name, dataset_id=dataset_id, description=description, request_options=request_options
+            authorization=authorization,
+            name=name,
+            dataset_id=dataset_id,
+            description=description,
+            workflows=workflows,
+            evaluator_slugs=evaluator_slugs,
+            request_options=request_options,
         )
-        return _response.data
-
-    def list_experiments(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        List all experiments using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v2/experiments/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "experiment_id_123",
-              "name": "My Experiment V2",
-              "dataset_id": "dataset_id_123"
-            }
-          ]
-        }
-        ```
-        
-        Parameters
-        ----------
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for List experiments
-        
-        Examples
-        --------
-        from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
-        client.experiments.list_experiments()
-        """
-        _response = self._raw_client.list_experiments(request_options=request_options)
         return _response.data
 
     def search_experiment(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Search experiments using filters with the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "name": {
-              "operator": "startswith",
-              "value": "K"
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v2/experiments/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "name": {
-                    "operator": "startswith",
-                    "value": "K"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/v2/experiments/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "name": {
-                "operator": "startswith",
-                "value": "K"
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "experiment_id_123",
-              "name": "K Experiment",
-              "dataset_id": "dataset_id_123"
-            }
-          ]
-        }
-        ```
-        
+        Search experiments with filters.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Search experiment
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.search_experiment(
-            request={"key": "value"},
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.search_experiment(request=request, request_options=request_options)
+        _response = self._raw_client.search_experiment(
+            authorization=authorization, filters=filters, request_options=request_options
+        )
         return _response.data
 
     def retrieve_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
-        Retrieve a specific experiment by ID using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "experiment_id_123",
-          "name": "My Experiment V2",
-          "dataset_id": "dataset_id_123",
-          "workflows": [],
-          "evaluator_slugs": []
-        }
-        ```
-        
+        Retrieve an experiment by ID, including its workflows and configuration.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to retrieve.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Retrieve experiment
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.retrieve_experiment(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_experiment(experiment_id, request_options=request_options)
+        _response = self._raw_client.retrieve_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
-    def delete_experiment(self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_experiment(
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
-        Delete an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/v2/experiments/{experiment_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+        Delete an experiment and all its results.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         None
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.delete_experiment(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_experiment(experiment_id, request_options=request_options)
-        return _response.data
-
-    def list_experiment_spans(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        List all spans for an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to list spans for.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "log_id_123",
-              "input": {},
-              "output": {}
-            }
-          ]
-        }
-        ```
-        
-        Parameters
-        ----------
-        experiment_id : str
-            The ID of the experiment to list spans for.
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for List experiment spans
-        
-        Examples
-        --------
-        from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        _response = self._raw_client.delete_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
         )
-        client.experiments.list_experiment_spans(
-            experiment_id="experiment_id",
-        )
-        """
-        _response = self._raw_client.list_experiment_spans(experiment_id, request_options=request_options)
         return _response.data
 
     def search_experiment_spans(
         self,
         experiment_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Search experiment spans using filters with the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to search spans for.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "comparison_key": {
-              "operator": "in",
-              "value": ["b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"]
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "comparison_key": {
-                    "operator": "in",
-                    "value": ["b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"]
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "comparison_key": {
-                "operator": "in",
-                "value": ["key_123"]
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "log_id_123",
-              "input": {},
-              "output": {},
-              "comparison_key": "b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"
-            }
-          ]
-        }
-        ```
-        
+        Search experiment spans with filters.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to search spans for.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Search experiment spans
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.search_experiment_spans(
             experiment_id="experiment_id",
-            request={"key": "value"},
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.search_experiment_spans(
-            experiment_id, request=request, request_options=request_options
+            experiment_id, authorization=authorization, filters=filters, request_options=request_options
         )
         return _response.data
 
     def retrieve_experiment_span(
-        self, experiment_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        experiment_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Retrieve a specific log from an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment.
-        
-        
-        - `log_id` *string* **required**: The ID of the log to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        log_id = "log_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "log_id_123",
-          "input": {
-            "current_prompt_version": "v1"
-          },
-          "output": {
-            "result": "output_value"
-          },
-          "comparison_key": "b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"
-        }
-        ```
-        
+        Retrieve a single span (result) from an experiment.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment.
-        
+
         log_id : str
             The ID of the log to retrieve.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Retrieve experiment span
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.retrieve_experiment_span(
             experiment_id="experiment_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_experiment_span(experiment_id, log_id, request_options=request_options)
+        _response = self._raw_client.retrieve_experiment_span(
+            experiment_id, log_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_experiment_span(
@@ -889,119 +301,48 @@ class ExperimentsClient:
         experiment_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Update a specific log in an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment.
-        
-        
-        - `log_id` *string* **required**: The ID of the log to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "output": {
-            "output": "This is the output of the custom workflow"
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        log_id = "log_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "output": {
-                "output": "This is the output of the custom workflow"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "output": {
-              "output": "This is the output of the custom workflow"
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "log_id_123",
-          "input": {},
-          "output": {
-            "output": "This is the output of the custom workflow"
-          }
-        }
-        ```
-        
+        Update a span in an experiment. Supports updating output, metadata, and scores.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment.
-        
+
         log_id : str
             The ID of the log to update.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Update experiment span
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.update_experiment_span(
             experiment_id="experiment_id",
             log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
         _response = self._raw_client.update_experiment_span(
-            experiment_id, log_id, request=request, request_options=request_options
+            experiment_id, log_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -1011,181 +352,52 @@ class ExperimentsClient:
         *,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Retrieves aggregated summary statistics for experiment traces matching the current filters. This is useful for getting overview metrics without retrieving individual traces.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to get summary statistics for.
-        
-        
-        ## Query Parameters
-        
-        
-        - `start_time` *string* **required**: Filter start time (ISO format).
-        
-        
-        - `end_time` *string* **required**: Filter end time (ISO format).
-        
-        
-        ## POST Request Body (Optional)
-        
-        For advanced filtering, you can send a POST request with filters in the body:
-        
-        
-        ```json Request
-        {
-          "filters": [
-            {
-              "field": "status",
-              "operator": "=",
-              "value": "completed"
-            },
-            {
-              "field": "total_cost",
-              "operator": ">=",
-              "value": 0.01
-            }
-          ]
-        }
-        ```
-        
-        
-        **Supported Filter Operators:**
-        - `=` or `""`: Exact match
-        - `!=` or `"not"`: Not equal
-        - `>`, `>=`, `<`, `<=` or `"gt"`, `"gte"`, `"lt"`, `"lte"`: Numeric comparisons
-        - `contains`: String contains (case-insensitive)
-        - `startsWith`: String starts with
-        - `endsWith`: String ends with
-        - `in` or `IN`: Value in list
-        - `not_in` or `NOT IN`: Value not in list
-        
-        <Note>
-        For more filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-        </Note>
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/summary/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # GET request
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        
-        # POST request with filtering
-        data = {
-            "filters": [
-                {
-                    "field": "status",
-                    "operator": "=",
-                    "value": "completed"
-                }
-            ]
-        }
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        # GET request
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/summary/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        
-        # POST request with filtering
-        curl -X POST "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/summary/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": [
-              {
-                "field": "status",
-                "operator": "=",
-                "value": "completed"
-              }
-            ]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "total_count": 150,
-          "total_cost": 12.45,
-          "total_tokens": 50000,
-          "total_prompt_tokens": 30000,
-          "total_completion_tokens": 20000,
-          "avg_latency": 1.23
-        }
-        ```
-        
-        
-        **Response Fields:**
-        - `total_count`: Total number of traces matching filters
-        - `total_cost`: Sum of all trace costs (in dollars)
-        - `total_tokens`: Sum of all tokens (input + output)
-        - `total_prompt_tokens`: Sum of all input tokens
-        - `total_completion_tokens`: Sum of all output tokens
-        - `avg_latency`: Average latency across all traces (in seconds)
-        
-        **Notes:**
-        - Uses same filtering logic as list endpoint for consistency
-        - Returns zeros if no traces match the filters
-        - Supports both GET and POST methods (POST for advanced filtering)
-        - Efficient aggregation without loading individual trace data
-        
+        Get aggregated statistics for spans in an experiment.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to get summary statistics for.
-        
+
         start_time : str
             Filter start time (ISO format).
-        
+
         end_time : str
             Filter end time (ISO format).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Get experiment spans summary
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         client.experiments.get_experiment_spans_summary(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
             start_time="start_time",
             end_time="end_time",
         )
         """
         _response = self._raw_client.get_experiment_spans_summary(
-            experiment_id, start_time=start_time, end_time=end_time, request_options=request_options
+            experiment_id,
+            start_time=start_time,
+            end_time=end_time,
+            authorization=authorization,
+            request_options=request_options,
         )
         return _response.data
 
@@ -1199,156 +411,54 @@ class ExperimentsClient:
         sort_by: str,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]:
         """
-        Exports experiment spans to CSV/Excel format. The export is processed asynchronously and a download link is sent to your email.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to export spans from.
-        
-        
-        ## Query Parameters
-        
-        
-        - `export` *string* **required**: Set to `1` or `true` to trigger export.
-        
-        
-        - `page` *integer* **required**: Page number (default: 1).
-        
-        
-        - `page_size` *integer* **required**: Number of results per page (default: 100).
-        
-        
-        - `sort_by` *string* **required**: Sort field (e.g., "-cost", "-start_time", "name").
-        
-        
-        - `start_time` *string* **required**: Filter start time (ISO format).
-        
-        
-        - `end_time` *string* **required**: Filter end time (ISO format).
-        
-        
-        ## POST Request Body (Optional)
-        
-        For advanced filtering, you can send a POST request with filters in the body:
-        
-        
-        ```json Request
-        {
-          "filters": [
-            {
-              "field": "status",
-              "operator": "=",
-              "value": "completed"
-            },
-            {
-              "field": "comparison_key",
-              "operator": "in",
-              "value": ["key1", "key2"]
-            }
-          ]
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # GET request with export parameter
-        params = {
-            "export": "1",
-            "start_time": "2025-01-01T00:00:00Z",
-            "end_time": "2025-01-31T23:59:59Z"
-        }
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/?export=1&start_time=2025-01-01T00:00:00Z&end_time=2025-01-31T23:59:59Z" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 202 Accepted
-        {
-          "message": "Exporting experiment logs. Check your email for the download link."
-        }
-        ```
-        
-        
-        **Export Features:**
-        - Supports all filtering options (query params and POST body filters)
-        - Includes all trace data: input, output, metrics, metadata
-        - Async processing for large datasets
-        - Email notification with download link
-        - CSV and Excel format options
-        
-        **Notes:**
-        - Export is processed asynchronously
-        - You will receive an email with the download link when the export is ready
-        - Large datasets may take several minutes to process
-        - All standard filtering parameters are supported
-        
+        Export all experiment spans. Supports pagination and sorting.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to export spans from.
-        
+
         export : str
             Set to 1 or true to trigger export.
-        
+
         page : int
             Page number (default: 1).
-        
+
         page_size : int
             Number of results per page (default: 100).
-        
+
         sort_by : str
             Sort field (e.g., "-cost", "-start_time", "name").
-        
+
         start_time : str
             Filter start time (ISO format).
-        
+
         end_time : str
             Filter end time (ISO format).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         SyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]
             Successful response for Export experiment spans
-        
+
         Examples
         --------
         from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+
+        client = RespanClient()
         response = client.experiments.export_experiment_spans(
             experiment_id="experiment_id",
+            authorization="Bearer sk_live_xxxxx",
             export="export",
             page=1,
             page_size=1,
@@ -1370,6 +480,7 @@ class ExperimentsClient:
             sort_by=sort_by,
             start_time=start_time,
             end_time=end_time,
+            authorization=authorization,
             request_options=request_options,
         )
 
@@ -1392,924 +503,314 @@ class AsyncExperimentsClient:
     async def create_experiment(
         self,
         *,
+        authorization: str,
         name: str,
         dataset_id: str,
         description: typing.Optional[str] = OMIT,
+        workflows: typing.Optional[typing.Sequence[CreateExperimentRequestWorkflowsItem]] = OMIT,
+        evaluator_slugs: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateExperimentResponse:
         """
-        Creates a new experiment with workflows. Supports three workflow types:
-        - **Custom**: Submit your own workflow results via API
-        - **Completion**: Direct LLM completions with custom parameters
-        - **Prompt**: Load and render Jinja2 prompt templates with dataset variables
-        
-        For custom workflows, the system creates placeholder traces that you update with your results. For built-in workflows (prompt/completion), execution starts automatically in the background.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Parameters
-        
-        
-        - `name` *string* **required**: The name of the experiment.
-        
-        
-        - `description` *string*: Description of the experiment.
-        
-        
-        - `dataset_id` *string* **required**: The ID of the dataset to run the experiment on.
-        
-        
-        - `workflows` *array* **required**: List of workflow configurations.
-          
-        **Properties**
-        
-        
-        - `type` *string* **required**: Type of workflow. Options: `custom`, `completion`, or `prompt`.
-              - `custom`: Submit your own workflow results
-              - `completion`: Direct LLM completions
-              - `prompt`: Load and render Jinja2 prompt templates
-        
-            
-        - `config` *object*: Configuration for the workflow. Structure depends on workflow type:
-              
-        **Custom Workflow Config**
-        
-        
-        - `allow_submission` *boolean*: Allow trace updates (default: true).
-        
-                
-        - `timeout_hours` *number*: Submission timeout in hours.
-        
-        
-              
-        **Completion Workflow Config**
-        
-        
-        - `model` *string* **required**: Model identifier (e.g., "gpt-4o-mini").
-        
-                
-        - `temperature` *number*: Sampling temperature (0-2, default: 1.0).
-        
-                
-        - `max_tokens` *integer*: Maximum completion tokens (default: 150).
-        
-                
-        - `top_p` *number*: Nucleus sampling (0-1, default: 1.0).
-        
-                
-        - `frequency_penalty` *number*: Frequency penalty (-2 to 2, default: 0).
-        
-                
-        - `presence_penalty` *number*: Presence penalty (-2 to 2, default: 0).
-        
-                
-        - `stop` *string or array*: Stop sequences.
-        
-                
-        - `response_format` *object*: Response format (e.g., `{"type": "json_object"}`).
-        
-                
-        - `tools` *array*: Function calling tools.
-        
-                
-        - `tool_choice` *string or object*: Tool choice strategy.
-        
-                
-        - `reasoning_effort` *string*: Reasoning effort for o1 models.
-        
-        
-              
-        **Prompt Workflow Config**
-        
-        
-        - `prompt_id` *string* **required**: Prompt identifier to load and render.
-        
-        
-        - `evaluator_slugs` *array*: List of evaluator slugs to run on the experiment results.
-        
-        
-        ## Response
-        
-        ```json
-        {
-          "id": "experiment-123",
-          "name": "My Custom Workflow Experiment",
-          "description": "Testing custom workflow implementation",
-          "dataset_id": "your-dataset-id",
-          "workflows": [
-            {
-              "type": "custom",
-              "config": {
-                "allow_submission": true,
-                "timeout_hours": 24
-              }
-            }
-          ],
-          "evaluator_slugs": [
-            "response_quality_v1",
-            "factual_accuracy"
-          ],
-          "status": "running",
-          "created_at": "2025-11-18T10:00:00Z",
-          "updated_at": "2025-11-18T10:00:00Z"
-        }
-        ```
-        
-        ## Examples
-        
-        ### Custom Workflow
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/v2/experiments/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Custom Processing Experiment",
-            "dataset_id": "dataset-123",
-            "workflows": [{"type": "custom", "config": {"allow_submission": true}}],
-            "evaluator_slugs": ["response_quality_v1"]
-          }'
-        ```
-        
-        ### Completion Workflow
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/v2/experiments/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Completion Experiment",
-            "dataset_id": "dataset-123",
-            "workflows": [{
-              "type": "completion",
-              "config": {
-                "model": "gpt-4o-mini",
-                "temperature": 0.7,
-                "max_tokens": 150
-              }
-            }],
-            "evaluator_slugs": ["response_quality_v1"]
-          }'
-        ```
-        
-        ### Prompt Workflow
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/v2/experiments/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Prompt Experiment",
-            "dataset_id": "dataset-123",
-            "workflows": [{
-              "type": "prompt",
-              "config": {
-                "prompt_id": "6caa11b48d4d440986b3eb3b96ae795e"
-              }
-            }],
-            "evaluator_slugs": ["response_quality_v1"]
-          }'
-        ```
-        
-        ## Workflow Rules
-        
-        **✅ Valid Combinations:**
-        - Single custom workflow
-        - Single built-in workflow (prompt or completion)
-        - Multiple built-in workflows chained together
-        
-        **❌ Invalid Combinations:**
-        - Multiple custom workflows
-        - Custom workflow + built-in workflow
-        - Mixing custom and built-in types
-        
-        **Chaining (Built-in Only):**
-        When you configure multiple built-in workflows, they execute in sequence - the output of one becomes the input of the next.
-        
+        Create a new experiment with workflows. Supports custom (submit results via API), completion (auto-run LLM calls), and prompt (test prompt versions) workflow types.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
-            The name of the experiment.
-        
+            Experiment name.
+
         dataset_id : str
-            The ID of the dataset to run the experiment on.
-        
+            Dataset ID to run against.
+
         description : typing.Optional[str]
-            Description of the experiment.
-        
+            Experiment description.
+
+        workflows : typing.Optional[typing.Sequence[CreateExperimentRequestWorkflowsItem]]
+            Array of workflow configs. Each has `type`, `config`, and optional settings.
+
+        evaluator_slugs : typing.Optional[typing.Sequence[str]]
+            Evaluator slugs to auto-run on results.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         CreateExperimentResponse
             Successful response for Create experiment
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.create_experiment(
-                name="name",
-                dataset_id="dataset_id",
+                authorization="Bearer sk_live_xxxxx",
+                name="model-comparison",
+                dataset_id="ds_abc123",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.create_experiment(
-            name=name, dataset_id=dataset_id, description=description, request_options=request_options
+            authorization=authorization,
+            name=name,
+            dataset_id=dataset_id,
+            description=description,
+            workflows=workflows,
+            evaluator_slugs=evaluator_slugs,
+            request_options=request_options,
         )
-        return _response.data
-
-    async def list_experiments(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        List all experiments using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v2/experiments/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "experiment_id_123",
-              "name": "My Experiment V2",
-              "dataset_id": "dataset_id_123"
-            }
-          ]
-        }
-        ```
-        
-        Parameters
-        ----------
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for List experiments
-        
-        Examples
-        --------
-        import asyncio
-        
-        from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
-        async def main() -> None:
-            await client.experiments.list_experiments()
-        
-        
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_experiments(request_options=request_options)
         return _response.data
 
     async def search_experiment(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Search experiments using filters with the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "name": {
-              "operator": "startswith",
-              "value": "K"
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/v2/experiments/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "name": {
-                    "operator": "startswith",
-                    "value": "K"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/v2/experiments/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "name": {
-                "operator": "startswith",
-                "value": "K"
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "experiment_id_123",
-              "name": "K Experiment",
-              "dataset_id": "dataset_id_123"
-            }
-          ]
-        }
-        ```
-        
+        Search experiments with filters.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Search experiment
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.search_experiment(
-                request={"key": "value"},
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.search_experiment(request=request, request_options=request_options)
+        _response = await self._raw_client.search_experiment(
+            authorization=authorization, filters=filters, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
-        Retrieve a specific experiment by ID using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "experiment_id_123",
-          "name": "My Experiment V2",
-          "dataset_id": "dataset_id_123",
-          "workflows": [],
-          "evaluator_slugs": []
-        }
-        ```
-        
+        Retrieve an experiment by ID, including its workflows and configuration.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to retrieve.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Retrieve experiment
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.retrieve_experiment(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
+
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_experiment(experiment_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def delete_experiment(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, experiment_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
-        Delete an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to delete.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/v2/experiments/{experiment_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 204 No Content
-        ```
-        
+        Delete an experiment and all its results.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         None
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.delete_experiment(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.delete_experiment(experiment_id, request_options=request_options)
-        return _response.data
 
-    async def list_experiment_spans(
-        self, experiment_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        List all spans for an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to list spans for.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "log_id_123",
-              "input": {},
-              "output": {}
-            }
-          ]
-        }
-        ```
-        
-        Parameters
-        ----------
-        experiment_id : str
-            The ID of the experiment to list spans for.
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for List experiment spans
-        
-        Examples
-        --------
-        import asyncio
-        
-        from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
-        async def main() -> None:
-            await client.experiments.list_experiment_spans(
-                experiment_id="experiment_id",
-            )
-        
-        
+
         asyncio.run(main())
         """
-        _response = await self._raw_client.list_experiment_spans(experiment_id, request_options=request_options)
+        _response = await self._raw_client.delete_experiment(
+            experiment_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def search_experiment_spans(
         self,
         experiment_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Search experiment spans using filters with the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to search spans for.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "filters": {
-            "comparison_key": {
-              "operator": "in",
-              "value": ["b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"]
-            }
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "filters": {
-                "comparison_key": {
-                    "operator": "in",
-                    "value": ["b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"]
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/list" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "comparison_key": {
-                "operator": "in",
-                "value": ["key_123"]
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 1,
-          "results": [
-            {
-              "id": "log_id_123",
-              "input": {},
-              "output": {},
-              "comparison_key": "b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"
-            }
-          ]
-        }
-        ```
-        
+        Search experiment spans with filters.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to search spans for.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Search experiment spans
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.search_experiment_spans(
                 experiment_id="experiment_id",
-                request={"key": "value"},
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.search_experiment_spans(
-            experiment_id, request=request, request_options=request_options
+            experiment_id, authorization=authorization, filters=filters, request_options=request_options
         )
         return _response.data
 
     async def retrieve_experiment_span(
-        self, experiment_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        experiment_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Retrieve a specific log from an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment.
-        
-        
-        - `log_id` *string* **required**: The ID of the log to retrieve.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        log_id = "log_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "log_id_123",
-          "input": {
-            "current_prompt_version": "v1"
-          },
-          "output": {
-            "result": "output_value"
-          },
-          "comparison_key": "b7c84ae535cf66aef2f862eb260a14bd1aa9310220076cf196fec40860ac0d11"
-        }
-        ```
-        
+        Retrieve a single span (result) from an experiment.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment.
-        
+
         log_id : str
             The ID of the log to retrieve.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Retrieve experiment span
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.retrieve_experiment_span(
                 experiment_id="experiment_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.retrieve_experiment_span(
-            experiment_id, log_id, request_options=request_options
+            experiment_id, log_id, authorization=authorization, request_options=request_options
         )
         return _response.data
 
@@ -2318,127 +819,56 @@ class AsyncExperimentsClient:
         experiment_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Update a specific log in an experiment using the V2 API.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment.
-        
-        
-        - `log_id` *string* **required**: The ID of the log to update.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "output": {
-            "output": "This is the output of the custom workflow"
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        log_id = "log_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "output": {
-                "output": "This is the output of the custom workflow"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/{log_id}" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "output": {
-              "output": "This is the output of the custom workflow"
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "log_id_123",
-          "input": {},
-          "output": {
-            "output": "This is the output of the custom workflow"
-          }
-        }
-        ```
-        
+        Update a span in an experiment. Supports updating output, metadata, and scores.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment.
-        
+
         log_id : str
             The ID of the log to update.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Update experiment span
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.update_experiment_span(
                 experiment_id="experiment_id",
                 log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.update_experiment_span(
-            experiment_id, log_id, request=request, request_options=request_options
+            experiment_id, log_id, authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -2448,189 +878,60 @@ class AsyncExperimentsClient:
         *,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        Retrieves aggregated summary statistics for experiment traces matching the current filters. This is useful for getting overview metrics without retrieving individual traces.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to get summary statistics for.
-        
-        
-        ## Query Parameters
-        
-        
-        - `start_time` *string* **required**: Filter start time (ISO format).
-        
-        
-        - `end_time` *string* **required**: Filter end time (ISO format).
-        
-        
-        ## POST Request Body (Optional)
-        
-        For advanced filtering, you can send a POST request with filters in the body:
-        
-        
-        ```json Request
-        {
-          "filters": [
-            {
-              "field": "status",
-              "operator": "=",
-              "value": "completed"
-            },
-            {
-              "field": "total_cost",
-              "operator": ">=",
-              "value": 0.01
-            }
-          ]
-        }
-        ```
-        
-        
-        **Supported Filter Operators:**
-        - `=` or `""`: Exact match
-        - `!=` or `"not"`: Not equal
-        - `>`, `>=`, `<`, `<=` or `"gt"`, `"gte"`, `"lt"`, `"lte"`: Numeric comparisons
-        - `contains`: String contains (case-insensitive)
-        - `startsWith`: String starts with
-        - `endsWith`: String ends with
-        - `in` or `IN`: Value in list
-        - `not_in` or `NOT IN`: Value not in list
-        
-        <Note>
-        For more filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-        </Note>
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/summary/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # GET request
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        
-        # POST request with filtering
-        data = {
-            "filters": [
-                {
-                    "field": "status",
-                    "operator": "=",
-                    "value": "completed"
-                }
-            ]
-        }
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        # GET request
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/summary/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        
-        # POST request with filtering
-        curl -X POST "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/summary/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": [
-              {
-                "field": "status",
-                "operator": "=",
-                "value": "completed"
-              }
-            ]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "total_count": 150,
-          "total_cost": 12.45,
-          "total_tokens": 50000,
-          "total_prompt_tokens": 30000,
-          "total_completion_tokens": 20000,
-          "avg_latency": 1.23
-        }
-        ```
-        
-        
-        **Response Fields:**
-        - `total_count`: Total number of traces matching filters
-        - `total_cost`: Sum of all trace costs (in dollars)
-        - `total_tokens`: Sum of all tokens (input + output)
-        - `total_prompt_tokens`: Sum of all input tokens
-        - `total_completion_tokens`: Sum of all output tokens
-        - `avg_latency`: Average latency across all traces (in seconds)
-        
-        **Notes:**
-        - Uses same filtering logic as list endpoint for consistency
-        - Returns zeros if no traces match the filters
-        - Supports both GET and POST methods (POST for advanced filtering)
-        - Efficient aggregation without loading individual trace data
-        
+        Get aggregated statistics for spans in an experiment.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to get summary statistics for.
-        
+
         start_time : str
             Filter start time (ISO format).
-        
+
         end_time : str
             Filter end time (ISO format).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         typing.Dict[str, typing.Any]
             Successful response for Get experiment spans summary
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             await client.experiments.get_experiment_spans_summary(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
                 start_time="start_time",
                 end_time="end_time",
             )
-        
-        
+
+
         asyncio.run(main())
         """
         _response = await self._raw_client.get_experiment_spans_summary(
-            experiment_id, start_time=start_time, end_time=end_time, request_options=request_options
+            experiment_id,
+            start_time=start_time,
+            end_time=end_time,
+            authorization=authorization,
+            request_options=request_options,
         )
         return _response.data
 
@@ -2644,161 +945,59 @@ class AsyncExperimentsClient:
         sort_by: str,
         start_time: str,
         end_time: str,
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]:
         """
-        Exports experiment spans to CSV/Excel format. The export is processed asynchronously and a download link is sent to your email.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `experiment_id` *string* **required**: The ID of the experiment to export spans from.
-        
-        
-        ## Query Parameters
-        
-        
-        - `export` *string* **required**: Set to `1` or `true` to trigger export.
-        
-        
-        - `page` *integer* **required**: Page number (default: 1).
-        
-        
-        - `page_size` *integer* **required**: Number of results per page (default: 100).
-        
-        
-        - `sort_by` *string* **required**: Sort field (e.g., "-cost", "-start_time", "name").
-        
-        
-        - `start_time` *string* **required**: Filter start time (ISO format).
-        
-        
-        - `end_time` *string* **required**: Filter end time (ISO format).
-        
-        
-        ## POST Request Body (Optional)
-        
-        For advanced filtering, you can send a POST request with filters in the body:
-        
-        
-        ```json Request
-        {
-          "filters": [
-            {
-              "field": "status",
-              "operator": "=",
-              "value": "completed"
-            },
-            {
-              "field": "comparison_key",
-              "operator": "in",
-              "value": ["key1", "key2"]
-            }
-          ]
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        experiment_id = "experiment_id_123"
-        url = f"https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # GET request with export parameter
-        params = {
-            "export": "1",
-            "start_time": "2025-01-01T00:00:00Z",
-            "end_time": "2025-01-31T23:59:59Z"
-        }
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/v2/experiments/{experiment_id}/logs/?export=1&start_time=2025-01-01T00:00:00Z&end_time=2025-01-31T23:59:59Z" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 202 Accepted
-        {
-          "message": "Exporting experiment logs. Check your email for the download link."
-        }
-        ```
-        
-        
-        **Export Features:**
-        - Supports all filtering options (query params and POST body filters)
-        - Includes all trace data: input, output, metrics, metadata
-        - Async processing for large datasets
-        - Email notification with download link
-        - CSV and Excel format options
-        
-        **Notes:**
-        - Export is processed asynchronously
-        - You will receive an email with the download link when the export is ready
-        - Large datasets may take several minutes to process
-        - All standard filtering parameters are supported
-        
+        Export all experiment spans. Supports pagination and sorting.
+
         Parameters
         ----------
         experiment_id : str
             The ID of the experiment to export spans from.
-        
+
         export : str
             Set to 1 or true to trigger export.
-        
+
         page : int
             Page number (default: 1).
-        
+
         page_size : int
             Number of results per page (default: 100).
-        
+
         sort_by : str
             Sort field (e.g., "-cost", "-start_time", "name").
-        
+
         start_time : str
             Filter start time (ISO format).
-        
+
         end_time : str
             Filter end time (ISO format).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncPager[typing.Dict[str, typing.Any], ExportExperimentSpansResponse]
             Successful response for Export experiment spans
-        
+
         Examples
         --------
         import asyncio
-        
+
         from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
+
+        client = AsyncRespanClient()
+
+
         async def main() -> None:
             response = await client.experiments.export_experiment_spans(
                 experiment_id="experiment_id",
+                authorization="Bearer sk_live_xxxxx",
                 export="export",
                 page=1,
                 page_size=1,
@@ -2808,12 +1007,12 @@ class AsyncExperimentsClient:
             )
             async for item in response:
                 yield item
-        
+
             # alternatively, you can paginate page-by-page
             async for page in response.iter_pages():
                 yield page
-        
-        
+
+
         asyncio.run(main())
         """
         return await self._raw_client.export_experiment_spans(
@@ -2824,5 +1023,6 @@ class AsyncExperimentsClient:
             sort_by=sort_by,
             start_time=start_time,
             end_time=end_time,
+            authorization=authorization,
             request_options=request_options,
         )

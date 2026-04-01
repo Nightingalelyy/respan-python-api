@@ -6,19 +6,51 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .create_automation_request_automation_type import CreateAutomationRequestAutomationType
+    from .create_automation_request_configuration import CreateAutomationRequestConfiguration
     from .create_automation_response import CreateAutomationResponse
     from .create_automation_response_condition import CreateAutomationResponseCondition
     from .create_automation_response_configuration import CreateAutomationResponseConfiguration
     from .create_automation_response_evaluator_details_item import CreateAutomationResponseEvaluatorDetailsItem
+    from .create_condition_request_condition_policy import CreateConditionRequestConditionPolicy
+    from .create_condition_request_condition_policy_connector import CreateConditionRequestConditionPolicyConnector
+    from .create_condition_request_condition_policy_rules_item import CreateConditionRequestConditionPolicyRulesItem
+    from .create_condition_request_condition_policy_rules_item_field import (
+        CreateConditionRequestConditionPolicyRulesItemField,
+    )
+    from .create_condition_request_condition_policy_rules_item_operator import (
+        CreateConditionRequestConditionPolicyRulesItemOperator,
+    )
+    from .create_condition_request_condition_type import CreateConditionRequestConditionType
+    from .create_condition_response import CreateConditionResponse
+    from .create_condition_response_condition_policy import CreateConditionResponseConditionPolicy
+    from .create_condition_response_condition_policy_rules_item import CreateConditionResponseConditionPolicyRulesItem
+    from .list_conditions_response import ListConditionsResponse
+    from .list_conditions_response_results_item import ListConditionsResponseResultsItem
+    from .update_automation_request_configuration import UpdateAutomationRequestConfiguration
     from .update_automation_response import UpdateAutomationResponse
     from .update_automation_response_condition import UpdateAutomationResponseCondition
     from .update_automation_response_configuration import UpdateAutomationResponseConfiguration
     from .update_automation_response_evaluator_details_item import UpdateAutomationResponseEvaluatorDetailsItem
 _dynamic_imports: typing.Dict[str, str] = {
+    "CreateAutomationRequestAutomationType": ".create_automation_request_automation_type",
+    "CreateAutomationRequestConfiguration": ".create_automation_request_configuration",
     "CreateAutomationResponse": ".create_automation_response",
     "CreateAutomationResponseCondition": ".create_automation_response_condition",
     "CreateAutomationResponseConfiguration": ".create_automation_response_configuration",
     "CreateAutomationResponseEvaluatorDetailsItem": ".create_automation_response_evaluator_details_item",
+    "CreateConditionRequestConditionPolicy": ".create_condition_request_condition_policy",
+    "CreateConditionRequestConditionPolicyConnector": ".create_condition_request_condition_policy_connector",
+    "CreateConditionRequestConditionPolicyRulesItem": ".create_condition_request_condition_policy_rules_item",
+    "CreateConditionRequestConditionPolicyRulesItemField": ".create_condition_request_condition_policy_rules_item_field",
+    "CreateConditionRequestConditionPolicyRulesItemOperator": ".create_condition_request_condition_policy_rules_item_operator",
+    "CreateConditionRequestConditionType": ".create_condition_request_condition_type",
+    "CreateConditionResponse": ".create_condition_response",
+    "CreateConditionResponseConditionPolicy": ".create_condition_response_condition_policy",
+    "CreateConditionResponseConditionPolicyRulesItem": ".create_condition_response_condition_policy_rules_item",
+    "ListConditionsResponse": ".list_conditions_response",
+    "ListConditionsResponseResultsItem": ".list_conditions_response_results_item",
+    "UpdateAutomationRequestConfiguration": ".update_automation_request_configuration",
     "UpdateAutomationResponse": ".update_automation_response",
     "UpdateAutomationResponseCondition": ".update_automation_response_condition",
     "UpdateAutomationResponseConfiguration": ".update_automation_response_configuration",
@@ -48,10 +80,24 @@ def __dir__():
 
 
 __all__ = [
+    "CreateAutomationRequestAutomationType",
+    "CreateAutomationRequestConfiguration",
     "CreateAutomationResponse",
     "CreateAutomationResponseCondition",
     "CreateAutomationResponseConfiguration",
     "CreateAutomationResponseEvaluatorDetailsItem",
+    "CreateConditionRequestConditionPolicy",
+    "CreateConditionRequestConditionPolicyConnector",
+    "CreateConditionRequestConditionPolicyRulesItem",
+    "CreateConditionRequestConditionPolicyRulesItemField",
+    "CreateConditionRequestConditionPolicyRulesItemOperator",
+    "CreateConditionRequestConditionType",
+    "CreateConditionResponse",
+    "CreateConditionResponseConditionPolicy",
+    "CreateConditionResponseConditionPolicyRulesItem",
+    "ListConditionsResponse",
+    "ListConditionsResponseResultsItem",
+    "UpdateAutomationRequestConfiguration",
     "UpdateAutomationResponse",
     "UpdateAutomationResponseCondition",
     "UpdateAutomationResponseConfiguration",

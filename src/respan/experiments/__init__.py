@@ -7,12 +7,18 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .types import (
+        CreateExperimentRequestWorkflowsItem,
+        CreateExperimentRequestWorkflowsItemConfig,
+        CreateExperimentRequestWorkflowsItemType,
         CreateExperimentResponse,
         CreateExperimentResponseWorkflowsItem,
         CreateExperimentResponseWorkflowsItemConfig,
         ExportExperimentSpansResponse,
     )
 _dynamic_imports: typing.Dict[str, str] = {
+    "CreateExperimentRequestWorkflowsItem": ".types",
+    "CreateExperimentRequestWorkflowsItemConfig": ".types",
+    "CreateExperimentRequestWorkflowsItemType": ".types",
     "CreateExperimentResponse": ".types",
     "CreateExperimentResponseWorkflowsItem": ".types",
     "CreateExperimentResponseWorkflowsItemConfig": ".types",
@@ -42,6 +48,9 @@ def __dir__():
 
 
 __all__ = [
+    "CreateExperimentRequestWorkflowsItem",
+    "CreateExperimentRequestWorkflowsItemConfig",
+    "CreateExperimentRequestWorkflowsItemType",
     "CreateExperimentResponse",
     "CreateExperimentResponseWorkflowsItem",
     "CreateExperimentResponseWorkflowsItemConfig",

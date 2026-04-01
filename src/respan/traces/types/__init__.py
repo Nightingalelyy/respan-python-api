@@ -7,16 +7,58 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .bulk_delete_traces_response import BulkDeleteTracesResponse
-    from .bulk_delete_traces_response_filters import BulkDeleteTracesResponseFilters
-    from .bulk_delete_traces_response_filters_customer_identifier import (
-        BulkDeleteTracesResponseFiltersCustomerIdentifier,
-    )
+    from .ingest_traces_from_logs_request_body_item import IngestTracesFromLogsRequestBodyItem
+    from .ingest_traces_from_logs_request_body_item_log_type import IngestTracesFromLogsRequestBodyItemLogType
+    from .ingest_traces_from_logs_request_body_item_status import IngestTracesFromLogsRequestBodyItemStatus
     from .ingest_traces_from_logs_response import IngestTracesFromLogsResponse
+    from .ingest_traces_via_otlp_request_resource_spans_item import IngestTracesViaOtlpRequestResourceSpansItem
+    from .ingest_traces_via_otlp_request_resource_spans_item_resource import (
+        IngestTracesViaOtlpRequestResourceSpansItemResource,
+    )
+    from .ingest_traces_via_otlp_request_resource_spans_item_resource_attributes_item import (
+        IngestTracesViaOtlpRequestResourceSpansItemResourceAttributesItem,
+    )
+    from .ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item import (
+        IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItem,
+    )
+    from .ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_scope import (
+        IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemScope,
+    )
+    from .ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_spans_item import (
+        IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItem,
+    )
+    from .ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_spans_item_attributes_item import (
+        IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItemAttributesItem,
+    )
+    from .ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_spans_item_status import (
+        IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItemStatus,
+    )
+    from .ingest_traces_via_otlp_response import IngestTracesViaOtlpResponse
+    from .ingest_traces_via_otlp_response_partial_success import IngestTracesViaOtlpResponsePartialSuccess
+    from .retrieve_traces_summary_response import RetrieveTracesSummaryResponse
+    from .traces_list_request_operator import TracesListRequestOperator
+    from .traces_list_response import TracesListResponse
+    from .traces_list_response_results_item import TracesListResponseResultsItem
 _dynamic_imports: typing.Dict[str, str] = {
     "BulkDeleteTracesResponse": ".bulk_delete_traces_response",
-    "BulkDeleteTracesResponseFilters": ".bulk_delete_traces_response_filters",
-    "BulkDeleteTracesResponseFiltersCustomerIdentifier": ".bulk_delete_traces_response_filters_customer_identifier",
+    "IngestTracesFromLogsRequestBodyItem": ".ingest_traces_from_logs_request_body_item",
+    "IngestTracesFromLogsRequestBodyItemLogType": ".ingest_traces_from_logs_request_body_item_log_type",
+    "IngestTracesFromLogsRequestBodyItemStatus": ".ingest_traces_from_logs_request_body_item_status",
     "IngestTracesFromLogsResponse": ".ingest_traces_from_logs_response",
+    "IngestTracesViaOtlpRequestResourceSpansItem": ".ingest_traces_via_otlp_request_resource_spans_item",
+    "IngestTracesViaOtlpRequestResourceSpansItemResource": ".ingest_traces_via_otlp_request_resource_spans_item_resource",
+    "IngestTracesViaOtlpRequestResourceSpansItemResourceAttributesItem": ".ingest_traces_via_otlp_request_resource_spans_item_resource_attributes_item",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItem": ".ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemScope": ".ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_scope",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItem": ".ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_spans_item",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItemAttributesItem": ".ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_spans_item_attributes_item",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItemStatus": ".ingest_traces_via_otlp_request_resource_spans_item_scope_spans_item_spans_item_status",
+    "IngestTracesViaOtlpResponse": ".ingest_traces_via_otlp_response",
+    "IngestTracesViaOtlpResponsePartialSuccess": ".ingest_traces_via_otlp_response_partial_success",
+    "RetrieveTracesSummaryResponse": ".retrieve_traces_summary_response",
+    "TracesListRequestOperator": ".traces_list_request_operator",
+    "TracesListResponse": ".traces_list_response",
+    "TracesListResponseResultsItem": ".traces_list_response_results_item",
 }
 
 
@@ -43,7 +85,22 @@ def __dir__():
 
 __all__ = [
     "BulkDeleteTracesResponse",
-    "BulkDeleteTracesResponseFilters",
-    "BulkDeleteTracesResponseFiltersCustomerIdentifier",
+    "IngestTracesFromLogsRequestBodyItem",
+    "IngestTracesFromLogsRequestBodyItemLogType",
+    "IngestTracesFromLogsRequestBodyItemStatus",
     "IngestTracesFromLogsResponse",
+    "IngestTracesViaOtlpRequestResourceSpansItem",
+    "IngestTracesViaOtlpRequestResourceSpansItemResource",
+    "IngestTracesViaOtlpRequestResourceSpansItemResourceAttributesItem",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItem",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemScope",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItem",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItemAttributesItem",
+    "IngestTracesViaOtlpRequestResourceSpansItemScopeSpansItemSpansItemStatus",
+    "IngestTracesViaOtlpResponse",
+    "IngestTracesViaOtlpResponsePartialSuccess",
+    "RetrieveTracesSummaryResponse",
+    "TracesListRequestOperator",
+    "TracesListResponse",
+    "TracesListResponseResultsItem",
 ]

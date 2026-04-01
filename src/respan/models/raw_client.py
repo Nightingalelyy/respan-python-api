@@ -9,13 +9,16 @@ from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
-from ..core.serialization import convert_and_respect_annotation_metadata
+from ..errors.bad_request_error import BadRequestError
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
-from .types.create_custom_model_request_custom_provider_id import CreateCustomModelRequestCustomProviderId
-from .types.create_custom_model_request_provider_id import CreateCustomModelRequestProviderId
 from .types.create_custom_model_response import CreateCustomModelResponse
 from .types.create_custom_provider_response import CreateCustomProviderResponse
-from .types.update_custom_model_request_custom_provider_id import UpdateCustomModelRequestCustomProviderId
+from .types.list_custom_models_response_item import ListCustomModelsResponseItem
+from .types.list_custom_providers_response_item import ListCustomProvidersResponseItem
+from .types.list_models_response_item import ListModelsResponseItem
+from .types.retrieve_custom_model_response import RetrieveCustomModelResponse
+from .types.retrieve_custom_provider_response import RetrieveCustomProviderResponse
 from .types.update_custom_model_response import UpdateCustomModelResponse
 from .types.update_custom_provider_response import UpdateCustomProviderResponse
 
@@ -28,115 +31,38 @@ class RawModelsClient:
         self._client_wrapper = client_wrapper
 
     def list_models(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[typing.List[ListModelsResponseItem]]:
         """
-        - *array*: A list of models.
-
-        **Example**
-
-        ```json
-        {
-            "models": [
-               {
-                "model_name":"gpt-3.5-turbo",
-                "max_context_window":4096,
-                "input_cost":0.5,
-                "output_cost":0.1,
-                "rate_limit":30000,
-                "provider": {
-                    "provider_name": "OpenAI",
-                    "provider_id": "openai",
-                    "moderation": "Filtered",
-                    "credential_fields": [
-                        "api_key" // The API key for the provider
-                    ]
-                }
-               },
-               // ... other models ...
-            ]
-        }
-        ```
-
-        ## Model parameters
-
-
-        - *string*: The name used in `model` parameter for calling the Respan [chat completion](/api-reference/develop/gateway/create-chat-completion) endpoint.
-
-
-        - *number*: The maximum number of tokens the model can process in one API call.
-
-
-        - *number*: Cost in US dollars for 1 million input tokens.
-
-
-        - *number*: Cost in US dollars for 1 million output tokens.
-
-
-        - *number*: The rate limit for calling this model with Respan.
-
-
-        - *object*: The provider of the model.
-
-        **Properties**
-
-
-        - *string*: The name of the provider.
-
-
-        - *string*: The ID of the provider.
-
-
-        - *string*: The moderation level of the provider. Possible values: `Filtered`, `Unfiltered`.
-
-
-        - *array*: The fields required to authenticate with the provider.
-
-
-        ```json
-        {
-            "models": [
-               {
-                "model_name":"gpt-3.5-turbo",
-                "max_context_window":4096,
-                "input_cost":0.5,
-                "output_cost":0.1,
-                "rate_limit":30000,
-                "provider": {
-                    "provider_name": "OpenAI",
-                    "provider_id": "openai",
-                    "moderation": "Filtered",
-                    "credential_fields": [
-                        "api_key" // The API key for the provider
-                    ]
-                }
-               },
-               // ... other models ...
-            ]
-        }
-        ```
+        List all available models including pricing, context window, and provider info.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List models
+        HttpResponse[typing.List[ListModelsResponseItem]]
+            List of models.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/models/public",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    typing.List[ListModelsResponseItem],
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=typing.List[ListModelsResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -160,135 +86,32 @@ class RawModelsClient:
     def list_custom_models(
         self,
         *,
+        authorization: str,
         sort_by: typing.Optional[str] = None,
         all_: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[typing.List[ListCustomModelsResponseItem]]:
         """
-        Retrieve all models accessible to your organization, including both global models (shared across all organizations) and your custom models.
-        
-        ## Query parameters
-        
-        
-        - `sort_by` *string*: Field to sort by.
-          
-          
-        **Example**
-        
-        ```
-          ?sort_by=model_name
-          ```
-        
-        
-        - `all` *boolean*: If `true`, returns all models without pagination.
-        
-        
-        ## Response
-        
-        Returns an array of model objects with their configurations and associated providers.
-        
-        **Model types:**
-        - **Global models** (`affiliation_category: "respan"`): Shared across all organizations
-        - **Custom models** (`affiliation_category: "custom"`): Organization-specific models
-        
-        
-        ```json 200 OK
-        [
-          {
-            "id": "my-custom-gpt-4",
-            "model_name": "my-custom-gpt-4",
-            "display_name": "My Custom GPT-4",
-            "base_model_name": "gpt-4",
-            "affiliation_category": "custom",
-            "is_called_by_custom_name": false,
-            "input_cost": 0.03,
-            "output_cost": 0.06,
-            "cache_hit_input_cost": 0.0,
-            "cache_creation_input_cost": 0.0,
-            "max_context_window": 8192,
-            "streaming_support": 1,
-            "function_call": 1,
-            "image_support": 0,
-            "source": "db",
-            "provider": {
-              "id": "my-custom-provider",
-              "provider_id": "my-custom-provider",
-              "provider_name": "My Custom Provider",
-              "organization_id": 123
-            }
-          },
-          {
-            "id": "openai/gpt-4",
-            "model_name": "openai/gpt-4",
-            "display_name": "GPT-4",
-            "affiliation_category": "respan",
-            "input_cost": 0.03,
-            "output_cost": 0.06,
-            "max_context_window": 8192,
-            "streaming_support": 1,
-            "function_call": 1,
-            "image_support": 0,
-            "source": "hardcoded",
-            "provider": null
-          }
-        ]
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/models/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        params = {"sort_by": "model_name"}
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/models/?sort_by=model_name';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/models/?sort_by=model_name" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List all models accessible to your organization, including global models and custom models.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         sort_by : typing.Optional[str]
             Field to sort by.
-        
+
         all_ : typing.Optional[bool]
             If true, returns all models without pagination.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List custom models
+        HttpResponse[typing.List[ListCustomModelsResponseItem]]
+            List of models.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/models/",
@@ -297,14 +120,17 @@ class RawModelsClient:
                 "sort_by": sort_by,
                 "all": all_,
             },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    typing.List[ListCustomModelsResponseItem],
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=typing.List[ListCustomModelsResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -328,11 +154,12 @@ class RawModelsClient:
     def create_custom_model(
         self,
         *,
+        authorization: str,
         model_name: str,
         base_model_name: typing.Optional[str] = OMIT,
         display_name: typing.Optional[str] = OMIT,
-        custom_provider_id: typing.Optional[CreateCustomModelRequestCustomProviderId] = OMIT,
-        provider_id: typing.Optional[CreateCustomModelRequestProviderId] = OMIT,
+        custom_provider_id: typing.Optional[str] = OMIT,
+        provider_id: typing.Optional[str] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
         output_cost: typing.Optional[float] = OMIT,
         cache_hit_input_cost: typing.Optional[float] = OMIT,
@@ -345,285 +172,62 @@ class RawModelsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateCustomModelResponse]:
         """
-        Create a new custom model or update an existing one (upsert by `model_name`). Custom models allow you to define organization-specific configurations with custom pricing, capabilities, and provider associations.
-        
-        <Note>
-        **Upsert behavior**: If a model with the same `model_name` already exists in your organization, it will be updated with the new values.
-        </Note>
-        
-        ## Request body
-        
-        
-        - `model_name` *string* **required**: Unique model name within your organization. This will be used to reference the model in API calls.
-          
-          
-        **Example**
-        
-        ```json
-          "model_name": "my-custom-gpt-4"
-          ```
-        
-        
-        - `base_model_name` *string*: Base model to inherit properties from. Can be a global model (e.g., `"gpt-4"`) or another custom model.
-          
-          
-        **Example**
-        
-        ```json
-          "base_model_name": "gpt-4"
-          ```
-        
-        
-        - `display_name` *string*: Human-readable display name for the model.
-          
-          
-        **Example**
-        
-        ```json
-          "display_name": "My Custom GPT-4"
-          ```
-        
-        
-        - `custom_provider_id` *integer | string*: ID or `provider_id` of the custom provider to associate with this model. See [Custom Providers](/api-reference/manage/models/custom-providers/list).
-          
-          
-        **Example**
-        
-        ```json
-          "custom_provider_id": "my-azure-provider"
-          ```
-        
-        
-        - `provider_id` *integer | string*: Alternative to `custom_provider_id`. Either one can be used.
-        
-        
-        ### Pricing
-        
-        
-        - `input_cost` *float*: Cost per 1M input tokens in USD.
-          
-          
-        **Example**
-        
-        ```json
-          "input_cost": 0.025
-          ```
-        
-        
-        - `output_cost` *float*: Cost per 1M output tokens in USD.
-          
-          
-        **Example**
-        
-        ```json
-          "output_cost": 0.075
-          ```
-        
-        
-        - `cache_hit_input_cost` *float*: Cost per 1M cached input tokens in USD.
-        
-        
-        - `cache_creation_input_cost` *float*: Cost per 1M cache creation tokens in USD.
-        
-        
-        ### Capabilities
-        
-        
-        - `max_context_window` *integer*: Maximum context window size for the model.
-          
-          
-        **Example**
-        
-        ```json
-          "max_context_window": 8192
-          ```
-        
-        
-        - `streaming_support` *integer*: Streaming support. `0` for no, `1` for yes.
-        
-        
-        - `function_call` *integer*: Function calling support. `0` for no, `1` for yes.
-        
-        
-        - `image_support` *integer*: Image/vision support. `0` for no, `1` for yes.
-        
-        
-        - `supported_params_override` *object*: Override UI parameter support for this model in the Playground. See the model detail endpoint for current values.
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "supported_params_override": {
-              "temperature": {
-                "name": "temperature",
-                "type": "number",
-                "default": 0.7,
-                "min": 0,
-                "max": 1.5
-              }
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the created or updated model object.
-        
-        
-        ```json 201 Created
-        {
-          "id": "my-custom-gpt-4",
-          "model_name": "my-custom-gpt-4",
-          "display_name": "My Custom GPT-4",
-          "base_model_name": "gpt-4",
-          "affiliation_category": "custom",
-          "is_called_by_custom_name": false,
-          "input_cost": 0.025,
-          "output_cost": 0.075,
-          "cache_hit_input_cost": 0.0,
-          "cache_creation_input_cost": 0.0,
-          "max_context_window": 8192,
-          "streaming_support": 1,
-          "function_call": 1,
-          "image_support": 0,
-          "source": "db",
-          "provider": {
-            "id": "my-custom-provider",
-            "provider_id": "my-custom-provider",
-            "provider_name": "My Custom Provider",
-            "organization_id": 123
-          }
-        }
-        ```
-        
-        ```json 400 Bad Request
-        {
-          "error": "Base model not found"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/models/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "model_name": "my-custom-gpt-4",
-            "base_model_name": "gpt-4",
-            "display_name": "My Custom GPT-4",
-            "custom_provider_id": "my-azure-provider",
-            "input_cost": 0.025,
-            "output_cost": 0.075
-        }
-        
-        response = requests.post(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/models/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            model_name: 'my-custom-gpt-4',
-            base_model_name: 'gpt-4',
-            display_name: 'My Custom GPT-4',
-            custom_provider_id: 'my-azure-provider',
-            input_cost: 0.025,
-            output_cost: 0.075
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/models/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "model_name": "my-custom-gpt-4",
-            "base_model_name": "gpt-4",
-            "display_name": "My Custom GPT-4",
-            "custom_provider_id": "my-azure-provider",
-            "input_cost": 0.025,
-            "output_cost": 0.075
-          }'
-        ```
-        
+        Create a new custom model or update an existing one (upsert by `model_name`). Custom models allow organization-specific configurations with custom pricing, capabilities, and provider associations.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         model_name : str
-            Unique model name within your organization. This will be used to reference the model in API calls.
-        
+            Unique model name. Used to reference the model in API calls.
+
         base_model_name : typing.Optional[str]
-            Base model to inherit properties from. Can be a global model (e.g., "gpt-4") or another custom model.
-        
+            Base model to inherit properties from.
+
         display_name : typing.Optional[str]
-            Human-readable display name for the model.
-        
-        custom_provider_id : typing.Optional[CreateCustomModelRequestCustomProviderId]
-            ID or provider_id of the custom provider to associate with this model. See Custom Providers.
-        
-        provider_id : typing.Optional[CreateCustomModelRequestProviderId]
-            Alternative to custom_provider_id. Either one can be used.
-        
+            Human-readable display name.
+
+        custom_provider_id : typing.Optional[str]
+            ID of the custom provider to associate.
+
+        provider_id : typing.Optional[str]
+            Alternative to `custom_provider_id`.
+
         input_cost : typing.Optional[float]
-            Cost per 1M input tokens in USD.
-        
+            Cost per 1M input tokens (USD).
+
         output_cost : typing.Optional[float]
-            Cost per 1M output tokens in USD.
-        
+            Cost per 1M output tokens (USD).
+
         cache_hit_input_cost : typing.Optional[float]
-            Cost per 1M cached input tokens in USD.
-        
+            Cost per 1M cached input tokens (USD).
+
         cache_creation_input_cost : typing.Optional[float]
-            Cost per 1M cache creation tokens in USD.
-        
+            Cost per 1M cache creation tokens (USD).
+
         max_context_window : typing.Optional[int]
-            Maximum context window size for the model.
-        
+            Maximum context window size.
+
         streaming_support : typing.Optional[int]
-            Streaming support. 0 for no, 1 for yes.
-        
+            Streaming support. `0` = no, `1` = yes.
+
         function_call : typing.Optional[int]
-            Function calling support. 0 for no, 1 for yes.
-        
+            Function calling support. `0` = no, `1` = yes.
+
         image_support : typing.Optional[int]
-            Image/vision support. 0 for no, 1 for yes.
-        
+            Image/vision support. `0` = no, `1` = yes.
+
         supported_params_override : typing.Optional[typing.Dict[str, typing.Any]]
-            Override UI parameter support for this model in the Playground. See the model detail endpoint for current values.
-        
+            Override UI parameter support for Playground.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[CreateCustomModelResponse]
-            Successful response for Create custom model
+            Created/updated model.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/models/",
@@ -632,12 +236,8 @@ class RawModelsClient:
                 "model_name": model_name,
                 "base_model_name": base_model_name,
                 "display_name": display_name,
-                "custom_provider_id": convert_and_respect_annotation_metadata(
-                    object_=custom_provider_id, annotation=CreateCustomModelRequestCustomProviderId, direction="write"
-                ),
-                "provider_id": convert_and_respect_annotation_metadata(
-                    object_=provider_id, annotation=CreateCustomModelRequestProviderId, direction="write"
-                ),
+                "custom_provider_id": custom_provider_id,
+                "provider_id": provider_id,
                 "input_cost": input_cost,
                 "output_cost": output_cost,
                 "cache_hit_input_cost": cache_hit_input_cost,
@@ -650,6 +250,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -664,6 +265,17 @@ class RawModelsClient:
                     ),
                 )
                 return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 401:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
@@ -681,136 +293,41 @@ class RawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[RetrieveCustomModelResponse]:
         """
-        Retrieve a specific model by its model name. Returns detailed configuration including associated provider and supported parameters.
-        
-        <Note>
-        **Permissions**: Global models are accessible by anyone. Custom models are only accessible by the owning organization.
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `model_name` *string* **required**: The model's unique name. Can include slashes (e.g., `openai/gpt-4`).
-          
-          
-        **Example**
-        
-        ```
-          my-custom-gpt-4
-          ```
-        
-        
-        ## Response
-        
-        Returns the model object with full configuration details.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-custom-gpt-4",
-          "model_name": "my-custom-gpt-4",
-          "display_name": "My Custom GPT-4",
-          "base_model_name": "gpt-4",
-          "affiliation_category": "custom",
-          "is_called_by_custom_name": false,
-          "input_cost": 0.025,
-          "output_cost": 0.075,
-          "cache_hit_input_cost": 0.0,
-          "cache_creation_input_cost": 0.0,
-          "max_context_window": 8192,
-          "streaming_support": 1,
-          "function_call": 1,
-          "image_support": 0,
-          "source": "db",
-          "provider": {
-            "id": "my-custom-provider",
-            "provider_id": "my-custom-provider",
-            "provider_name": "My Custom Provider",
-            "organization_id": 123
-          }
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "detail": "Cannot access objects owned by others"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        model_name = "my-custom-gpt-4"
-        url = f"https://api.respan.ai/api/models/{model_name}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const modelName = 'my-custom-gpt-4';
-        const url = `https://api.respan.ai/api/models/${modelName}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/models/my-custom-gpt-4/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve a model by name. Global models are accessible by anyone. Custom models are only accessible by the owning organization.
+
         Parameters
         ----------
         model_name : str
             The model's unique name. Can include slashes (e.g., openai/gpt-4).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve custom model
+        HttpResponse[RetrieveCustomModelResponse]
+            Model details.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveCustomModelResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveCustomModelResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -826,102 +343,39 @@ class RawModelsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
-        Delete a specific custom model from your organization.
-        
-        <Note>
-        **Important**: This action is permanent and cannot be undone. Only custom models (`source: "db"`) can be deleted. Hardcoded models synced from code cannot be deleted as they will be recreated on the next deployment.
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `model_name` *string* **required**: The model's unique name to delete.
-          
-          
-        **Example**
-        
-        ```
-          my-custom-gpt-4
-          ```
-        
-        
-        ## Response
-        
-        Returns no content on successful deletion.
-        
-        
-        ```text 204 No Content
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "detail": "Cannot delete hardcoded models. They are synced from code and will be recreated on next deployment. Only database-only models can be deleted."
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        model_name = "my-custom-gpt-4"
-        url = f"https://api.respan.ai/api/models/{model_name}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(f"Status code: {response.status_code}")
-        ```
-        
-        ```typescript TypeScript
-        const modelName = 'my-custom-gpt-4';
-        const url = `https://api.respan.ai/api/models/${modelName}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: headers
-        });
-        
-        console.log(`Status code: ${response.status}`);
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/models/my-custom-gpt-4/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Delete a custom model. Only custom models (`source: "db"`) can be deleted. This action is permanent.
+
         Parameters
         ----------
         model_name : str
             The model's unique name to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -929,6 +383,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -936,6 +393,17 @@ class RawModelsClient:
                 return HttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -954,8 +422,10 @@ class RawModelsClient:
         self,
         model_name: str,
         *,
+        authorization: str,
         display_name: typing.Optional[str] = OMIT,
-        custom_provider_id: typing.Optional[UpdateCustomModelRequestCustomProviderId] = OMIT,
+        base_model_name: typing.Optional[str] = OMIT,
+        custom_provider_id: typing.Optional[str] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
         output_cost: typing.Optional[float] = OMIT,
         cache_hit_input_cost: typing.Optional[float] = OMIT,
@@ -968,255 +438,60 @@ class RawModelsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateCustomModelResponse]:
         """
-        Update a specific custom model. Only the provided fields will be updated - other fields remain unchanged.
-        
-        <Note>
-        **Restrictions**: 
-        - Only custom models can be updated (not global models)
-        - The `model_name` field is read-only and cannot be changed
-        - Only the owning organization can update their custom models
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `model_name` *string* **required**: The model's unique name to update.
-          
-          
-        **Example**
-        
-        ```
-          my-custom-gpt-4
-          ```
-        
-        
-        ## Request body
-        
-        All fields are optional. Only provide the fields you want to update.
-        
-        
-        - `display_name` *string*: Human-readable display name for the model.
-          
-          
-        **Example**
-        
-        ```json
-          "display_name": "My Updated Custom GPT-4"
-          ```
-        
-        
-        - `custom_provider_id` *integer | string*: ID or `provider_id` of the custom provider to associate with this model.
-        
-        
-        ### Pricing
-        
-        
-        - `input_cost` *float*: Cost per 1M input tokens in USD.
-          
-          
-        **Example**
-        
-        ```json
-          "input_cost": 0.030
-          ```
-        
-        
-        - `output_cost` *float*: Cost per 1M output tokens in USD.
-        
-        
-        - `cache_hit_input_cost` *float*: Cost per 1M cached input tokens in USD.
-        
-        
-        - `cache_creation_input_cost` *float*: Cost per 1M cache creation tokens in USD.
-        
-        
-        ### Capabilities
-        
-        
-        - `max_context_window` *integer*: Maximum context window size for the model.
-        
-        
-        - `streaming_support` *integer*: Streaming support. `0` for no, `1` for yes.
-        
-        
-        - `function_call` *integer*: Function calling support. `0` for no, `1` for yes.
-        
-        
-        - `image_support` *integer*: Image/vision support. `0` for no, `1` for yes.
-        
-        
-        - `supported_params_override` *object*: Partial override of UI parameter support. New overrides are merged with existing ones.
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "supported_params_override": {
-              "temperature": {
-                "name": "temperature",
-                "type": "number",
-                "default": 0.7,
-                "min": 0,
-                "max": 1.5
-              }
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the updated model object.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-custom-gpt-4",
-          "model_name": "my-custom-gpt-4",
-          "display_name": "My Updated Custom GPT-4",
-          "base_model_name": "gpt-4",
-          "affiliation_category": "custom",
-          "input_cost": 0.030,
-          "output_cost": 0.075,
-          "max_context_window": 8192,
-          "streaming_support": 1,
-          "function_call": 1,
-          "image_support": 0,
-          "source": "db",
-          "provider": {
-            "id": "my-custom-provider",
-            "provider_id": "my-custom-provider",
-            "provider_name": "My Custom Provider",
-            "organization_id": 123
-          }
-        }
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "detail": "Cannot modify hardcoded models. They are synced from code and will be overwritten on next deployment. Only database-only models can be modified."
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        model_name = "my-custom-gpt-4"
-        url = f"https://api.respan.ai/api/models/{model_name}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "display_name": "My Updated Custom GPT-4",
-            "input_cost": 0.030
-        }
-        
-        response = requests.patch(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const modelName = 'my-custom-gpt-4';
-        const url = `https://api.respan.ai/api/models/${modelName}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            display_name: 'My Updated Custom GPT-4',
-            input_cost: 0.030
-        };
-        
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/models/my-custom-gpt-4/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "display_name": "My Updated Custom GPT-4",
-            "input_cost": 0.030
-          }'
-        ```
-        
+        Update a custom model. Only provided fields are updated. The `model_name` field is read-only. Only the owning organization can update their custom models.
+
         Parameters
         ----------
         model_name : str
             The model's unique name to update.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         display_name : typing.Optional[str]
-            Human-readable display name for the model.
-        
-        custom_provider_id : typing.Optional[UpdateCustomModelRequestCustomProviderId]
-            ID or provider_id of the custom provider to associate with this model.
-        
+            Display name.
+
+        base_model_name : typing.Optional[str]
+            Base model.
+
+        custom_provider_id : typing.Optional[str]
+            Custom provider ID.
+
         input_cost : typing.Optional[float]
-            Cost per 1M input tokens in USD.
-        
+            Cost per 1M input tokens (USD).
+
         output_cost : typing.Optional[float]
-            Cost per 1M output tokens in USD.
-        
+            Cost per 1M output tokens (USD).
+
         cache_hit_input_cost : typing.Optional[float]
-            Cost per 1M cached input tokens in USD.
-        
+
         cache_creation_input_cost : typing.Optional[float]
-            Cost per 1M cache creation tokens in USD.
-        
+
         max_context_window : typing.Optional[int]
-            Maximum context window size for the model.
-        
+
         streaming_support : typing.Optional[int]
-            Streaming support. 0 for no, 1 for yes.
-        
+
         function_call : typing.Optional[int]
-            Function calling support. 0 for no, 1 for yes.
-        
+
         image_support : typing.Optional[int]
-            Image/vision support. 0 for no, 1 for yes.
-        
+
         supported_params_override : typing.Optional[typing.Dict[str, typing.Any]]
-            Partial override of UI parameter support. New overrides are merged with existing ones.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[UpdateCustomModelResponse]
-            Successful response for Update custom model
+            Updated model.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="PATCH",
             json={
                 "display_name": display_name,
-                "custom_provider_id": convert_and_respect_annotation_metadata(
-                    object_=custom_provider_id, annotation=UpdateCustomModelRequestCustomProviderId, direction="write"
-                ),
+                "base_model_name": base_model_name,
+                "custom_provider_id": custom_provider_id,
                 "input_cost": input_cost,
                 "output_cost": output_cost,
                 "cache_hit_input_cost": cache_hit_input_cost,
@@ -1229,6 +504,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1254,105 +530,55 @@ class RawModelsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_custom_providers(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[typing.List[ListCustomProvidersResponseItem]]:
         """
-        Retrieve all custom providers for your organization. Custom providers allow you to configure custom LLM API endpoints with your own credentials and settings.
-        
-        <Note>
-        **Sensitive fields**: The `api_key` and `extra_kwargs` fields are write-only and never returned in API responses for security reasons.
-        </Note>
-        
-        ## Response
-        
-        Returns an array of custom provider objects.
-        
-        
-        ```json 200 OK
-        [
-          {
-            "id": "my-azure-provider",
-            "provider_id": "my-azure-provider",
-            "provider_name": "My Azure Provider",
-            "created_at": "2024-01-15T10:30:00Z",
-            "updated_at": "2024-01-15T10:30:00Z"
-          },
-          {
-            "id": "my-openai-provider",
-            "provider_id": "my-openai-provider",
-            "provider_name": "My OpenAI Provider",
-            "created_at": "2024-01-16T14:20:00Z",
-            "updated_at": "2024-01-16T14:20:00Z"
-          }
-        ]
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/providers/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/providers/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/providers/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List all custom providers. The `api_key` and `extra_kwargs` fields are write-only and never returned for security.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List custom providers
+        HttpResponse[typing.List[ListCustomProvidersResponseItem]]
+            List of providers.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/providers/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    typing.List[ListCustomProvidersResponseItem],
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=typing.List[ListCustomProvidersResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1376,6 +602,7 @@ class RawModelsClient:
     def create_custom_provider(
         self,
         *,
+        authorization: str,
         provider_id: str,
         provider_name: str,
         api_key: typing.Optional[str] = OMIT,
@@ -1383,188 +610,32 @@ class RawModelsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateCustomProviderResponse]:
         """
-        Create a new custom provider or update an existing one (upsert by `provider_id`). Custom providers allow you to configure custom LLM API endpoints with your own credentials.
-        
-        <Note>
-        **Upsert behavior**: If a provider with the same `provider_id` already exists in your organization, it will be updated with the new values.
-        </Note>
-        
-        <Note>
-        **Write-only fields**: The `api_key` and `extra_kwargs` fields are accepted in requests but never returned in responses for security reasons.
-        </Note>
-        
-        ## Request body
-        
-        
-        - `provider_id` *string* **required**: Unique provider identifier within your organization.
-          
-          
-        **Example**
-        
-        ```json
-          "provider_id": "my-azure-provider"
-          ```
-        
-        
-        - `provider_name` *string* **required**: Human-readable provider name.
-          
-          
-        **Example**
-        
-        ```json
-          "provider_name": "My Azure Provider"
-          ```
-        
-        
-        - `api_key` *string*: API key for the provider (write-only, never returned in responses).
-          
-          
-        **Example**
-        
-        ```json
-          "api_key": "your-api-key-here"
-          ```
-        
-        
-        - `extra_kwargs` *object*: Additional provider configuration (write-only, never returned in responses).
-          
-          
-          
-        **Common fields**
-        
-        - `base_url` (string): Custom API base URL
-          - `timeout` (integer): Request timeout in seconds
-          - `temperature` (float): Default temperature setting
-          - `max_tokens` (integer): Default max tokens
-        
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "extra_kwargs": {
-              "base_url": "https://my-azure-endpoint.openai.azure.com",
-              "timeout": 60
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the created or updated provider object (without sensitive fields).
-        
-        
-        ```json 201 Created
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "My Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T10:30:00Z"
-        }
-        ```
-        
-        ```json 200 OK (Updated)
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "My Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T12:00:00Z"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/providers/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "provider_id": "my-azure-provider",
-            "provider_name": "My Azure Provider",
-            "api_key": "your-api-key",
-            "extra_kwargs": {
-                "base_url": "https://my-azure-endpoint.openai.azure.com"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/providers/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            provider_id: 'my-azure-provider',
-            provider_name: 'My Azure Provider',
-            api_key: 'your-api-key',
-            extra_kwargs: {
-                base_url: 'https://my-azure-endpoint.openai.azure.com'
-            }
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/providers/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "provider_id": "my-azure-provider",
-            "provider_name": "My Azure Provider",
-            "api_key": "your-api-key",
-            "extra_kwargs": {
-              "base_url": "https://my-azure-endpoint.openai.azure.com"
-            }
-          }'
-        ```
-        
+        Create a new custom provider or update an existing one (upsert by `provider_id`). The `api_key` and `extra_kwargs` fields are write-only and never returned for security.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         provider_id : str
-            Unique provider identifier within your organization.
-        
+            Unique provider identifier.
+
         provider_name : str
             Human-readable provider name.
-        
+
         api_key : typing.Optional[str]
-            API key for the provider (write-only, never returned in responses).
-        
+            API key for the provider (write-only, never returned).
+
         extra_kwargs : typing.Optional[typing.Dict[str, typing.Any]]
-            Additional provider configuration (write-only, never returned in responses).
-        
+            Additional provider config (write-only). Common fields: `base_url`, `timeout`, `temperature`, `max_tokens`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[CreateCustomProviderResponse]
-            Successful response for Create custom provider
+            Created/updated provider.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/providers/",
@@ -1577,6 +648,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1608,114 +680,41 @@ class RawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[RetrieveCustomProviderResponse]:
         """
-        Retrieve a specific custom provider by its primary key ID.
-        
-        <Note>
-        **Sensitive fields**: The `api_key` and `extra_kwargs` fields are never returned in API responses for security reasons.
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `provider_id` *integer* **required**: The provider's primary key ID (numeric database ID).
-          
-          
-        **Example**
-        
-        ```
-          123
-          ```
-        
-        
-        ## Response
-        
-        Returns the provider object without sensitive fields.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "My Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T10:30:00Z"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        provider_pk = 123
-        url = f"https://api.respan.ai/api/providers/{provider_pk}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const providerPk = 123;
-        const url = `https://api.respan.ai/api/providers/${providerPk}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/providers/123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve a custom provider by ID. Sensitive fields (`api_key`, `extra_kwargs`) are never returned. The `api_key` and `extra_kwargs` fields are write-only and never returned.
+
         Parameters
         ----------
         provider_id : int
             The provider's primary key ID (numeric database ID).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve custom provider
+        HttpResponse[RetrieveCustomProviderResponse]
+            Provider details.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveCustomProviderResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveCustomProviderResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1731,105 +730,39 @@ class RawModelsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
-        Delete a specific custom provider from your organization.
-        
-        <Note>
-        **Important**: 
-        - This action is permanent and cannot be undone
-        - Managed providers (`is_managed: true`) cannot be deleted as they are managed by Respan
-        - Deleting a provider may affect models that reference it
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `provider_id` *integer* **required**: The provider's primary key ID to delete.
-          
-          
-        **Example**
-        
-        ```
-          123
-          ```
-        
-        
-        ## Response
-        
-        Returns no content on successful deletion.
-        
-        
-        ```text 204 No Content
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "error": "Cannot delete managed provider. This provider is managed by Respan and cannot be deleted."
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        provider_pk = 123
-        url = f"https://api.respan.ai/api/providers/{provider_pk}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(f"Status code: {response.status_code}")
-        ```
-        
-        ```typescript TypeScript
-        const providerPk = 123;
-        const url = `https://api.respan.ai/api/providers/${providerPk}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: headers
-        });
-        
-        console.log(`Status code: ${response.status}`);
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/providers/123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Delete a custom provider. Managed providers cannot be deleted. Deleting a provider may affect models that reference it. This action is permanent.
+
         Parameters
         ----------
         provider_id : int
             The provider's primary key ID to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -1837,6 +770,9 @@ class RawModelsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1844,6 +780,17 @@ class RawModelsClient:
                 return HttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1862,174 +809,39 @@ class RawModelsClient:
         self,
         provider_id: int,
         *,
+        authorization: str,
         provider_name: typing.Optional[str] = OMIT,
         api_key: typing.Optional[str] = OMIT,
         extra_kwargs: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateCustomProviderResponse]:
         """
-        Update a specific custom provider. Only the provided fields will be updated - other fields remain unchanged.
-        
-        <Note>
-        **Restrictions**: 
-        - The `provider_id` field is read-only and cannot be changed
-        - Only the owning organization can update their custom providers
-        - Managed providers (`is_managed: true`) cannot have critical fields modified
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `provider_id` *integer* **required**: The provider's primary key ID to update.
-          
-          
-        **Example**
-        
-        ```
-          123
-          ```
-        
-        
-        ## Request body
-        
-        All fields are optional. Only provide the fields you want to update.
-        
-        
-        - `provider_name` *string*: Human-readable provider name.
-          
-          
-        **Example**
-        
-        ```json
-          "provider_name": "Updated Azure Provider"
-          ```
-        
-        
-        - `api_key` *string*: API key for the provider (write-only, never returned in responses).
-          
-          
-        **Example**
-        
-        ```json
-          "api_key": "new-api-key"
-          ```
-        
-        
-        - `extra_kwargs` *object*: Additional provider configuration (write-only, never returned in responses).
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "extra_kwargs": {
-              "base_url": "https://updated-endpoint.openai.azure.com",
-              "timeout": 90
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the updated provider object without sensitive fields.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "Updated Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T12:00:00Z"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        provider_pk = 123
-        url = f"https://api.respan.ai/api/providers/{provider_pk}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "provider_name": "Updated Azure Provider",
-            "api_key": "new-api-key"
-        }
-        
-        response = requests.patch(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const providerPk = 123;
-        const url = `https://api.respan.ai/api/providers/${providerPk}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            provider_name: 'Updated Azure Provider',
-            api_key: 'new-api-key'
-        };
-        
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/providers/123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "provider_name": "Updated Azure Provider",
-            "api_key": "new-api-key"
-          }'
-        ```
-        
+        Update a custom provider. Only provided fields are updated. The `provider_id` is read-only. Managed providers cannot have critical fields modified.
+
         Parameters
         ----------
         provider_id : int
             The provider's primary key ID to update.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         provider_name : typing.Optional[str]
-            Human-readable provider name.
-        
+            Provider name.
+
         api_key : typing.Optional[str]
-            API key for the provider (write-only, never returned in responses).
-        
+            API key (write-only).
+
         extra_kwargs : typing.Optional[typing.Dict[str, typing.Any]]
-            Additional provider configuration (write-only, never returned in responses).
-        
+            Additional config (write-only).
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[UpdateCustomProviderResponse]
-            Successful response for Update custom provider
+            Updated provider.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
@@ -2041,6 +853,7 @@ class RawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2066,6 +879,17 @@ class RawModelsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -2077,115 +901,38 @@ class AsyncRawModelsClient:
         self._client_wrapper = client_wrapper
 
     async def list_models(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[typing.List[ListModelsResponseItem]]:
         """
-        - *array*: A list of models.
-
-        **Example**
-
-        ```json
-        {
-            "models": [
-               {
-                "model_name":"gpt-3.5-turbo",
-                "max_context_window":4096,
-                "input_cost":0.5,
-                "output_cost":0.1,
-                "rate_limit":30000,
-                "provider": {
-                    "provider_name": "OpenAI",
-                    "provider_id": "openai",
-                    "moderation": "Filtered",
-                    "credential_fields": [
-                        "api_key" // The API key for the provider
-                    ]
-                }
-               },
-               // ... other models ...
-            ]
-        }
-        ```
-
-        ## Model parameters
-
-
-        - *string*: The name used in `model` parameter for calling the Respan [chat completion](/api-reference/develop/gateway/create-chat-completion) endpoint.
-
-
-        - *number*: The maximum number of tokens the model can process in one API call.
-
-
-        - *number*: Cost in US dollars for 1 million input tokens.
-
-
-        - *number*: Cost in US dollars for 1 million output tokens.
-
-
-        - *number*: The rate limit for calling this model with Respan.
-
-
-        - *object*: The provider of the model.
-
-        **Properties**
-
-
-        - *string*: The name of the provider.
-
-
-        - *string*: The ID of the provider.
-
-
-        - *string*: The moderation level of the provider. Possible values: `Filtered`, `Unfiltered`.
-
-
-        - *array*: The fields required to authenticate with the provider.
-
-
-        ```json
-        {
-            "models": [
-               {
-                "model_name":"gpt-3.5-turbo",
-                "max_context_window":4096,
-                "input_cost":0.5,
-                "output_cost":0.1,
-                "rate_limit":30000,
-                "provider": {
-                    "provider_name": "OpenAI",
-                    "provider_id": "openai",
-                    "moderation": "Filtered",
-                    "credential_fields": [
-                        "api_key" // The API key for the provider
-                    ]
-                }
-               },
-               // ... other models ...
-            ]
-        }
-        ```
+        List all available models including pricing, context window, and provider info.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List models
+        AsyncHttpResponse[typing.List[ListModelsResponseItem]]
+            List of models.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/models/public",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    typing.List[ListModelsResponseItem],
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=typing.List[ListModelsResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -2209,135 +956,32 @@ class AsyncRawModelsClient:
     async def list_custom_models(
         self,
         *,
+        authorization: str,
         sort_by: typing.Optional[str] = None,
         all_: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[typing.List[ListCustomModelsResponseItem]]:
         """
-        Retrieve all models accessible to your organization, including both global models (shared across all organizations) and your custom models.
-        
-        ## Query parameters
-        
-        
-        - `sort_by` *string*: Field to sort by.
-          
-          
-        **Example**
-        
-        ```
-          ?sort_by=model_name
-          ```
-        
-        
-        - `all` *boolean*: If `true`, returns all models without pagination.
-        
-        
-        ## Response
-        
-        Returns an array of model objects with their configurations and associated providers.
-        
-        **Model types:**
-        - **Global models** (`affiliation_category: "respan"`): Shared across all organizations
-        - **Custom models** (`affiliation_category: "custom"`): Organization-specific models
-        
-        
-        ```json 200 OK
-        [
-          {
-            "id": "my-custom-gpt-4",
-            "model_name": "my-custom-gpt-4",
-            "display_name": "My Custom GPT-4",
-            "base_model_name": "gpt-4",
-            "affiliation_category": "custom",
-            "is_called_by_custom_name": false,
-            "input_cost": 0.03,
-            "output_cost": 0.06,
-            "cache_hit_input_cost": 0.0,
-            "cache_creation_input_cost": 0.0,
-            "max_context_window": 8192,
-            "streaming_support": 1,
-            "function_call": 1,
-            "image_support": 0,
-            "source": "db",
-            "provider": {
-              "id": "my-custom-provider",
-              "provider_id": "my-custom-provider",
-              "provider_name": "My Custom Provider",
-              "organization_id": 123
-            }
-          },
-          {
-            "id": "openai/gpt-4",
-            "model_name": "openai/gpt-4",
-            "display_name": "GPT-4",
-            "affiliation_category": "respan",
-            "input_cost": 0.03,
-            "output_cost": 0.06,
-            "max_context_window": 8192,
-            "streaming_support": 1,
-            "function_call": 1,
-            "image_support": 0,
-            "source": "hardcoded",
-            "provider": null
-          }
-        ]
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/models/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        params = {"sort_by": "model_name"}
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/models/?sort_by=model_name';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/models/?sort_by=model_name" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List all models accessible to your organization, including global models and custom models.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         sort_by : typing.Optional[str]
             Field to sort by.
-        
+
         all_ : typing.Optional[bool]
             If true, returns all models without pagination.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List custom models
+        AsyncHttpResponse[typing.List[ListCustomModelsResponseItem]]
+            List of models.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/models/",
@@ -2346,14 +990,17 @@ class AsyncRawModelsClient:
                 "sort_by": sort_by,
                 "all": all_,
             },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    typing.List[ListCustomModelsResponseItem],
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=typing.List[ListCustomModelsResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -2377,11 +1024,12 @@ class AsyncRawModelsClient:
     async def create_custom_model(
         self,
         *,
+        authorization: str,
         model_name: str,
         base_model_name: typing.Optional[str] = OMIT,
         display_name: typing.Optional[str] = OMIT,
-        custom_provider_id: typing.Optional[CreateCustomModelRequestCustomProviderId] = OMIT,
-        provider_id: typing.Optional[CreateCustomModelRequestProviderId] = OMIT,
+        custom_provider_id: typing.Optional[str] = OMIT,
+        provider_id: typing.Optional[str] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
         output_cost: typing.Optional[float] = OMIT,
         cache_hit_input_cost: typing.Optional[float] = OMIT,
@@ -2394,285 +1042,62 @@ class AsyncRawModelsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateCustomModelResponse]:
         """
-        Create a new custom model or update an existing one (upsert by `model_name`). Custom models allow you to define organization-specific configurations with custom pricing, capabilities, and provider associations.
-        
-        <Note>
-        **Upsert behavior**: If a model with the same `model_name` already exists in your organization, it will be updated with the new values.
-        </Note>
-        
-        ## Request body
-        
-        
-        - `model_name` *string* **required**: Unique model name within your organization. This will be used to reference the model in API calls.
-          
-          
-        **Example**
-        
-        ```json
-          "model_name": "my-custom-gpt-4"
-          ```
-        
-        
-        - `base_model_name` *string*: Base model to inherit properties from. Can be a global model (e.g., `"gpt-4"`) or another custom model.
-          
-          
-        **Example**
-        
-        ```json
-          "base_model_name": "gpt-4"
-          ```
-        
-        
-        - `display_name` *string*: Human-readable display name for the model.
-          
-          
-        **Example**
-        
-        ```json
-          "display_name": "My Custom GPT-4"
-          ```
-        
-        
-        - `custom_provider_id` *integer | string*: ID or `provider_id` of the custom provider to associate with this model. See [Custom Providers](/api-reference/manage/models/custom-providers/list).
-          
-          
-        **Example**
-        
-        ```json
-          "custom_provider_id": "my-azure-provider"
-          ```
-        
-        
-        - `provider_id` *integer | string*: Alternative to `custom_provider_id`. Either one can be used.
-        
-        
-        ### Pricing
-        
-        
-        - `input_cost` *float*: Cost per 1M input tokens in USD.
-          
-          
-        **Example**
-        
-        ```json
-          "input_cost": 0.025
-          ```
-        
-        
-        - `output_cost` *float*: Cost per 1M output tokens in USD.
-          
-          
-        **Example**
-        
-        ```json
-          "output_cost": 0.075
-          ```
-        
-        
-        - `cache_hit_input_cost` *float*: Cost per 1M cached input tokens in USD.
-        
-        
-        - `cache_creation_input_cost` *float*: Cost per 1M cache creation tokens in USD.
-        
-        
-        ### Capabilities
-        
-        
-        - `max_context_window` *integer*: Maximum context window size for the model.
-          
-          
-        **Example**
-        
-        ```json
-          "max_context_window": 8192
-          ```
-        
-        
-        - `streaming_support` *integer*: Streaming support. `0` for no, `1` for yes.
-        
-        
-        - `function_call` *integer*: Function calling support. `0` for no, `1` for yes.
-        
-        
-        - `image_support` *integer*: Image/vision support. `0` for no, `1` for yes.
-        
-        
-        - `supported_params_override` *object*: Override UI parameter support for this model in the Playground. See the model detail endpoint for current values.
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "supported_params_override": {
-              "temperature": {
-                "name": "temperature",
-                "type": "number",
-                "default": 0.7,
-                "min": 0,
-                "max": 1.5
-              }
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the created or updated model object.
-        
-        
-        ```json 201 Created
-        {
-          "id": "my-custom-gpt-4",
-          "model_name": "my-custom-gpt-4",
-          "display_name": "My Custom GPT-4",
-          "base_model_name": "gpt-4",
-          "affiliation_category": "custom",
-          "is_called_by_custom_name": false,
-          "input_cost": 0.025,
-          "output_cost": 0.075,
-          "cache_hit_input_cost": 0.0,
-          "cache_creation_input_cost": 0.0,
-          "max_context_window": 8192,
-          "streaming_support": 1,
-          "function_call": 1,
-          "image_support": 0,
-          "source": "db",
-          "provider": {
-            "id": "my-custom-provider",
-            "provider_id": "my-custom-provider",
-            "provider_name": "My Custom Provider",
-            "organization_id": 123
-          }
-        }
-        ```
-        
-        ```json 400 Bad Request
-        {
-          "error": "Base model not found"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/models/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "model_name": "my-custom-gpt-4",
-            "base_model_name": "gpt-4",
-            "display_name": "My Custom GPT-4",
-            "custom_provider_id": "my-azure-provider",
-            "input_cost": 0.025,
-            "output_cost": 0.075
-        }
-        
-        response = requests.post(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/models/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            model_name: 'my-custom-gpt-4',
-            base_model_name: 'gpt-4',
-            display_name: 'My Custom GPT-4',
-            custom_provider_id: 'my-azure-provider',
-            input_cost: 0.025,
-            output_cost: 0.075
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/models/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "model_name": "my-custom-gpt-4",
-            "base_model_name": "gpt-4",
-            "display_name": "My Custom GPT-4",
-            "custom_provider_id": "my-azure-provider",
-            "input_cost": 0.025,
-            "output_cost": 0.075
-          }'
-        ```
-        
+        Create a new custom model or update an existing one (upsert by `model_name`). Custom models allow organization-specific configurations with custom pricing, capabilities, and provider associations.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         model_name : str
-            Unique model name within your organization. This will be used to reference the model in API calls.
-        
+            Unique model name. Used to reference the model in API calls.
+
         base_model_name : typing.Optional[str]
-            Base model to inherit properties from. Can be a global model (e.g., "gpt-4") or another custom model.
-        
+            Base model to inherit properties from.
+
         display_name : typing.Optional[str]
-            Human-readable display name for the model.
-        
-        custom_provider_id : typing.Optional[CreateCustomModelRequestCustomProviderId]
-            ID or provider_id of the custom provider to associate with this model. See Custom Providers.
-        
-        provider_id : typing.Optional[CreateCustomModelRequestProviderId]
-            Alternative to custom_provider_id. Either one can be used.
-        
+            Human-readable display name.
+
+        custom_provider_id : typing.Optional[str]
+            ID of the custom provider to associate.
+
+        provider_id : typing.Optional[str]
+            Alternative to `custom_provider_id`.
+
         input_cost : typing.Optional[float]
-            Cost per 1M input tokens in USD.
-        
+            Cost per 1M input tokens (USD).
+
         output_cost : typing.Optional[float]
-            Cost per 1M output tokens in USD.
-        
+            Cost per 1M output tokens (USD).
+
         cache_hit_input_cost : typing.Optional[float]
-            Cost per 1M cached input tokens in USD.
-        
+            Cost per 1M cached input tokens (USD).
+
         cache_creation_input_cost : typing.Optional[float]
-            Cost per 1M cache creation tokens in USD.
-        
+            Cost per 1M cache creation tokens (USD).
+
         max_context_window : typing.Optional[int]
-            Maximum context window size for the model.
-        
+            Maximum context window size.
+
         streaming_support : typing.Optional[int]
-            Streaming support. 0 for no, 1 for yes.
-        
+            Streaming support. `0` = no, `1` = yes.
+
         function_call : typing.Optional[int]
-            Function calling support. 0 for no, 1 for yes.
-        
+            Function calling support. `0` = no, `1` = yes.
+
         image_support : typing.Optional[int]
-            Image/vision support. 0 for no, 1 for yes.
-        
+            Image/vision support. `0` = no, `1` = yes.
+
         supported_params_override : typing.Optional[typing.Dict[str, typing.Any]]
-            Override UI parameter support for this model in the Playground. See the model detail endpoint for current values.
-        
+            Override UI parameter support for Playground.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[CreateCustomModelResponse]
-            Successful response for Create custom model
+            Created/updated model.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/models/",
@@ -2681,12 +1106,8 @@ class AsyncRawModelsClient:
                 "model_name": model_name,
                 "base_model_name": base_model_name,
                 "display_name": display_name,
-                "custom_provider_id": convert_and_respect_annotation_metadata(
-                    object_=custom_provider_id, annotation=CreateCustomModelRequestCustomProviderId, direction="write"
-                ),
-                "provider_id": convert_and_respect_annotation_metadata(
-                    object_=provider_id, annotation=CreateCustomModelRequestProviderId, direction="write"
-                ),
+                "custom_provider_id": custom_provider_id,
+                "provider_id": provider_id,
                 "input_cost": input_cost,
                 "output_cost": output_cost,
                 "cache_hit_input_cost": cache_hit_input_cost,
@@ -2699,6 +1120,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2713,6 +1135,17 @@ class AsyncRawModelsClient:
                     ),
                 )
                 return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 401:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
@@ -2730,136 +1163,41 @@ class AsyncRawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[RetrieveCustomModelResponse]:
         """
-        Retrieve a specific model by its model name. Returns detailed configuration including associated provider and supported parameters.
-        
-        <Note>
-        **Permissions**: Global models are accessible by anyone. Custom models are only accessible by the owning organization.
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `model_name` *string* **required**: The model's unique name. Can include slashes (e.g., `openai/gpt-4`).
-          
-          
-        **Example**
-        
-        ```
-          my-custom-gpt-4
-          ```
-        
-        
-        ## Response
-        
-        Returns the model object with full configuration details.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-custom-gpt-4",
-          "model_name": "my-custom-gpt-4",
-          "display_name": "My Custom GPT-4",
-          "base_model_name": "gpt-4",
-          "affiliation_category": "custom",
-          "is_called_by_custom_name": false,
-          "input_cost": 0.025,
-          "output_cost": 0.075,
-          "cache_hit_input_cost": 0.0,
-          "cache_creation_input_cost": 0.0,
-          "max_context_window": 8192,
-          "streaming_support": 1,
-          "function_call": 1,
-          "image_support": 0,
-          "source": "db",
-          "provider": {
-            "id": "my-custom-provider",
-            "provider_id": "my-custom-provider",
-            "provider_name": "My Custom Provider",
-            "organization_id": 123
-          }
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "detail": "Cannot access objects owned by others"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        model_name = "my-custom-gpt-4"
-        url = f"https://api.respan.ai/api/models/{model_name}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const modelName = 'my-custom-gpt-4';
-        const url = `https://api.respan.ai/api/models/${modelName}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/models/my-custom-gpt-4/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve a model by name. Global models are accessible by anyone. Custom models are only accessible by the owning organization.
+
         Parameters
         ----------
         model_name : str
             The model's unique name. Can include slashes (e.g., openai/gpt-4).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve custom model
+        AsyncHttpResponse[RetrieveCustomModelResponse]
+            Model details.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveCustomModelResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveCustomModelResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -2875,102 +1213,39 @@ class AsyncRawModelsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_custom_model(
-        self, model_name: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, model_name: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        Delete a specific custom model from your organization.
-        
-        <Note>
-        **Important**: This action is permanent and cannot be undone. Only custom models (`source: "db"`) can be deleted. Hardcoded models synced from code cannot be deleted as they will be recreated on the next deployment.
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `model_name` *string* **required**: The model's unique name to delete.
-          
-          
-        **Example**
-        
-        ```
-          my-custom-gpt-4
-          ```
-        
-        
-        ## Response
-        
-        Returns no content on successful deletion.
-        
-        
-        ```text 204 No Content
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "detail": "Cannot delete hardcoded models. They are synced from code and will be recreated on next deployment. Only database-only models can be deleted."
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        model_name = "my-custom-gpt-4"
-        url = f"https://api.respan.ai/api/models/{model_name}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(f"Status code: {response.status_code}")
-        ```
-        
-        ```typescript TypeScript
-        const modelName = 'my-custom-gpt-4';
-        const url = `https://api.respan.ai/api/models/${modelName}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: headers
-        });
-        
-        console.log(`Status code: ${response.status}`);
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/models/my-custom-gpt-4/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Delete a custom model. Only custom models (`source: "db"`) can be deleted. This action is permanent.
+
         Parameters
         ----------
         model_name : str
             The model's unique name to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -2978,6 +1253,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2985,6 +1263,17 @@ class AsyncRawModelsClient:
                 return AsyncHttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -3003,8 +1292,10 @@ class AsyncRawModelsClient:
         self,
         model_name: str,
         *,
+        authorization: str,
         display_name: typing.Optional[str] = OMIT,
-        custom_provider_id: typing.Optional[UpdateCustomModelRequestCustomProviderId] = OMIT,
+        base_model_name: typing.Optional[str] = OMIT,
+        custom_provider_id: typing.Optional[str] = OMIT,
         input_cost: typing.Optional[float] = OMIT,
         output_cost: typing.Optional[float] = OMIT,
         cache_hit_input_cost: typing.Optional[float] = OMIT,
@@ -3017,255 +1308,60 @@ class AsyncRawModelsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateCustomModelResponse]:
         """
-        Update a specific custom model. Only the provided fields will be updated - other fields remain unchanged.
-        
-        <Note>
-        **Restrictions**: 
-        - Only custom models can be updated (not global models)
-        - The `model_name` field is read-only and cannot be changed
-        - Only the owning organization can update their custom models
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `model_name` *string* **required**: The model's unique name to update.
-          
-          
-        **Example**
-        
-        ```
-          my-custom-gpt-4
-          ```
-        
-        
-        ## Request body
-        
-        All fields are optional. Only provide the fields you want to update.
-        
-        
-        - `display_name` *string*: Human-readable display name for the model.
-          
-          
-        **Example**
-        
-        ```json
-          "display_name": "My Updated Custom GPT-4"
-          ```
-        
-        
-        - `custom_provider_id` *integer | string*: ID or `provider_id` of the custom provider to associate with this model.
-        
-        
-        ### Pricing
-        
-        
-        - `input_cost` *float*: Cost per 1M input tokens in USD.
-          
-          
-        **Example**
-        
-        ```json
-          "input_cost": 0.030
-          ```
-        
-        
-        - `output_cost` *float*: Cost per 1M output tokens in USD.
-        
-        
-        - `cache_hit_input_cost` *float*: Cost per 1M cached input tokens in USD.
-        
-        
-        - `cache_creation_input_cost` *float*: Cost per 1M cache creation tokens in USD.
-        
-        
-        ### Capabilities
-        
-        
-        - `max_context_window` *integer*: Maximum context window size for the model.
-        
-        
-        - `streaming_support` *integer*: Streaming support. `0` for no, `1` for yes.
-        
-        
-        - `function_call` *integer*: Function calling support. `0` for no, `1` for yes.
-        
-        
-        - `image_support` *integer*: Image/vision support. `0` for no, `1` for yes.
-        
-        
-        - `supported_params_override` *object*: Partial override of UI parameter support. New overrides are merged with existing ones.
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "supported_params_override": {
-              "temperature": {
-                "name": "temperature",
-                "type": "number",
-                "default": 0.7,
-                "min": 0,
-                "max": 1.5
-              }
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the updated model object.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-custom-gpt-4",
-          "model_name": "my-custom-gpt-4",
-          "display_name": "My Updated Custom GPT-4",
-          "base_model_name": "gpt-4",
-          "affiliation_category": "custom",
-          "input_cost": 0.030,
-          "output_cost": 0.075,
-          "max_context_window": 8192,
-          "streaming_support": 1,
-          "function_call": 1,
-          "image_support": 0,
-          "source": "db",
-          "provider": {
-            "id": "my-custom-provider",
-            "provider_id": "my-custom-provider",
-            "provider_name": "My Custom Provider",
-            "organization_id": 123
-          }
-        }
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "detail": "Cannot modify hardcoded models. They are synced from code and will be overwritten on next deployment. Only database-only models can be modified."
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        model_name = "my-custom-gpt-4"
-        url = f"https://api.respan.ai/api/models/{model_name}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "display_name": "My Updated Custom GPT-4",
-            "input_cost": 0.030
-        }
-        
-        response = requests.patch(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const modelName = 'my-custom-gpt-4';
-        const url = `https://api.respan.ai/api/models/${modelName}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            display_name: 'My Updated Custom GPT-4',
-            input_cost: 0.030
-        };
-        
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/models/my-custom-gpt-4/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "display_name": "My Updated Custom GPT-4",
-            "input_cost": 0.030
-          }'
-        ```
-        
+        Update a custom model. Only provided fields are updated. The `model_name` field is read-only. Only the owning organization can update their custom models.
+
         Parameters
         ----------
         model_name : str
             The model's unique name to update.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         display_name : typing.Optional[str]
-            Human-readable display name for the model.
-        
-        custom_provider_id : typing.Optional[UpdateCustomModelRequestCustomProviderId]
-            ID or provider_id of the custom provider to associate with this model.
-        
+            Display name.
+
+        base_model_name : typing.Optional[str]
+            Base model.
+
+        custom_provider_id : typing.Optional[str]
+            Custom provider ID.
+
         input_cost : typing.Optional[float]
-            Cost per 1M input tokens in USD.
-        
+            Cost per 1M input tokens (USD).
+
         output_cost : typing.Optional[float]
-            Cost per 1M output tokens in USD.
-        
+            Cost per 1M output tokens (USD).
+
         cache_hit_input_cost : typing.Optional[float]
-            Cost per 1M cached input tokens in USD.
-        
+
         cache_creation_input_cost : typing.Optional[float]
-            Cost per 1M cache creation tokens in USD.
-        
+
         max_context_window : typing.Optional[int]
-            Maximum context window size for the model.
-        
+
         streaming_support : typing.Optional[int]
-            Streaming support. 0 for no, 1 for yes.
-        
+
         function_call : typing.Optional[int]
-            Function calling support. 0 for no, 1 for yes.
-        
+
         image_support : typing.Optional[int]
-            Image/vision support. 0 for no, 1 for yes.
-        
+
         supported_params_override : typing.Optional[typing.Dict[str, typing.Any]]
-            Partial override of UI parameter support. New overrides are merged with existing ones.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[UpdateCustomModelResponse]
-            Successful response for Update custom model
+            Updated model.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/models/{jsonable_encoder(model_name)}/",
             method="PATCH",
             json={
                 "display_name": display_name,
-                "custom_provider_id": convert_and_respect_annotation_metadata(
-                    object_=custom_provider_id, annotation=UpdateCustomModelRequestCustomProviderId, direction="write"
-                ),
+                "base_model_name": base_model_name,
+                "custom_provider_id": custom_provider_id,
                 "input_cost": input_cost,
                 "output_cost": output_cost,
                 "cache_hit_input_cost": cache_hit_input_cost,
@@ -3278,6 +1374,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3303,105 +1400,55 @@ class AsyncRawModelsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_custom_providers(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[typing.List[ListCustomProvidersResponseItem]]:
         """
-        Retrieve all custom providers for your organization. Custom providers allow you to configure custom LLM API endpoints with your own credentials and settings.
-        
-        <Note>
-        **Sensitive fields**: The `api_key` and `extra_kwargs` fields are write-only and never returned in API responses for security reasons.
-        </Note>
-        
-        ## Response
-        
-        Returns an array of custom provider objects.
-        
-        
-        ```json 200 OK
-        [
-          {
-            "id": "my-azure-provider",
-            "provider_id": "my-azure-provider",
-            "provider_name": "My Azure Provider",
-            "created_at": "2024-01-15T10:30:00Z",
-            "updated_at": "2024-01-15T10:30:00Z"
-          },
-          {
-            "id": "my-openai-provider",
-            "provider_id": "my-openai-provider",
-            "provider_name": "My OpenAI Provider",
-            "created_at": "2024-01-16T14:20:00Z",
-            "updated_at": "2024-01-16T14:20:00Z"
-          }
-        ]
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/providers/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/providers/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/providers/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        List all custom providers. The `api_key` and `extra_kwargs` fields are write-only and never returned for security.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List custom providers
+        AsyncHttpResponse[typing.List[ListCustomProvidersResponseItem]]
+            List of providers.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/providers/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    typing.List[ListCustomProvidersResponseItem],
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=typing.List[ListCustomProvidersResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -3425,6 +1472,7 @@ class AsyncRawModelsClient:
     async def create_custom_provider(
         self,
         *,
+        authorization: str,
         provider_id: str,
         provider_name: str,
         api_key: typing.Optional[str] = OMIT,
@@ -3432,188 +1480,32 @@ class AsyncRawModelsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateCustomProviderResponse]:
         """
-        Create a new custom provider or update an existing one (upsert by `provider_id`). Custom providers allow you to configure custom LLM API endpoints with your own credentials.
-        
-        <Note>
-        **Upsert behavior**: If a provider with the same `provider_id` already exists in your organization, it will be updated with the new values.
-        </Note>
-        
-        <Note>
-        **Write-only fields**: The `api_key` and `extra_kwargs` fields are accepted in requests but never returned in responses for security reasons.
-        </Note>
-        
-        ## Request body
-        
-        
-        - `provider_id` *string* **required**: Unique provider identifier within your organization.
-          
-          
-        **Example**
-        
-        ```json
-          "provider_id": "my-azure-provider"
-          ```
-        
-        
-        - `provider_name` *string* **required**: Human-readable provider name.
-          
-          
-        **Example**
-        
-        ```json
-          "provider_name": "My Azure Provider"
-          ```
-        
-        
-        - `api_key` *string*: API key for the provider (write-only, never returned in responses).
-          
-          
-        **Example**
-        
-        ```json
-          "api_key": "your-api-key-here"
-          ```
-        
-        
-        - `extra_kwargs` *object*: Additional provider configuration (write-only, never returned in responses).
-          
-          
-          
-        **Common fields**
-        
-        - `base_url` (string): Custom API base URL
-          - `timeout` (integer): Request timeout in seconds
-          - `temperature` (float): Default temperature setting
-          - `max_tokens` (integer): Default max tokens
-        
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "extra_kwargs": {
-              "base_url": "https://my-azure-endpoint.openai.azure.com",
-              "timeout": 60
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the created or updated provider object (without sensitive fields).
-        
-        
-        ```json 201 Created
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "My Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T10:30:00Z"
-        }
-        ```
-        
-        ```json 200 OK (Updated)
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "My Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T12:00:00Z"
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/providers/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "provider_id": "my-azure-provider",
-            "provider_name": "My Azure Provider",
-            "api_key": "your-api-key",
-            "extra_kwargs": {
-                "base_url": "https://my-azure-endpoint.openai.azure.com"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const url = 'https://api.respan.ai/api/providers/';
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            provider_id: 'my-azure-provider',
-            provider_name: 'My Azure Provider',
-            api_key: 'your-api-key',
-            extra_kwargs: {
-                base_url: 'https://my-azure-endpoint.openai.azure.com'
-            }
-        };
-        
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/providers/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "provider_id": "my-azure-provider",
-            "provider_name": "My Azure Provider",
-            "api_key": "your-api-key",
-            "extra_kwargs": {
-              "base_url": "https://my-azure-endpoint.openai.azure.com"
-            }
-          }'
-        ```
-        
+        Create a new custom provider or update an existing one (upsert by `provider_id`). The `api_key` and `extra_kwargs` fields are write-only and never returned for security.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         provider_id : str
-            Unique provider identifier within your organization.
-        
+            Unique provider identifier.
+
         provider_name : str
             Human-readable provider name.
-        
+
         api_key : typing.Optional[str]
-            API key for the provider (write-only, never returned in responses).
-        
+            API key for the provider (write-only, never returned).
+
         extra_kwargs : typing.Optional[typing.Dict[str, typing.Any]]
-            Additional provider configuration (write-only, never returned in responses).
-        
+            Additional provider config (write-only). Common fields: `base_url`, `timeout`, `temperature`, `max_tokens`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[CreateCustomProviderResponse]
-            Successful response for Create custom provider
+            Created/updated provider.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/providers/",
@@ -3626,6 +1518,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3657,114 +1550,41 @@ class AsyncRawModelsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[RetrieveCustomProviderResponse]:
         """
-        Retrieve a specific custom provider by its primary key ID.
-        
-        <Note>
-        **Sensitive fields**: The `api_key` and `extra_kwargs` fields are never returned in API responses for security reasons.
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `provider_id` *integer* **required**: The provider's primary key ID (numeric database ID).
-          
-          
-        **Example**
-        
-        ```
-          123
-          ```
-        
-        
-        ## Response
-        
-        Returns the provider object without sensitive fields.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "My Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T10:30:00Z"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        provider_pk = 123
-        url = f"https://api.respan.ai/api/providers/{provider_pk}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const providerPk = 123;
-        const url = `https://api.respan.ai/api/providers/${providerPk}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: headers
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/providers/123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Retrieve a custom provider by ID. Sensitive fields (`api_key`, `extra_kwargs`) are never returned. The `api_key` and `extra_kwargs` fields are write-only and never returned.
+
         Parameters
         ----------
         provider_id : int
             The provider's primary key ID (numeric database ID).
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve custom provider
+        AsyncHttpResponse[RetrieveCustomProviderResponse]
+            Provider details.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RetrieveCustomProviderResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RetrieveCustomProviderResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -3780,105 +1600,39 @@ class AsyncRawModelsClient:
                         ),
                     ),
                 )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_custom_provider(
-        self, provider_id: int, *, request_options: typing.Optional[RequestOptions] = None
+        self, provider_id: int, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        Delete a specific custom provider from your organization.
-        
-        <Note>
-        **Important**: 
-        - This action is permanent and cannot be undone
-        - Managed providers (`is_managed: true`) cannot be deleted as they are managed by Respan
-        - Deleting a provider may affect models that reference it
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `provider_id` *integer* **required**: The provider's primary key ID to delete.
-          
-          
-        **Example**
-        
-        ```
-          123
-          ```
-        
-        
-        ## Response
-        
-        Returns no content on successful deletion.
-        
-        
-        ```text 204 No Content
-        ```
-        
-        ```json 403 Forbidden
-        {
-          "error": "Cannot delete managed provider. This provider is managed by Respan and cannot be deleted."
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        provider_pk = 123
-        url = f"https://api.respan.ai/api/providers/{provider_pk}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.delete(url, headers=headers)
-        print(f"Status code: {response.status_code}")
-        ```
-        
-        ```typescript TypeScript
-        const providerPk = 123;
-        const url = `https://api.respan.ai/api/providers/${providerPk}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY'
-        };
-        
-        const response = await fetch(url, {
-            method: 'DELETE',
-            headers: headers
-        });
-        
-        console.log(`Status code: ${response.status}`);
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/providers/123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
+        Delete a custom provider. Managed providers cannot be deleted. Deleting a provider may affect models that reference it. This action is permanent.
+
         Parameters
         ----------
         provider_id : int
             The provider's primary key ID to delete.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -3886,6 +1640,9 @@ class AsyncRawModelsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3893,6 +1650,17 @@ class AsyncRawModelsClient:
                 return AsyncHttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -3911,174 +1679,39 @@ class AsyncRawModelsClient:
         self,
         provider_id: int,
         *,
+        authorization: str,
         provider_name: typing.Optional[str] = OMIT,
         api_key: typing.Optional[str] = OMIT,
         extra_kwargs: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateCustomProviderResponse]:
         """
-        Update a specific custom provider. Only the provided fields will be updated - other fields remain unchanged.
-        
-        <Note>
-        **Restrictions**: 
-        - The `provider_id` field is read-only and cannot be changed
-        - Only the owning organization can update their custom providers
-        - Managed providers (`is_managed: true`) cannot have critical fields modified
-        </Note>
-        
-        ## Path parameters
-        
-        
-        - `provider_id` *integer* **required**: The provider's primary key ID to update.
-          
-          
-        **Example**
-        
-        ```
-          123
-          ```
-        
-        
-        ## Request body
-        
-        All fields are optional. Only provide the fields you want to update.
-        
-        
-        - `provider_name` *string*: Human-readable provider name.
-          
-          
-        **Example**
-        
-        ```json
-          "provider_name": "Updated Azure Provider"
-          ```
-        
-        
-        - `api_key` *string*: API key for the provider (write-only, never returned in responses).
-          
-          
-        **Example**
-        
-        ```json
-          "api_key": "new-api-key"
-          ```
-        
-        
-        - `extra_kwargs` *object*: Additional provider configuration (write-only, never returned in responses).
-          
-          
-        **Example**
-        
-        ```json
-          {
-            "extra_kwargs": {
-              "base_url": "https://updated-endpoint.openai.azure.com",
-              "timeout": 90
-            }
-          }
-          ```
-        
-        
-        ## Response
-        
-        Returns the updated provider object without sensitive fields.
-        
-        
-        ```json 200 OK
-        {
-          "id": "my-azure-provider",
-          "provider_id": "my-azure-provider",
-          "provider_name": "Updated Azure Provider",
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T12:00:00Z"
-        }
-        ```
-        
-        ```json 404 Not Found
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ```json 401 Unauthorized
-        {
-          "detail": "Authentication credentials were not provided."
-        }
-        ```
-        
-        
-        ```python Python
-        
-        
-        provider_pk = 123
-        url = f"https://api.respan.ai/api/providers/{provider_pk}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "provider_name": "Updated Azure Provider",
-            "api_key": "new-api-key"
-        }
-        
-        response = requests.patch(url, headers=headers, json=payload)
-        print(response.json())
-        ```
-        
-        ```typescript TypeScript
-        const providerPk = 123;
-        const url = `https://api.respan.ai/api/providers/${providerPk}/`;
-        const headers = {
-            'Authorization': 'Bearer YOUR_API_KEY',
-            'Content-Type': 'application/json'
-        };
-        
-        const payload = {
-            provider_name: 'Updated Azure Provider',
-            api_key: 'new-api-key'
-        };
-        
-        const response = await fetch(url, {
-            method: 'PATCH',
-            headers: headers,
-            body: JSON.stringify(payload)
-        });
-        
-        const data = await response.json();
-        console.log(data);
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/providers/123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "provider_name": "Updated Azure Provider",
-            "api_key": "new-api-key"
-          }'
-        ```
-        
+        Update a custom provider. Only provided fields are updated. The `provider_id` is read-only. Managed providers cannot have critical fields modified.
+
         Parameters
         ----------
         provider_id : int
             The provider's primary key ID to update.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         provider_name : typing.Optional[str]
-            Human-readable provider name.
-        
+            Provider name.
+
         api_key : typing.Optional[str]
-            API key for the provider (write-only, never returned in responses).
-        
+            API key (write-only).
+
         extra_kwargs : typing.Optional[typing.Dict[str, typing.Any]]
-            Additional provider configuration (write-only, never returned in responses).
-        
+            Additional config (write-only).
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[UpdateCustomProviderResponse]
-            Successful response for Update custom provider
+            Updated provider.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/providers/{jsonable_encoder(provider_id)}/",
@@ -4090,6 +1723,7 @@ class AsyncRawModelsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -4106,6 +1740,17 @@ class AsyncRawModelsClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

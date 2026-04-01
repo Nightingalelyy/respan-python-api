@@ -5,6 +5,14 @@ import typing
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from .raw_client import AsyncRawScoresClient, RawScoresClient
+from .types.create_score_response import CreateScoreResponse
+from .types.list_scores_response import ListScoresResponse
+from .types.list_span_scores_response import ListSpanScoresResponse
+from .types.log_scores_create_span_score_response import LogScoresCreateSpanScoreResponse
+from .types.retrieve_score_response import RetrieveScoreResponse
+from .types.retrieve_span_score_response import RetrieveSpanScoreResponse
+from .types.update_score_response import UpdateScoreResponse
+from .types.update_span_score_response import UpdateSpanScoreResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -25,304 +33,152 @@ class ScoresClient:
         """
         return self._raw_client
 
-    def list_scores(self, *, request_options: typing.Optional[RequestOptions] = None) -> typing.Dict[str, typing.Any]:
+    def list_scores(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListScoresResponse:
         """
-        Retrieves a list of all evaluation scores.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "count": 3,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "eval_result_unique_id_1",
-              "created_at": "2024-01-15T10:30:00Z",
-              "type": "llm",
-              "environment": "test",
-              "numerical_value": 4.5,
-              "string_value": "Good quality",
-              "boolean_value": true,
-              "is_passed": false,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "quality_evaluator",
-              "log_id": "log_unique_id_1",
-              "dataset_id": null
-            },
-            {
-              "id": "eval_result_unique_id_2",
-              "created_at": "2024-01-15T11:15:00Z",
-              "type": "llm",
-              "environment": "production",
-              "numerical_value": 3.8,
-              "string_value": "Average quality",
-              "boolean_value": false,
-              "is_passed": true,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "relevance_evaluator",
-              "log_id": "log_unique_id_2",
-              "dataset_id": null
-            }
-          ]
-        }
-        ```
+        List all evaluation scores with pagination.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for List scores
+        ListScoresResponse
+            Paginated list of scores.
 
         Examples
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.scores.list_scores(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.scores.list_scores()
         """
-        _response = self._raw_client.list_scores(request_options=request_options)
+        _response = self._raw_client.list_scores(authorization=authorization, request_options=request_options)
         return _response.data
 
     def create_score(
         self,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> CreateScoreResponse:
         """
-        Creates a new evaluation score.
-
-
-        - `evaluator_id` *string*: UUID of evaluator created in Respan platform
-
-
-        - `evaluator_slug` *string*: Custom string identifier for your evaluator
-
-
-        - `numerical_value` *number*: Optional numerical score value
-
-
-        - `string_value` *string*: Optional string score value
-
-
-        - `boolean_value` *boolean*: Optional boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "evaluator_slug": "my_custom_evaluator",
-            "numerical_value": 4.5,
-            "string_value": "Good response quality",
-            "boolean_value": True
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "evaluator_slug": "my_custom_evaluator",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true
-        }
-        ```
-
-
-        ```json 201 Created
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "my_custom_evaluator",
-          "log_id": null,
-          "dataset_id": null
-        }
-        ```
+        Create a new evaluation score.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
-            UUID of evaluator created in Respan platform
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
 
         evaluator_slug : typing.Optional[str]
-            Custom string identifier for your evaluator
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
 
         numerical_value : typing.Optional[float]
-            Optional numerical score value
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
 
         string_value : typing.Optional[str]
-            Optional string score value
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
 
         boolean_value : typing.Optional[bool]
-            Optional boolean score value
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Create score
+        CreateScoreResponse
+            Created score.
 
         Examples
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.scores.create_score(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.scores.create_score()
         """
         _response = self._raw_client.create_score(
+            authorization=authorization,
             evaluator_id=evaluator_id,
             evaluator_slug=evaluator_slug,
             numerical_value=numerical_value,
             string_value=string_value,
             boolean_value=boolean_value,
+            categorical_value=categorical_value,
             request_options=request_options,
         )
         return _response.data
 
     def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveScoreResponse:
         """
-        Retrieves a specific evaluation score by ID.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
+        Retrieve a specific score by ID.
 
         Parameters
         ----------
         id : str
             Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve score
+        RetrieveScoreResponse
+            Score details.
 
         Examples
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.scores.retrieve_score(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_score(id, request_options=request_options)
+        _response = self._raw_client.retrieve_score(id, authorization=authorization, request_options=request_options)
         return _response.data
 
-    def delete_score(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_score(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
-        Deletes an evaluation score.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)  # Should print 204 for successful deletion
-        ```
-
-
-        ```json 204 No Content
-        // No response body is returned for successful deletions.
-        ```
+        Delete an evaluation score.
 
         Parameters
         ----------
         id : str
             Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -335,120 +191,334 @@ class ScoresClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.scores.delete_score(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_score(id, request_options=request_options)
+        _response = self._raw_client.delete_score(id, authorization=authorization, request_options=request_options)
         return _response.data
 
     def update_score(
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> UpdateScoreResponse:
         """
-        Updates an existing evaluation score.
-
-
-        - `numerical_value` *number*: Optional updated numerical score value
-
-
-        - `string_value` *string*: Optional updated string score value
-
-
-        - `boolean_value` *boolean*: Optional updated boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "numerical_value": 4.8,
-            "string_value": "Excellent quality"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality"
-        }
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
+        Update an existing score. Only provided fields are updated.
 
         Parameters
         ----------
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
-            Optional updated numerical score value
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
 
         string_value : typing.Optional[str]
-            Optional updated string score value
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
 
         boolean_value : typing.Optional[bool]
-            Optional updated boolean score value
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Update score
+        UpdateScoreResponse
+            Updated score.
 
         Examples
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.scores.update_score(
             id="id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_score(
             id,
+            authorization=authorization,
             numerical_value=numerical_value,
             string_value=string_value,
             boolean_value=boolean_value,
+            categorical_value=categorical_value,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def list_span_scores(
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListSpanScoresResponse:
+        """
+        List all scores for a specific span. Scores are automatically enriched with evaluator names when retrieving span details.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        ListSpanScoresResponse
+            Paginated list of scores for this span.
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.scores.list_span_scores(
+            log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.list_span_scores(
+            log_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    def log_scores_create_span_score(
+        self,
+        log_id: str,
+        *,
+        authorization: str,
+        evaluator_id: typing.Optional[str] = OMIT,
+        evaluator_slug: typing.Optional[str] = OMIT,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> LogScoresCreateSpanScoreResponse:
+        """
+        Create a score for a specific span. Only one score per evaluator per span is allowed.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        evaluator_id : typing.Optional[str]
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
+
+        evaluator_slug : typing.Optional[str]
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        LogScoresCreateSpanScoreResponse
+            Created score.
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.scores.log_scores_create_span_score(
+            log_id="log_id",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.log_scores_create_span_score(
+            log_id,
+            authorization=authorization,
+            evaluator_id=evaluator_id,
+            evaluator_slug=evaluator_slug,
+            numerical_value=numerical_value,
+            string_value=string_value,
+            boolean_value=boolean_value,
+            categorical_value=categorical_value,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def retrieve_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveSpanScoreResponse:
+        """
+        Retrieve a specific score for a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        RetrieveSpanScoreResponse
+            Score details.
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.scores.retrieve_span_score(
+            log_id="log_id",
+            score_id="score_id",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.retrieve_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    def delete_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
+        """
+        Delete a score from a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.scores.delete_span_score(
+            log_id="log_id",
+            score_id="score_id",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.delete_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    def update_span_score(
+        self,
+        log_id: str,
+        score_id: str,
+        *,
+        authorization: str,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> UpdateSpanScoreResponse:
+        """
+        Update a score for a specific span. Only provided fields are updated.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        UpdateSpanScoreResponse
+            Updated score.
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.scores.update_span_score(
+            log_id="log_id",
+            score_id="score_id",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.update_span_score(
+            log_id,
+            score_id,
+            authorization=authorization,
+            numerical_value=numerical_value,
+            string_value=string_value,
+            boolean_value=boolean_value,
+            categorical_value=categorical_value,
             request_options=request_options,
         )
         return _response.data
@@ -470,76 +540,23 @@ class AsyncScoresClient:
         return self._raw_client
 
     async def list_scores(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListScoresResponse:
         """
-        Retrieves a list of all evaluation scores.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "count": 3,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "eval_result_unique_id_1",
-              "created_at": "2024-01-15T10:30:00Z",
-              "type": "llm",
-              "environment": "test",
-              "numerical_value": 4.5,
-              "string_value": "Good quality",
-              "boolean_value": true,
-              "is_passed": false,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "quality_evaluator",
-              "log_id": "log_unique_id_1",
-              "dataset_id": null
-            },
-            {
-              "id": "eval_result_unique_id_2",
-              "created_at": "2024-01-15T11:15:00Z",
-              "type": "llm",
-              "environment": "production",
-              "numerical_value": 3.8,
-              "string_value": "Average quality",
-              "boolean_value": false,
-              "is_passed": true,
-              "cost": 0.0,
-              "evaluator_id": null,
-              "evaluator_slug": "relevance_evaluator",
-              "log_id": "log_unique_id_2",
-              "dataset_id": null
-            }
-          ]
-        }
-        ```
+        List all evaluation scores with pagination.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for List scores
+        ListScoresResponse
+            Paginated list of scores.
 
         Examples
         --------
@@ -547,252 +564,153 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.scores.list_scores()
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.list_scores(request_options=request_options)
-        return _response.data
-
-    async def create_score(
-        self,
-        *,
-        evaluator_id: typing.Optional[str] = OMIT,
-        evaluator_slug: typing.Optional[str] = OMIT,
-        numerical_value: typing.Optional[float] = OMIT,
-        string_value: typing.Optional[str] = OMIT,
-        boolean_value: typing.Optional[bool] = OMIT,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        Creates a new evaluation score.
-
-
-        - `evaluator_id` *string*: UUID of evaluator created in Respan platform
-
-
-        - `evaluator_slug` *string*: Custom string identifier for your evaluator
-
-
-        - `numerical_value` *number*: Optional numerical score value
-
-
-        - `string_value` *string*: Optional string score value
-
-
-        - `boolean_value` *boolean*: Optional boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "evaluator_slug": "my_custom_evaluator",
-            "numerical_value": 4.5,
-            "string_value": "Good response quality",
-            "boolean_value": True
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "evaluator_slug": "my_custom_evaluator",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true
-        }
-        ```
-
-
-        ```json 201 Created
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good response quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "my_custom_evaluator",
-          "log_id": null,
-          "dataset_id": null
-        }
-        ```
-
-        Parameters
-        ----------
-        evaluator_id : typing.Optional[str]
-            UUID of evaluator created in Respan platform
-
-        evaluator_slug : typing.Optional[str]
-            Custom string identifier for your evaluator
-
-        numerical_value : typing.Optional[float]
-            Optional numerical score value
-
-        string_value : typing.Optional[str]
-            Optional string score value
-
-        boolean_value : typing.Optional[bool]
-            Optional boolean score value
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for Create score
-
-        Examples
-        --------
-        import asyncio
-
-        from respan import AsyncRespanClient
-
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.scores.create_score()
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.create_score(
-            evaluator_id=evaluator_id,
-            evaluator_slug=evaluator_slug,
-            numerical_value=numerical_value,
-            string_value=string_value,
-            boolean_value=boolean_value,
-            request_options=request_options,
-        )
-        return _response.data
-
-    async def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        Retrieves a specific evaluation score by ID.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.5,
-          "string_value": "Good quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
-
-        Parameters
-        ----------
-        id : str
-            Id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve score
-
-        Examples
-        --------
-        import asyncio
-
-        from respan import AsyncRespanClient
-
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-
-
-        async def main() -> None:
-            await client.scores.retrieve_score(
-                id="id",
+            await client.scores.list_scores(
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_score(id, request_options=request_options)
+        _response = await self._raw_client.list_scores(authorization=authorization, request_options=request_options)
         return _response.data
 
-    async def delete_score(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def create_score(
+        self,
+        *,
+        authorization: str,
+        evaluator_id: typing.Optional[str] = OMIT,
+        evaluator_slug: typing.Optional[str] = OMIT,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> CreateScoreResponse:
         """
-        Deletes an evaluation score.
+        Create a new evaluation score.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        evaluator_id : typing.Optional[str]
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
+
+        evaluator_slug : typing.Optional[str]
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        CreateScoreResponse
+            Created score.
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
 
 
-        ```Python Python
+        async def main() -> None:
+            await client.scores.create_score(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.create_score(
+            authorization=authorization,
+            evaluator_id=evaluator_id,
+            evaluator_slug=evaluator_slug,
+            numerical_value=numerical_value,
+            string_value=string_value,
+            boolean_value=boolean_value,
+            categorical_value=categorical_value,
+            request_options=request_options,
+        )
+        return _response.data
 
-        response = requests.delete(url, headers=headers)
-        print(response.status_code)  # Should print 204 for successful deletion
-        ```
-
-
-        ```json 204 No Content
-        // No response body is returned for successful deletions.
-        ```
+    async def retrieve_score(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveScoreResponse:
+        """
+        Retrieve a specific score by ID.
 
         Parameters
         ----------
         id : str
             Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        RetrieveScoreResponse
+            Score details.
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.scores.retrieve_score(
+                id="id",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.retrieve_score(
+            id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    async def delete_score(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
+        """
+        Delete an evaluation score.
+
+        Parameters
+        ----------
+        id : str
+            Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -807,109 +725,64 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.scores.delete_score(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_score(id, request_options=request_options)
+        _response = await self._raw_client.delete_score(
+            id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_score(
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> typing.Dict[str, typing.Any]:
+    ) -> UpdateScoreResponse:
         """
-        Updates an existing evaluation score.
-
-
-        - `numerical_value` *number*: Optional updated numerical score value
-
-
-        - `string_value` *string*: Optional updated string score value
-
-
-        - `boolean_value` *boolean*: Optional updated boolean score value
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/scores/{id}/"
-        api_key = "YOUR_KEY" # Replace with your actual Respan API key
-        data = {
-            "numerical_value": 4.8,
-            "string_value": "Excellent quality"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```json Request
-        {
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality"
-        }
-        ```
-
-
-        ```json 200 OK
-        {
-          "id": "eval_result_unique_id",
-          "created_at": "2024-01-15T10:30:00Z",
-          "type": "llm",
-          "environment": "test",
-          "numerical_value": 4.8,
-          "string_value": "Excellent quality",
-          "boolean_value": true,
-          "is_passed": false,
-          "cost": 0.0,
-          "evaluator_id": null,
-          "evaluator_slug": "quality_evaluator",
-          "log_id": "log_unique_id",
-          "dataset_id": null
-        }
-        ```
+        Update an existing score. Only provided fields are updated.
 
         Parameters
         ----------
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
-            Optional updated numerical score value
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
 
         string_value : typing.Optional[str]
-            Optional updated string score value
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
 
         boolean_value : typing.Optional[bool]
-            Optional updated boolean score value
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Update score
+        UpdateScoreResponse
+            Updated score.
 
         Examples
         --------
@@ -917,14 +790,13 @@ class AsyncScoresClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.scores.update_score(
                 id="id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
@@ -932,9 +804,311 @@ class AsyncScoresClient:
         """
         _response = await self._raw_client.update_score(
             id,
+            authorization=authorization,
             numerical_value=numerical_value,
             string_value=string_value,
             boolean_value=boolean_value,
+            categorical_value=categorical_value,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def list_span_scores(
+        self, log_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> ListSpanScoresResponse:
+        """
+        List all scores for a specific span. Scores are automatically enriched with evaluator names when retrieving span details.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        ListSpanScoresResponse
+            Paginated list of scores for this span.
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.scores.list_span_scores(
+                log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.list_span_scores(
+            log_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    async def log_scores_create_span_score(
+        self,
+        log_id: str,
+        *,
+        authorization: str,
+        evaluator_id: typing.Optional[str] = OMIT,
+        evaluator_slug: typing.Optional[str] = OMIT,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> LogScoresCreateSpanScoreResponse:
+        """
+        Create a score for a specific span. Only one score per evaluator per span is allowed.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        evaluator_id : typing.Optional[str]
+            UUID of evaluator created in Respan. Either this or `evaluator_slug` must be provided.
+
+        evaluator_slug : typing.Optional[str]
+            Custom string identifier for your evaluator. Either this or `evaluator_id` must be provided.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        LogScoresCreateSpanScoreResponse
+            Created score.
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.scores.log_scores_create_span_score(
+                log_id="log_id",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.log_scores_create_span_score(
+            log_id,
+            authorization=authorization,
+            evaluator_id=evaluator_id,
+            evaluator_slug=evaluator_slug,
+            numerical_value=numerical_value,
+            string_value=string_value,
+            boolean_value=boolean_value,
+            categorical_value=categorical_value,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def retrieve_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> RetrieveSpanScoreResponse:
+        """
+        Retrieve a specific score for a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        RetrieveSpanScoreResponse
+            Score details.
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.scores.retrieve_span_score(
+                log_id="log_id",
+                score_id="score_id",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.retrieve_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    async def delete_span_score(
+        self, log_id: str, score_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
+        """
+        Delete a score from a span.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.scores.delete_span_score(
+                log_id="log_id",
+                score_id="score_id",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.delete_span_score(
+            log_id, score_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    async def update_span_score(
+        self,
+        log_id: str,
+        score_id: str,
+        *,
+        authorization: str,
+        numerical_value: typing.Optional[float] = OMIT,
+        string_value: typing.Optional[str] = OMIT,
+        boolean_value: typing.Optional[bool] = OMIT,
+        categorical_value: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> UpdateSpanScoreResponse:
+        """
+        Update a score for a specific span. Only provided fields are updated.
+
+        Parameters
+        ----------
+        log_id : str
+            Log Id
+
+        score_id : str
+            Score Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        numerical_value : typing.Optional[float]
+            Numerical score value. Use when evaluator's `score_value_type` is `numerical`.
+
+        string_value : typing.Optional[str]
+            String/text score value. Use when `score_value_type` is `text` or `comment`.
+
+        boolean_value : typing.Optional[bool]
+            Boolean score value. Use when `score_value_type` is `boolean`.
+
+        categorical_value : typing.Optional[typing.Sequence[str]]
+            Categorical score value. Use when `score_value_type` is `single_select`, `multi_select`, or `categorical`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        UpdateSpanScoreResponse
+            Updated score.
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.scores.update_span_score(
+                log_id="log_id",
+                score_id="score_id",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.update_span_score(
+            log_id,
+            score_id,
+            authorization=authorization,
+            numerical_value=numerical_value,
+            string_value=string_value,
+            boolean_value=boolean_value,
+            categorical_value=categorical_value,
             request_options=request_options,
         )
         return _response.data

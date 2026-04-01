@@ -10,11 +10,15 @@ from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pagination import AsyncPager, SyncPager
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..core.serialization import convert_and_respect_annotation_metadata
+from ..errors.internal_server_error import InternalServerError
+from ..errors.not_found_error import NotFoundError
+from ..errors.too_many_requests_error import TooManyRequestsError
 from ..errors.unauthorized_error import UnauthorizedError
 from .types.retrieve_user_response import RetrieveUserResponse
+from .types.update_user_request_budget_duration import UpdateUserRequestBudgetDuration
 from .types.update_user_response import UpdateUserResponse
-from .types.users_list_response import UsersListResponse
-from .types.users_list_response_results_item import UsersListResponseResultsItem
+from .types.users_search_request_filters import UsersSearchRequestFilters
 from .types.users_search_response import UsersSearchResponse
 from .types.users_search_response_results_item import UsersSearchResponseResultsItem
 
@@ -26,319 +30,43 @@ class RawUsersClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    def list(
-        self,
-        *,
-        page: typing.Optional[float] = None,
-        page_size: typing.Optional[float] = None,
-        sort_by: typing.Optional[str] = None,
-        environment: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> SyncPager[UsersListResponseResultsItem, UsersListResponse]:
-        """
-        The Users List endpoint allows you to retrieve customers with pagination and sorting.
-        
-        ## Authentication
-        
-        <Note>Use your Respan API key in `Authorization: Bearer YOUR_API_KEY`.</Note>
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-          Examples: `customer_identifier`, `-total_cost`, `email`, `-number_of_requests`.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        from urllib.parse import urlencode
-        
-        base_url = "https://api.respan.ai/api/users/list/"
-        params = {
-            "page": 1,
-            "page_size": 50,
-            "sort_by": "-first_seen",
-            "environment": "prod",
-        }
-        url = f"{base_url}?{urlencode(params)}"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
-        Parameters
-        ----------
-        page : typing.Optional[float]
-            Page number.
-        
-        page_size : typing.Optional[float]
-            The number of customers to return per page. Maximum is 1000.
-        
-        sort_by : typing.Optional[str]
-            Sort field. Prefix with - for descending. Examples: customer_identifier, -total_cost, email, -number_of_requests.
-        
-        environment : typing.Optional[str]
-            Filter by environment. Options: prod, test.
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        SyncPager[UsersListResponseResultsItem, UsersListResponse]
-            Successful response for List customers
-        """
-        page = page if page is not None else 1
-
-        _response = self._client_wrapper.httpx_client.request(
-            "api/users/list/",
-            method="GET",
-            params={
-                "page": page,
-                "page_size": page_size,
-                "sort_by": sort_by,
-                "environment": environment,
-            },
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _parsed_response = typing.cast(
-                    UsersListResponse,
-                    parse_obj_as(
-                        type_=UsersListResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                _items = _parsed_response.results
-                _has_next = True
-                _get_next = lambda: self.list(
-                    page=page + 1,
-                    page_size=page_size,
-                    sort_by=sort_by,
-                    environment=environment,
-                    request_options=request_options,
-                )
-                return SyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
-            if _response.status_code == 401:
-                raise UnauthorizedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
     def search(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
         environment: typing.Optional[str] = None,
-        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        filters: typing.Optional[UsersSearchRequestFilters] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]:
         """
-        List customers with advanced filtering. Use POST when you need complex filters.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        The Users List endpoint allows you to list customers with advanced filtering using POST.
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "filters": {
-                "total_cost": {
-                    "operator": "gt",
-                    "value": [10.0]
-                }
-            }
-        }
-        response = requests.post(url, headers=headers, json=data)
-        ```
-        
-        
-        - `filters` *object*: Filters to apply. Supported filter fields include:
-          `customer_identifier`, `name`, `email`, `number_of_requests`, `total_tokens`, `total_cost`, `active_days`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {
-            "filters": {
-                "email": {"operator": "contains", "value": ["example.com"]},
-            }
-        }
-        
-        resp = requests.post(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/users/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "email": {
-                "operator": "contains",
-                "value": ["example.com"]
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
+        Retrieve customers matching the specified filters with pagination. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference) for filter syntax.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[float]
             Page number.
-        
+
         page_size : typing.Optional[float]
             The number of customers to return per page. Maximum is 1000.
-        
+
         sort_by : typing.Optional[str]
             Sort field. Prefix with - for descending.
-        
+
         environment : typing.Optional[str]
             Filter by environment. Options: prod, test.
-        
-        filters : typing.Optional[typing.Dict[str, typing.Any]]
-            Filters to apply. Supported filter fields include: customer_identifier, name, email, number_of_requests, total_tokens, total_cost, active_days.
-        
+
+        filters : typing.Optional[UsersSearchRequestFilters]
+            Filter criteria.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         SyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]
@@ -356,10 +84,13 @@ class RawUsersClient:
                 "environment": environment,
             },
             json={
-                "filters": filters,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=UsersSearchRequestFilters, direction="write"
+                ),
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -376,6 +107,7 @@ class RawUsersClient:
                 _items = _parsed_response.results
                 _has_next = True
                 _get_next = lambda: self.search(
+                    authorization=authorization,
                     page=page + 1,
                     page_size=page_size,
                     sort_by=sort_by,
@@ -395,6 +127,28 @@ class RawUsersClient:
                         ),
                     ),
                 )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -404,112 +158,40 @@ class RawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         environment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[RetrieveUserResponse]:
         """
-        Retrieves detailed information about a specific customer, including current budget usage.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        
-        
-        - `environment` *string*: Specify environment if you are not using the default. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.get(url, headers=headers)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 100.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": null,
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
+        Retrieve a customer by their identifier. Returns usage stats, budgets, and metadata.
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[RetrieveUserResponse]
-            Successful response for Retrieve user
+            Customer details.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/users/{jsonable_encoder(customer_identifier)}/",
             method="GET",
             params={
                 "environment": environment,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -534,71 +216,50 @@ class RawUsersClient:
                         ),
                     ),
                 )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_user(
-        self, customer_identifier: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, customer_identifier: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
-        Deletes a customer and all associated data.
-        
-        <Warning>
-        This operation is irreversible. All usage data and settings for this customer will be permanently deleted.
-        </Warning>
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.delete(url, headers=headers)
-        print(resp.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        Returns `204 No Content` on success.
-        
-        
-        ```text
-        204 No Content
-        ```
-        
+        Delete a customer by their identifier. This action is irreversible.
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -606,6 +267,9 @@ class RawUsersClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/users/{jsonable_encoder(customer_identifier)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -613,6 +277,39 @@ class RawUsersClient:
                 return HttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -631,171 +328,51 @@ class RawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         email: typing.Optional[str] = OMIT,
         name: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         period_budget: typing.Optional[float] = OMIT,
-        budget_duration: typing.Optional[str] = OMIT,
+        budget_duration: typing.Optional[UpdateUserRequestBudgetDuration] = OMIT,
         total_budget: typing.Optional[float] = OMIT,
         markup_percentage: typing.Optional[float] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateUserResponse]:
         """
-        Updates an existing customer. Use this to change budgets or contact info.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "period_budget": 200.0,
-            "metadata": {"plan": "pro"},
-        }
-        response = requests.patch(url, headers=headers, json=data)
-        ```
-        
-        
-        - `email` *string*: Customer email address.
-        
-        
-        - `name` *string*: Customer display name.
-        
-        
-        - `metadata` *object*: Custom metadata associated with this customer (optional).
-        
-        
-        - `period_budget` *number*: Budget for the current period in USD. Set to `null` to remove the budget limit.
-        
-        
-        - `budget_duration` *string*: Budget renewal period. Options: `daily`, `weekly`, `monthly`.
-        
-        
-        - `total_budget` *number*: Total all-time budget limit across all periods (optional).
-        
-        
-        - `markup_percentage` *number*: Markup percentage applied to this customer's usage (optional).
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {"period_budget": 200.0, "metadata": {"plan": "pro"}}
-        
-        resp = requests.patch(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "period_budget": 200.0,
-            "metadata": { "plan": "pro" }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        Returns the updated customer object (same structure as the GET detail endpoint).
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 200.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": {
-            "plan": "pro"
-          },
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
-        
-        <Tip>
-        To remove a budget limit, set `period_budget` to `null`.
-        </Tip>
-        
+        Update a customer profile. Supports name, email, metadata, and budget settings.
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         email : typing.Optional[str]
             Customer email address.
-        
+
         name : typing.Optional[str]
             Customer display name.
-        
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Custom metadata associated with this customer (optional).
-        
+            Custom key-value metadata.
+
         period_budget : typing.Optional[float]
-            Budget for the current period in USD. Set to null to remove the budget limit.
-        
-        budget_duration : typing.Optional[str]
-            Budget renewal period. Options: daily, weekly, monthly.
-        
+            Spending budget per period in USD.
+
+        budget_duration : typing.Optional[UpdateUserRequestBudgetDuration]
+            Budget reset period.
+
         total_budget : typing.Optional[float]
-            Total all-time budget limit across all periods (optional).
-        
+            Total lifetime spending budget in USD.
+
         markup_percentage : typing.Optional[float]
-            Markup percentage applied to this customer's usage (optional).
-        
+            Markup percentage applied to costs for this customer.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[UpdateUserResponse]
@@ -815,6 +392,7 @@ class RawUsersClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -840,169 +418,19 @@ class RawUsersClient:
                         ),
                     ),
                 )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-
-class AsyncRawUsersClient:
-    def __init__(self, *, client_wrapper: AsyncClientWrapper):
-        self._client_wrapper = client_wrapper
-
-    async def list(
-        self,
-        *,
-        page: typing.Optional[float] = None,
-        page_size: typing.Optional[float] = None,
-        sort_by: typing.Optional[str] = None,
-        environment: typing.Optional[str] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncPager[UsersListResponseResultsItem, UsersListResponse]:
-        """
-        The Users List endpoint allows you to retrieve customers with pagination and sorting.
-        
-        ## Authentication
-        
-        <Note>Use your Respan API key in `Authorization: Bearer YOUR_API_KEY`.</Note>
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-          Examples: `customer_identifier`, `-total_cost`, `email`, `-number_of_requests`.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        from urllib.parse import urlencode
-        
-        base_url = "https://api.respan.ai/api/users/list/"
-        params = {
-            "page": 1,
-            "page_size": 50,
-            "sort_by": "-first_seen",
-            "environment": "prod",
-        }
-        url = f"{base_url}?{urlencode(params)}"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
-        Parameters
-        ----------
-        page : typing.Optional[float]
-            Page number.
-        
-        page_size : typing.Optional[float]
-            The number of customers to return per page. Maximum is 1000.
-        
-        sort_by : typing.Optional[str]
-            Sort field. Prefix with - for descending. Examples: customer_identifier, -total_cost, email, -number_of_requests.
-        
-        environment : typing.Optional[str]
-            Filter by environment. Options: prod, test.
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        AsyncPager[UsersListResponseResultsItem, UsersListResponse]
-            Successful response for List customers
-        """
-        page = page if page is not None else 1
-
-        _response = await self._client_wrapper.httpx_client.request(
-            "api/users/list/",
-            method="GET",
-            params={
-                "page": page,
-                "page_size": page_size,
-                "sort_by": sort_by,
-                "environment": environment,
-            },
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _parsed_response = typing.cast(
-                    UsersListResponse,
-                    parse_obj_as(
-                        type_=UsersListResponse,  # type: ignore
-                        object_=_response.json(),
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
                     ),
                 )
-                _items = _parsed_response.results
-                _has_next = True
-
-                async def _get_next():
-                    return await self.list(
-                        page=page + 1,
-                        page_size=page_size,
-                        sort_by=sort_by,
-                        environment=environment,
-                        request_options=request_options,
-                    )
-
-                return AsyncPager(has_next=_has_next, items=_items, get_next=_get_next, response=_parsed_response)
-            if _response.status_code == 401:
-                raise UnauthorizedError(
+            if _response.status_code == 500:
+                raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1017,155 +445,48 @@ class AsyncRawUsersClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+
+class AsyncRawUsersClient:
+    def __init__(self, *, client_wrapper: AsyncClientWrapper):
+        self._client_wrapper = client_wrapper
+
     async def search(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
         environment: typing.Optional[str] = None,
-        filters: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        filters: typing.Optional[UsersSearchRequestFilters] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]:
         """
-        List customers with advanced filtering. Use POST when you need complex filters.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        The Users List endpoint allows you to list customers with advanced filtering using POST.
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        For example:
-        ```
-        https://api.respan.ai/api/users/list/?page=1&page_size=50&sort_by=-first_seen&environment=prod
-        ```
-        
-        
-        - `page` *number*: Page number.
-        
-        
-        - `page_size` *number*: The number of customers to return per page. Maximum is 1000.
-        
-        
-        - `sort_by` *string*: Sort field. Prefix with `-` for descending.
-        
-        
-        - `environment` *string*: Filter by environment. Options: `prod`, `test`.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "filters": {
-                "total_cost": {
-                    "operator": "gt",
-                    "value": [10.0]
-                }
-            }
-        }
-        response = requests.post(url, headers=headers, json=data)
-        ```
-        
-        
-        - `filters` *object*: Filters to apply. Supported filter fields include:
-          `customer_identifier`, `name`, `email`, `number_of_requests`, `total_tokens`, `total_cost`, `active_days`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/list/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {
-            "filters": {
-                "email": {"operator": "contains", "value": ["example.com"]},
-            }
-        }
-        
-        resp = requests.post(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/users/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "email": {
-                "operator": "contains",
-                "value": ["example.com"]
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "count": 51,
-          "next": "https://api.respan.ai/api/users/list/?page=2",
-          "previous": null,
-          "results": [
-            {
-              "id": "user_123prod8264a3f4-40c7-476a-97d1-96908127ea21",
-              "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "customer_identifier": "user_123",
-              "environment": "prod",
-              "name": "John Doe",
-              "email": "john@example.com",
-              "first_seen": "2025-10-15T08:00:00Z",
-              "last_active_timeframe": "2025-12-29T10:30:00Z",
-              "active_days": 75,
-              "number_of_requests": 15420,
-              "total_tokens": 170000,
-              "total_cost": 523.45,
-              "average_latency": 1.23,
-              "average_ttft": 0.45
-            }
-          ]
-        }
-        ```
-        
+        Retrieve customers matching the specified filters with pagination. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference) for filter syntax.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[float]
             Page number.
-        
+
         page_size : typing.Optional[float]
             The number of customers to return per page. Maximum is 1000.
-        
+
         sort_by : typing.Optional[str]
             Sort field. Prefix with - for descending.
-        
+
         environment : typing.Optional[str]
             Filter by environment. Options: prod, test.
-        
-        filters : typing.Optional[typing.Dict[str, typing.Any]]
-            Filters to apply. Supported filter fields include: customer_identifier, name, email, number_of_requests, total_tokens, total_cost, active_days.
-        
+
+        filters : typing.Optional[UsersSearchRequestFilters]
+            Filter criteria.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncPager[UsersSearchResponseResultsItem, UsersSearchResponse]
@@ -1183,10 +504,13 @@ class AsyncRawUsersClient:
                 "environment": environment,
             },
             json={
-                "filters": filters,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=UsersSearchRequestFilters, direction="write"
+                ),
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1205,6 +529,7 @@ class AsyncRawUsersClient:
 
                 async def _get_next():
                     return await self.search(
+                        authorization=authorization,
                         page=page + 1,
                         page_size=page_size,
                         sort_by=sort_by,
@@ -1225,6 +550,28 @@ class AsyncRawUsersClient:
                         ),
                     ),
                 )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
@@ -1234,112 +581,40 @@ class AsyncRawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         environment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[RetrieveUserResponse]:
         """
-        Retrieves detailed information about a specific customer, including current budget usage.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Query params
-        You can add these params to the **URL params**.
-        
-        
-        - `environment` *string*: Specify environment if you are not using the default. Options: `prod`, `test`.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.get(url, headers=headers)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 100.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": null,
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
+        Retrieve a customer by their identifier. Returns usage stats, budgets, and metadata.
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[RetrieveUserResponse]
-            Successful response for Retrieve user
+            Customer details.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/users/{jsonable_encoder(customer_identifier)}/",
             method="GET",
             params={
                 "environment": environment,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -1364,71 +639,50 @@ class AsyncRawUsersClient:
                         ),
                     ),
                 )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             _response_json = _response.json()
         except JSONDecodeError:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_user(
-        self, customer_identifier: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, customer_identifier: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        Deletes a customer and all associated data.
-        
-        <Warning>
-        This operation is irreversible. All usage data and settings for this customer will be permanently deleted.
-        </Warning>
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        resp = requests.delete(url, headers=headers)
-        print(resp.status_code)
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        Returns `204 No Content` on success.
-        
-        
-        ```text
-        204 No Content
-        ```
-        
+        Delete a customer by their identifier. This action is irreversible.
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -1436,6 +690,9 @@ class AsyncRawUsersClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/users/{jsonable_encoder(customer_identifier)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1443,6 +700,39 @@ class AsyncRawUsersClient:
                 return AsyncHttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1461,171 +751,51 @@ class AsyncRawUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         email: typing.Optional[str] = OMIT,
         name: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         period_budget: typing.Optional[float] = OMIT,
-        budget_duration: typing.Optional[str] = OMIT,
+        budget_duration: typing.Optional[UpdateUserRequestBudgetDuration] = OMIT,
         total_budget: typing.Optional[float] = OMIT,
         markup_percentage: typing.Optional[float] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateUserResponse]:
         """
-        Updates an existing customer. Use this to change budgets or contact info.
-        
-        ## Authentication
-        
-        <Note>
-        Public API: use an API key.
-        
-        - `Authorization: Bearer YOUR_API_KEY` (public API)
-        </Note>
-        
-        ## Path params
-        
-        
-        - `customer_identifier` *string* **required**: Your unique identifier for this customer.
-        
-        
-        ## POST params
-        You can add these params to the **body**:
-        
-        ```python
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-        }
-        data = {
-            "period_budget": 200.0,
-            "metadata": {"plan": "pro"},
-        }
-        response = requests.patch(url, headers=headers, json=data)
-        ```
-        
-        
-        - `email` *string*: Customer email address.
-        
-        
-        - `name` *string*: Customer display name.
-        
-        
-        - `metadata` *object*: Custom metadata associated with this customer (optional).
-        
-        
-        - `period_budget` *number*: Budget for the current period in USD. Set to `null` to remove the budget limit.
-        
-        
-        - `budget_duration` *string*: Budget renewal period. Options: `daily`, `weekly`, `monthly`.
-        
-        
-        - `total_budget` *number*: Total all-time budget limit across all periods (optional).
-        
-        
-        - `markup_percentage` *number*: Markup percentage applied to this customer's usage (optional).
-        
-        
-        ## Request example
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/users/user_123/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY", "Content-Type": "application/json"}
-        payload = {"period_budget": 200.0, "metadata": {"plan": "pro"}}
-        
-        resp = requests.patch(url, headers=headers, json=payload)
-        print(resp.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/users/user_123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "period_budget": 200.0,
-            "metadata": { "plan": "pro" }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        Returns the updated customer object (same structure as the GET detail endpoint).
-        
-        
-        ```json
-        {
-          "id": 12345,
-          "customer_identifier": "user_123",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "email": "john@example.com",
-          "name": "John Doe",
-          "environment": "prod",
-          "organization": 456,
-          "period_budget": 200.0,
-          "budget_duration": "monthly",
-          "total_period_usage": 45.67,
-          "period_start": "2025-12-01T00:00:00Z",
-          "period_end": null,
-          "total_budget": null,
-          "total_usage": 523.45,
-          "total_requests": 15420,
-          "total_prompt_tokens": 125000,
-          "total_completion_tokens": 45000,
-          "total_tokens": 170000,
-          "total_cache_hits": 234,
-          "average_latency": 1.23,
-          "average_ttft": 0.45,
-          "average_monthly_cost": 67.89,
-          "top_models": {},
-          "last_active": "2025-12-29T10:30:00Z",
-          "created_at": "2025-10-15T08:00:00Z",
-          "updated_at": "2025-12-29T10:30:00Z",
-          "metadata": {
-            "plan": "pro"
-          },
-          "markup_percentage": 0.0,
-          "is_test": false,
-          "blurred": null,
-          "organization_key": null
-        }
-        ```
-        
-        
-        <Tip>
-        To remove a budget limit, set `period_budget` to `null`.
-        </Tip>
-        
+        Update a customer profile. Supports name, email, metadata, and budget settings.
+
         Parameters
         ----------
         customer_identifier : str
             Your unique identifier for this customer.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         email : typing.Optional[str]
             Customer email address.
-        
+
         name : typing.Optional[str]
             Customer display name.
-        
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Custom metadata associated with this customer (optional).
-        
+            Custom key-value metadata.
+
         period_budget : typing.Optional[float]
-            Budget for the current period in USD. Set to null to remove the budget limit.
-        
-        budget_duration : typing.Optional[str]
-            Budget renewal period. Options: daily, weekly, monthly.
-        
+            Spending budget per period in USD.
+
+        budget_duration : typing.Optional[UpdateUserRequestBudgetDuration]
+            Budget reset period.
+
         total_budget : typing.Optional[float]
-            Total all-time budget limit across all periods (optional).
-        
+            Total lifetime spending budget in USD.
+
         markup_percentage : typing.Optional[float]
-            Markup percentage applied to this customer's usage (optional).
-        
+            Markup percentage applied to costs for this customer.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[UpdateUserResponse]
@@ -1645,6 +815,7 @@ class AsyncRawUsersClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1661,6 +832,28 @@ class AsyncRawUsersClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise InternalServerError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

@@ -9,12 +9,23 @@ from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..core.serialization import convert_and_respect_annotation_metadata
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
+from ..types.filters import Filters
+from .types.create_evaluator_request_categorical_choices_item import CreateEvaluatorRequestCategoricalChoicesItem
+from .types.create_evaluator_request_code_config import CreateEvaluatorRequestCodeConfig
+from .types.create_evaluator_request_configurations import CreateEvaluatorRequestConfigurations
+from .types.create_evaluator_request_eval_class import CreateEvaluatorRequestEvalClass
+from .types.create_evaluator_request_llm_config import CreateEvaluatorRequestLlmConfig
+from .types.create_evaluator_request_score_config import CreateEvaluatorRequestScoreConfig
+from .types.create_evaluator_request_score_value_type import CreateEvaluatorRequestScoreValueType
+from .types.create_evaluator_request_type import CreateEvaluatorRequestType
 from .types.create_evaluator_response import CreateEvaluatorResponse
-from .types.delete_evaluator_response import DeleteEvaluatorResponse
-from .types.list_evaluators_response import ListEvaluatorsResponse
+from .types.list_evaluators_response_item import ListEvaluatorsResponseItem
 from .types.retrieve_evaluator_response import RetrieveEvaluatorResponse
 from .types.run_evaluator_response import RunEvaluatorResponse
+from .types.update_evaluator_request_score_value_type import UpdateEvaluatorRequestScoreValueType
 from .types.update_evaluator_response import UpdateEvaluatorResponse
 
 # this is used as the default value for optional parameters
@@ -25,1002 +36,108 @@ class RawEvaluatorsClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
 
-    def list_evaluators(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[ListEvaluatorsResponse]:
-        """
-        Returns a paginated list of evaluators for your organization.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Query Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `page` | integer | Page number for pagination (default: 1) |
-        | `page_size` | integer | Number of items per page (default: 20) |
-        | `search` | string | Search evaluators by name or slug |
-        | `type` | string | Filter by evaluator type: `llm`, `human`, or `code` |
-        | `score_value_type` | string | Filter by score type: `numerical`, `boolean`, `categorical`, or `comment` |
-        | `starred` | boolean | Filter by starred status |
-        | `tags` | string | Filter by tags (comma-separated) |
-        
-        ## Examples
-        
-        ### Basic List Request
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ### With Filters and Pagination
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # Filter by type and score value type
-        params = {
-            "type": "llm",
-            "score_value_type": "numerical",
-            "page": 1,
-            "page_size": 10
-        }
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/?type=llm&score_value_type=numerical&page=1&page_size=10" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ### Search Evaluators
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # Search by name or slug
-        params = {
-            "search": "quality",
-            "starred": True
-        }
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/?search=quality&starred=true" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        ```json
-        {
-          "results": [
-            {
-              "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-              "name": "Response Quality Evaluator",
-              "evaluator_slug": "response_quality_v1",
-              "type": "llm",
-              "score_value_type": "numerical",
-              "eval_class": "",
-              "description": "Evaluates response quality on a 1-5 scale",
-              "created_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "updated_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "created_at": "2025-09-11T09:43:55.858321Z",
-              "updated_at": "2025-09-11T09:43:55.858331Z",
-              "custom_required_fields": [],
-              "categorical_choices": null,
-              "starred": false,
-              "organization": 2,
-              "tags": []
-            },
-            {
-              "id": "cat-eval-123",
-              "name": "Content Quality Assessment",
-              "evaluator_slug": "content_quality_categorical",
-              "type": "human",
-              "score_value_type": "categorical",
-              "eval_class": "",
-              "description": "Human assessment of content quality with predefined categories",
-              "created_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "updated_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "created_at": "2025-09-11T09:44:00.000000Z",
-              "updated_at": "2025-09-11T09:44:00.000000Z",
-              "custom_required_fields": [],
-              "categorical_choices": [
-                { "name": "Excellent", "value": 5 },
-                { "name": "Good", "value": 4 },
-                { "name": "Average", "value": 3 },
-                { "name": "Poor", "value": 2 },
-                { "name": "Very Poor", "value": 1 }
-              ],
-              "starred": false,
-              "organization": 2,
-              "tags": []
-            },
-            {
-              "id": "bool-eval-456",
-              "name": "Response Length Checker",
-              "evaluator_slug": "length_checker_boolean",
-              "type": "code",
-              "score_value_type": "boolean",
-              "eval_class": "",
-              "description": "Checks if response meets minimum length requirement",
-              "created_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "updated_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "created_at": "2025-09-11T09:45:00.000000Z",
-              "updated_at": "2025-09-11T09:45:00.000000Z",
-              "custom_required_fields": [],
-              "categorical_choices": [],
-              "starred": false,
-              "organization": 2,
-              "tags": ["automation", "validation"]
-            }
-          ],
-          "count": 3,
-          "previous": null,
-          "next": null,
-          "current_filters": {
-            "type": null,
-            "score_value_type": null,
-            "search": null,
-            "starred": null,
-            "tags": null
-          }
-        }
-        ```
-        
-        ## Response Fields
-        
-        ### Evaluator Object
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique evaluator identifier |
-        | `name` | string | Display name of the evaluator |
-        | `evaluator_slug` | string | URL-friendly identifier |
-        | `type` | string | Evaluator type: `llm`, `human`, or `code` |
-        | `score_value_type` | string | Score format: `numerical`, `boolean`, `categorical`, or `comment` |
-        | `eval_class` | string | Pre-built template class (if used) |
-        | `description` | string | Description of the evaluator |
-        | `created_by` | object | User who created the evaluator |
-        | `updated_by` | object | User who last updated the evaluator |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        | `custom_required_fields` | array | Additional required fields |
-        | `categorical_choices` | array | Choices for categorical evaluators |
-        | `starred` | boolean | Whether the evaluator is starred |
-        | `organization` | integer | Organization ID |
-        | `tags` | array | Tags associated with the evaluator |
-        
-        ### Pagination Object
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `count` | integer | Total number of evaluators |
-        | `previous` | string | URL for previous page (null if first page) |
-        | `next` | string | URL for next page (null if last page) |
-        | `current_filters` | object | Currently applied filters |
-        
-        ## Error Responses
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "detail": "Invalid filter parameter: type must be one of 'llm', 'human', 'code'"
-        }
-        ```
-        
-        Parameters
-        ----------
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        HttpResponse[ListEvaluatorsResponse]
-            Successful response for List evaluators
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            "api/evaluators/",
-            method="GET",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    ListEvaluatorsResponse,
-                    parse_obj_as(
-                        type_=ListEvaluatorsResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 401:
-                raise UnauthorizedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
     def create_evaluator(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        name: str,
+        type: CreateEvaluatorRequestType,
+        score_value_type: CreateEvaluatorRequestScoreValueType,
+        evaluator_slug: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        eval_class: typing.Optional[CreateEvaluatorRequestEvalClass] = OMIT,
+        categorical_choices: typing.Optional[typing.Sequence[CreateEvaluatorRequestCategoricalChoicesItem]] = OMIT,
+        score_config: typing.Optional[CreateEvaluatorRequestScoreConfig] = OMIT,
+        passing_conditions: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        llm_config: typing.Optional[CreateEvaluatorRequestLlmConfig] = OMIT,
+        code_config: typing.Optional[CreateEvaluatorRequestCodeConfig] = OMIT,
+        configurations: typing.Optional[CreateEvaluatorRequestConfigurations] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateEvaluatorResponse]:
         """
-        Creates a new evaluator for your organization. You must specify `type` and `score_value_type`. The `eval_class` field is optional and only used for pre-built templates.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Evaluator Types and Score Value Types
-        
-        ### Evaluator Types (Required)
-        
-        <Note>
-        **Important**: The evaluator `type` field now represents the primary interface/use case, but automation can be added independently via `llm_config` or `code_config`. This decouples the annotation method from the evaluator type.
-        </Note>
-        
-        - **`llm`**: Primarily LLM-based evaluators (can also have code automation)
-        - **`human`**: Primarily human annotation-based (can have LLM or code automation for assistance)
-        - **`code`**: Primarily code-based evaluators (can also have LLM automation as fallback)
-        
-        ### Score Value Types (Required)
-        
-        - **`numerical`**: Numeric scores (e.g., 1-5, 0.0-1.0)
-        - **`boolean`**: True/false or pass/fail evaluations
-        - **`percentage`**: 0-100 percentage scores (use decimals; 0.0–100.0)
-        - **`single_select`**: Choose exactly one option from predefined choices
-        - **`multi_select`**: Choose one or more options from predefined choices
-        - **`json`**: Structured JSON data for complex evaluations
-        - **`text`**: Text-based feedback and comments
-        - (Legacy) **`categorical`** and **`comment`** remain readable for older evaluators
-        
-        ### Pre-built Templates (Optional)
-        
-        You can optionally use pre-built templates by specifying `eval_class`:
-        
-        - **`respan_custom_llm`**: LLM-based evaluator with standard configuration
-        - **`custom_code`**: Code-based evaluator template
-        
-        ## Unified Evaluator Inputs
-        
-        All evaluator runs now receive a single unified `inputs` object. This applies to all evaluator types (`llm`, `human`, `code`).
-        
-        Structure:
-        
-        ```json
-        {
-          "inputs": {
-            "input": {},
-            "output": {},
-            "metrics": {},
-            "metadata": {}
-          }
-        }
-        ```
-        
-        - `input` (any JSON): The request/input to be evaluated.
-        - `output` (any JSON): The response/output being evaluated.
-        - `metrics` (object, optional): System-captured metrics (e.g., tokens, latency, cost).
-        - `metadata` (object, optional): Context and custom properties you pass; also logged.
-        - `llm_input` and `llm_output` (string, optional): Legacy convenience aliases.
-        
-        ## Required Fields
-        
-        - **`name`** (string): Display name for the evaluator
-        - **`type`** (string): Evaluator type - `"llm"`, `"human"`, or `"code"`
-        - **`score_value_type`** (string): Score format - `"numerical"`, `"boolean"`, `"categorical"`, or `"comment"`
-        
-        ## Optional Fields
-        
-        - **`evaluator_slug`** (string): Unique identifier (auto-generated if not provided)
-        - **`description`** (string): Description of the evaluator
-        - **`eval_class`** (string): Pre-built template to use (optional)
-        - **`configurations`** (object): Custom configuration based on evaluator type
-        - **`categorical_choices`** (array): Required when `score_value_type` is `"categorical"`
-        
-        ## New Format (Recommended)
-        
-        <Note>
-        The new evaluator format uses clean, flat configuration fields instead of nested `configurations`. This format allows you to add **both LLM and code automation** to any evaluator type, decoupling the annotation method from the evaluator type.
-        </Note>
-        
-        ### New Top-Level Fields (All Optional)
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `score_config` | object | Score type configuration (shape varies by `score_value_type`) |
-        | `passing_conditions` | object | Passing conditions using universal filter format |
-        | `llm_config` | object | LLM automation config (if using LLM for scoring) |
-        | `code_config` | object | Code automation config (if using code for scoring) |
-        
-        ### Score Config Shapes
-        
-        **Numerical/Percentage:**
-        ```json
-        {
-          "min_score": 0.0,
-          "max_score": 5.0,
-          "choices": [...]  // Optional discrete values
-        }
-        ```
-        
-        **Single/Multi Select:**
-        ```json
-        {
-          "choices": [
-            {"name": "Professional", "value": "professional"},
-            {"name": "Casual", "value": "casual"}
-          ]
-        }
-        ```
-        
-        ### LLM Config
-        
-        ```json
-        {
-          "model": "gpt-4o-mini",
-          "evaluator_definition": "Your prompt template with {{input}} and {{output}}",
-          "scoring_rubric": "Scoring instructions",
-          "temperature": 0.1,
-          "max_tokens": 200
-        }
-        ```
-        
-        Available LLM config fields (all optional except `model` and `evaluator_definition`):
-        - Core: `model`, `stream`
-        - Sampling: `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`
-        - Penalties: `frequency_penalty`, `presence_penalty`, `stop`
-        - Formatting: `response_format`, `verbosity`
-        - Tools: `tools`, `tool_choice`, `parallel_tool_calls`
-        
-        ### Code Config
-        
-        ```json
-        {
-          "eval_code_snippet": "def main(eval_inputs):\\n    return 1 if 'success' in eval_inputs.get('output', '') else 0"
-        }
-        ```
-        
-        ### Passing Conditions
-        
-        Uses the universal filter format. Example:
-        ```json
-        {
-          "primary_score": {
-            "operator": "gte",
-            "value": 3
-          }
-        }
-        ```
-        
-        For complete details, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-        
-        ## Legacy Format (Still Supported)
-        
-        The legacy `configurations` format remains fully functional for backward compatibility.
-        
-        ### Configuration Fields by Type
-        
-        **For `type: "llm"` evaluators:**
-        
-        - `evaluator_definition` (string): The evaluation prompt/instruction. **Must include `{{input}}` and `{{output}}` template variables**. Legacy `{{llm_input}}` and `{{llm_output}}` are also supported for backward compatibility.
-        - `scoring_rubric` (string): Description of the scoring criteria
-        - `llm_engine` (string): LLM model to use (e.g., "gpt-4o-mini", "gpt-4o")
-        - `model_options` (object, optional): LLM parameters like temperature, max_tokens
-        - `min_score` (number, optional): Minimum possible score
-        - `max_score` (number, optional): Maximum possible score
-        - `passing_score` (number, optional): Score threshold for passing
-        
-        **For `type: "code"` evaluators:**
-        
-        - `eval_code_snippet` (string): Python code with `main(eval_inputs)` function that returns the score
-        
-        **For `type: "human"` evaluators:**
-        
-        - No specific configuration fields required
-        - Use `categorical_choices` field when `score_value_type` is `"single_select"` or `"multi_select"`
-        
-        **For `score_value_type: "single_select" | "multi_select"`:**
-        
-        - `categorical_choices` (array): List of choice objects with `name` and `value` properties
-          ```json
-          [
-            { "name": "Excellent", "value": 5 },
-            { "name": "Good", "value": 4 }
-          ]
-          ```
-        
-        ## Examples
-        
-        ### New Format Examples
-        
-        #### LLM Evaluator with Automation (Numerical)
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Response Quality",
-            "evaluator_slug": "response_quality_v2",
-            "score_value_type": "numerical",
-            "score_config": {
-                "min_score": 1,
-                "max_score": 5,
-                "choices": [
-                    {"name": "Poor", "value": 1},
-                    {"name": "Fair", "value": 2},
-                    {"name": "Good", "value": 3},
-                    {"name": "Great", "value": 4},
-                    {"name": "Excellent", "value": 5}
-                ]
-            },
-            "passing_conditions": {
-                "primary_score": {
-                    "operator": "gte",
-                    "value": 3
-                }
-            },
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Rate the quality of this response:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-                "scoring_rubric": "1=Poor, 5=Excellent",
-                "temperature": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Response Quality",
-            "score_value_type": "numerical",
-            "score_config": {
-              "min_score": 1,
-              "max_score": 5
-            },
-            "passing_conditions": {
-              "primary_score": {
-                "operator": "gte",
-                "value": 3
-              }
-            },
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-              "temperature": 0.1
-            }
-          }'
-        ```
-        
-        
-        #### Human Evaluator with LLM Assistance
-        
-        <Note>
-        This shows how a **human** evaluator can have LLM automation for suggested scoring, decoupling annotation method from evaluator type.
-        </Note>
-        
-        
-        ```python Python
-        data = {
-            "name": "Human Review with AI Assistance",
-            "evaluator_slug": "human_ai_assist_v1",
-            "type": "human",
-            "score_value_type": "numerical",
-            "score_config": {"min_score": 1, "max_score": 5},
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Suggest a quality score for this response",
-                "temperature": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Human Review with AI Assistance",
-            "type": "human",
-            "score_value_type": "numerical",
-            "score_config": {"min_score": 1, "max_score": 5},
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Suggest a quality score"
-            }
-          }'
-        ```
-        
-        
-        #### Code Evaluator (Boolean)
-        
-        
-        ```python Python
-        data = {
-            "name": "Length Check",
-            "evaluator_slug": "length_check_v1",
-            "score_value_type": "boolean",
-            "description": "Checks if response is longer than 10 characters",
-            "code_config": {
-                "eval_code_snippet": "def main(eval_inputs):\\n    output = eval_inputs.get('output', '')\\n    return len(str(output)) > 10"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Length Check",
-            "score_value_type": "boolean",
-            "code_config": {
-              "eval_code_snippet": "def main(eval_inputs):\\n    return len(str(eval_inputs.get(\\"output\\", \\"\\"))) > 10"
-            }
-          }'
-        ```
-        
-        
-        #### Single Select Evaluator with LLM
-        
-        
-        ```python Python
-        data = {
-            "name": "Tone Classifier",
-            "score_value_type": "single_select",
-            "score_config": {
-                "choices": [
-                    {"name": "Professional", "value": "professional"},
-                    {"name": "Casual", "value": "casual"},
-                    {"name": "Formal", "value": "formal"}
-                ]
-            },
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Classify the tone of this response"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Tone Classifier",
-            "score_value_type": "single_select",
-            "score_config": {
-              "choices": [
-                {"name": "Professional", "value": "professional"},
-                {"name": "Casual", "value": "casual"}
-              ]
-            },
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Classify the tone"
-            }
-          }'
-        ```
-        
-        
-        ### Legacy Format Examples
-        
-        #### Custom LLM Evaluator (Numerical)
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Response Quality Evaluator",
-            "evaluator_slug": "response_quality_v1",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "description": "Evaluates response quality on a 1-5 scale",
-            "configurations": {
-                "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-                "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-                "llm_engine": "gpt-4o-mini",
-                "model_options": {
-                    "temperature": 0.1,
-                    "max_tokens": 200
-                },
-                "min_score": 1.0,
-                "max_score": 5.0,
-                "passing_score": 3.0
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Response Quality Evaluator",
-            "evaluator_slug": "response_quality_v1",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "description": "Evaluates response quality on a 1-5 scale",
-            "configurations": {
-              "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-              "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-              "llm_engine": "gpt-4o-mini",
-              "min_score": 1.0,
-              "max_score": 5.0,
-              "passing_score": 3.0
-            }
-          }'
-        ```
-        
-        
-        ### Human Categorical Evaluator
-        
-        
-        ```python Python
-        data = {
-            "name": "Content Quality Assessment",
-            "evaluator_slug": "content_quality_categorical",
-            "type": "human",
-            "score_value_type": "categorical",
-            "description": "Human assessment of content quality with predefined categories",
-            "categorical_choices": [
-                { "name": "Excellent", "value": 5 },
-                { "name": "Good", "value": 4 },
-                { "name": "Average", "value": 3 },
-                { "name": "Poor", "value": 2 },
-                { "name": "Very Poor", "value": 1 }
-            ]
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Content Quality Assessment",
-            "evaluator_slug": "content_quality_categorical",
-            "type": "human",
-            "score_value_type": "categorical",
-            "description": "Human assessment of content quality with predefined categories",
-            "categorical_choices": [
-              { "name": "Excellent", "value": 5 },
-              { "name": "Good", "value": 4 },
-              { "name": "Average", "value": 3 },
-              { "name": "Poor", "value": 2 },
-              { "name": "Very Poor", "value": 1 }
-            ]
-          }'
-        ```
-        
-        
-        ### Code-based Boolean Evaluator
-        
-        
-        ```python Python
-        data = {
-            "name": "Response Length Checker",
-            "evaluator_slug": "length_checker_boolean",
-            "type": "code",
-            "score_value_type": "boolean",
-            "description": "Checks if response meets minimum length requirement",
-            "configurations": {
-                "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    '''\\n    Check if response meets minimum length requirement\\n    Returns True if length >= 50 characters, False otherwise\\n    '''\\n    if not llm_output:\\n        return False\\n    \\n    return len(llm_output.strip()) >= 50"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Response Length Checker",
-            "evaluator_slug": "length_checker_boolean",
-            "type": "code",
-            "score_value_type": "boolean",
-            "description": "Checks if response meets minimum length requirement",
-            "configurations": {
-              "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    if not llm_output:\\n        return False\\n    return len(llm_output.strip()) >= 50"
-            }
-          }'
-        ```
-        
-        
-        ### LLM Boolean Evaluator
-        
-        
-        ```python Python
-        data = {
-            "name": "LLM Factual Accuracy Check",
-            "evaluator_slug": "llm_factual_accuracy",
-            "type": "llm",
-            "score_value_type": "boolean",
-            "description": "LLM-based evaluator that checks if response is factually accurate",
-            "configurations": {
-                "evaluator_definition": "Determine if the response is factually accurate and contains no misinformation.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-                "scoring_rubric": "Return True if factually accurate, False if contains errors or misinformation",
-                "llm_engine": "gpt-4o-mini"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "LLM Factual Accuracy Check",
-            "evaluator_slug": "llm_factual_accuracy",
-            "type": "llm",
-            "score_value_type": "boolean",
-            "description": "LLM-based evaluator that checks if response is factually accurate",
-            "configurations": {
-              "evaluator_definition": "Determine if the response is factually accurate and contains no misinformation.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-              "scoring_rubric": "Return True if factually accurate, False if contains errors or misinformation",
-              "llm_engine": "gpt-4o-mini"
-            }
-          }'
-        ```
-        
-        
-        ### Using Pre-built Template
-        
-        
-        ```python Python
-        data = {
-            "name": "Template-based LLM Evaluator",
-            "evaluator_slug": "template_llm_eval",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "eval_class": "respan_custom_llm",
-            "description": "Uses pre-built LLM evaluator template",
-            "configurations": {
-                "evaluator_definition": "Evaluate response accuracy and helpfulness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-                "scoring_rubric": "Score from 1-10 based on accuracy and helpfulness",
-                "llm_engine": "gpt-4o",
-                "min_score": 1.0,
-                "max_score": 10.0
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Template-based LLM Evaluator",
-            "evaluator_slug": "template_llm_eval",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "eval_class": "respan_custom_llm",
-            "description": "Uses pre-built LLM evaluator template",
-            "configurations": {
-              "evaluator_definition": "Evaluate response accuracy and helpfulness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-              "scoring_rubric": "Score from 1-10 based on accuracy and helpfulness",
-              "llm_engine": "gpt-4o",
-              "min_score": 1.0,
-              "max_score": 10.0
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 201 Created**
-        
-        ```json
-        {
-          "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "name": "Response Quality Evaluator",
-          "evaluator_slug": "response_quality_v1",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Evaluates response quality on a 1-5 scale",
-          "configurations": {
-            "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-            "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-            "llm_engine": "gpt-4o-mini",
-            "model_options": {
-              "temperature": 0.1,
-              "max_tokens": 200
-            },
-            "min_score": 1.0,
-            "max_score": 5.0,
-            "passing_score": 3.0
-          },
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T09:43:55.858331Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": false,
-          "tags": []
-        }
-        ```
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "configurations": [
-            "Configuration validation failed: 1 validation error for RespanCustomLLMEvaluatorType\\nscoring_rubric\\n  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
+        Create a new evaluator for scoring LLM outputs. Specify `type` and `score_value_type`. Optionally use `eval_class` for pre-built templates.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : str
+            Evaluator display name.
+
+        type : CreateEvaluatorRequestType
+            Evaluator type.
+
+        score_value_type : CreateEvaluatorRequestScoreValueType
+            Score format.
+
+        evaluator_slug : typing.Optional[str]
+            Unique identifier. Auto-generated if not provided.
+
+        description : typing.Optional[str]
+            Evaluator description.
+
+        eval_class : typing.Optional[CreateEvaluatorRequestEvalClass]
+            Pre-built template.
+
+        categorical_choices : typing.Optional[typing.Sequence[CreateEvaluatorRequestCategoricalChoicesItem]]
+            Required for `single_select` or `multi_select` score types.
+
+        score_config : typing.Optional[CreateEvaluatorRequestScoreConfig]
+            Score type configuration. For numerical/percentage: `min_score`, `max_score`. For single/multi select: `choices` array.
+
+        passing_conditions : typing.Optional[typing.Dict[str, typing.Any]]
+            Conditions for passing. Uses filter format (e.g. `{"primary_score": {"operator": "gte", "value": 3}}`).
+
+        llm_config : typing.Optional[CreateEvaluatorRequestLlmConfig]
+            LLM automation config. Required fields: `model`, `evaluator_definition`.
+
+        code_config : typing.Optional[CreateEvaluatorRequestCodeConfig]
+            Code automation config.
+
+        configurations : typing.Optional[CreateEvaluatorRequestConfigurations]
+            Legacy configuration format. Use `llm_config`/`code_config` instead for new evaluators.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[CreateEvaluatorResponse]
-            Successful response for Create evaluator
+            Created evaluator.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/evaluators/",
             method="POST",
-            json=request,
+            json={
+                "name": name,
+                "type": type,
+                "score_value_type": score_value_type,
+                "evaluator_slug": evaluator_slug,
+                "description": description,
+                "eval_class": eval_class,
+                "categorical_choices": convert_and_respect_annotation_metadata(
+                    object_=categorical_choices,
+                    annotation=typing.Sequence[CreateEvaluatorRequestCategoricalChoicesItem],
+                    direction="write",
+                ),
+                "score_config": convert_and_respect_annotation_metadata(
+                    object_=score_config, annotation=CreateEvaluatorRequestScoreConfig, direction="write"
+                ),
+                "passing_conditions": passing_conditions,
+                "llm_config": convert_and_respect_annotation_metadata(
+                    object_=llm_config, annotation=CreateEvaluatorRequestLlmConfig, direction="write"
+                ),
+                "code_config": convert_and_respect_annotation_metadata(
+                    object_=code_config, annotation=CreateEvaluatorRequestCodeConfig, direction="write"
+                ),
+                "configurations": convert_and_respect_annotation_metadata(
+                    object_=configurations, annotation=CreateEvaluatorRequestConfigurations, direction="write"
+                ),
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1052,376 +169,22 @@ class RawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[RetrieveEvaluatorResponse]:
         """
-        Retrieves detailed information about a specific evaluator, including full configuration.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator |
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        ### LLM Evaluator Response (New Format)
-        
-        ```json
-        {
-          "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "name": "Response Quality Evaluator",
-          "evaluator_slug": "response_quality_v2",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Evaluates response quality on a 1-5 scale",
-          "score_config": {
-            "min_score": 1,
-            "max_score": 5,
-            "choices": [
-              {"name": "Poor", "value": 1},
-              {"name": "Fair", "value": 2},
-              {"name": "Good", "value": 3},
-              {"name": "Great", "value": 4},
-              {"name": "Excellent", "value": 5}
-            ]
-          },
-          "passing_conditions": {
-            "primary_score": {
-              "operator": "gte",
-              "value": 3
-            }
-          },
-          "llm_config": {
-            "model": "gpt-4o-mini",
-            "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-            "scoring_rubric": "1=Poor, 5=Excellent",
-            "temperature": 0.1,
-            "max_tokens": 200
-          },
-          "code_config": null,
-          "configurations": {},
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T09:43:55.858331Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### LLM Evaluator Response (Legacy Format)
-        
-        ```json
-        {
-          "id": "0f4325f9-legacy",
-          "name": "Response Quality Evaluator (Legacy)",
-          "evaluator_slug": "response_quality_v1",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Evaluates response quality on a 1-5 scale",
-          "configurations": {
-            "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-            "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-            "llm_engine": "gpt-4o-mini",
-            "model_options": {
-              "temperature": 0.1,
-              "max_tokens": 200
-            },
-            "min_score": 1.0,
-            "max_score": 5.0,
-            "passing_score": 3.0
-          },
-          "score_config": null,
-          "passing_conditions": null,
-          "llm_config": null,
-          "code_config": null,
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T09:43:55.858331Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### Human Evaluator with LLM Assistance (New Format)
-        
-        <Note>
-        This example shows how a **human** evaluator can have LLM automation configured, demonstrating the decoupling of annotation method from evaluator type.
-        </Note>
-        
-        ```json
-        {
-          "id": "human-llm-123",
-          "name": "Human Review with AI Assistance",
-          "evaluator_slug": "human_ai_assist_v1",
-          "type": "human",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Human review with LLM-suggested scores",
-          "score_config": {
-            "min_score": 1,
-            "max_score": 5
-          },
-          "passing_conditions": {
-            "primary_score": {
-              "operator": "gte",
-              "value": 3
-            }
-          },
-          "llm_config": {
-            "model": "gpt-4o-mini",
-            "evaluator_definition": "Suggest a quality score for this response",
-            "temperature": 0.1
-          },
-          "code_config": null,
-          "configurations": {},
-          "categorical_choices": null,
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:44:00.000000Z",
-          "updated_at": "2025-09-11T09:44:00.000000Z",
-          "custom_required_fields": [],
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### Human Single-Select Evaluator Response (Legacy Format)
-        
-        ```json
-        {
-          "id": "cat-eval-123",
-          "name": "Content Quality Assessment",
-          "evaluator_slug": "content_quality_categorical",
-          "type": "human",
-          "score_value_type": "single_select",
-          "eval_class": "",
-          "description": "Human assessment of content quality with predefined categories",
-          "configurations": {},
-          "score_config": null,
-          "passing_conditions": null,
-          "llm_config": null,
-          "code_config": null,
-          "categorical_choices": [
-            { "name": "Excellent", "value": 5 },
-            { "name": "Good", "value": 4 },
-            { "name": "Average", "value": 3 },
-            { "name": "Poor", "value": 2 },
-            { "name": "Very Poor", "value": 1 }
-          ],
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:44:00.000000Z",
-          "updated_at": "2025-09-11T09:44:00.000000Z",
-          "custom_required_fields": [],
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### Code Evaluator Response (New Format)
-        
-        ```json
-        {
-          "id": "bool-eval-456",
-          "name": "Length Check",
-          "evaluator_slug": "length_check_v1",
-          "type": "code",
-          "score_value_type": "boolean",
-          "eval_class": "",
-          "description": "Checks if response is longer than 10 characters",
-          "score_config": {},
-          "passing_conditions": null,
-          "llm_config": null,
-          "code_config": {
-            "eval_code_snippet": "def main(eval_inputs):\\n    output = eval_inputs.get('output', '')\\n    return len(str(output)) > 10"
-          },
-          "configurations": {},
-          "categorical_choices": [],
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:45:00.000000Z",
-          "updated_at": "2025-09-11T09:45:00.000000Z",
-          "custom_required_fields": [],
-          "starred": false,
-          "organization": 2,
-          "tags": ["automation", "validation"]
-        }
-        ```
-        
-        ## Response Fields
-        
-        <Note>
-        **New Format**: Evaluators now include `score_config`, `passing_conditions`, `llm_config`, and `code_config` fields. These allow any evaluator type to have both LLM and code automation configured, decoupling annotation method from evaluator type.
-        </Note>
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique evaluator identifier |
-        | `name` | string | Display name of the evaluator |
-        | `evaluator_slug` | string | URL-friendly identifier |
-        | `type` | string | Evaluator type: `llm`, `human`, or `code` |
-        | `score_value_type` | string | Score format: `numerical`, `boolean`, `percentage`, `single_select`, `multi_select`, `json`, `text` |
-        | `eval_class` | string | Pre-built template class (if used) |
-        | `description` | string | Description of the evaluator |
-        | `score_config` | object | **New**: Score type configuration (min/max, choices, etc.) |
-        | `passing_conditions` | object | **New**: Passing conditions using universal filter format |
-        | `llm_config` | object | **New**: LLM automation config (if configured) |
-        | `code_config` | object | **New**: Code automation config (if configured) |
-        | `configurations` | object | Legacy type-specific configuration settings |
-        | `categorical_choices` | array | Legacy choices (use `score_config.choices` in new format) |
-        | `created_by` | object | User who created the evaluator |
-        | `updated_by` | object | User who last updated the evaluator |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        | `custom_required_fields` | array | Additional required fields |
-        | `starred` | boolean | Whether the evaluator is starred |
-        | `organization` | integer | Organization ID |
-        | `tags` | array | Tags associated with the evaluator |
-        
-        ## Configuration Fields by Type (Legacy)
-        
-        ### LLM Evaluators (`type: "llm"`)
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `evaluator_definition` | string | The evaluation prompt/instruction with template variables |
-        | `scoring_rubric` | string | Description of the scoring criteria |
-        | `llm_engine` | string | LLM model to use (e.g., "gpt-4o-mini", "gpt-4o") |
-        | `model_options` | object | LLM parameters like temperature, max_tokens |
-        | `min_score` | number | Minimum possible score |
-        | `max_score` | number | Maximum possible score |
-        | `passing_score` | number | Score threshold for passing |
-        
-        ### Code Evaluators (`type: "code"`)
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `eval_code_snippet` | string | Python code with evaluate() function |
-        
-        ### Human Evaluators (`type: "human"`)
-        
-        - No specific configuration fields
-        - Use `categorical_choices` field when `score_value_type` is `"categorical"`
-        
-        ## Error Responses
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 403 Forbidden
-        
-        ```json
-        {
-          "detail": "You do not have permission to access this evaluator."
-        }
-        ```
-        
+        Retrieve an evaluator by ID, including its full configuration.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[RetrieveEvaluatorResponse]
@@ -1430,6 +193,9 @@ class RawEvaluatorsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1459,285 +225,50 @@ class RawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[DeleteEvaluatorResponse]:
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[None]:
         """
-        Permanently deletes an evaluator from your organization.
-        
-        <Warning>
-        **This action is irreversible.** Once an evaluator is deleted, it cannot be recovered. Make sure you want to permanently remove this evaluator before proceeding.
-        </Warning>
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator to delete |
-        
-        ## Important Considerations
-        
-        ### Impact on Existing Scores
-        
-        - **Existing scores will remain**: Scores that have already been created using this evaluator will not be deleted
-        - **Score references**: Existing scores will maintain their reference to the deleted evaluator ID
-        - **Historical data**: All historical evaluation data remains accessible
-        
-        ### Impact on Running Evaluations
-        
-        - **Active evaluations**: Any currently running evaluations using this evaluator may fail
-        - **Scheduled evaluations**: Future scheduled evaluations using this evaluator will fail
-        - **API integrations**: Applications using this evaluator ID will receive 404 errors
-        
-        ### Best Practices
-        
-        1. **Check dependencies**: Ensure no active integrations are using this evaluator
-        2. **Export configurations**: Save evaluator configurations before deletion if you might need them later
-        3. **Update integrations**: Update any code or configurations that reference this evaluator
-        4. **Consider archiving**: Instead of deleting, consider marking the evaluator as inactive or archived
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # Confirm deletion before proceeding
-        confirm = input(f"Are you sure you want to delete evaluator {evaluator_id}? (yes/no): ")
-        if confirm.lower() == 'yes':
-            response = requests.delete(url, headers=headers)
-            if response.status_code == 204:
-                print("Evaluator deleted successfully")
-            else:
-                print(f"Error: {response.status_code} - {response.text}")
-        else:
-            print("Deletion cancelled")
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        ```javascript JavaScript
-        const evaluatorId = "0f4325f9-55ef-4c20-8abe-376694419947";
-        const url = `https://api.respan.ai/api/evaluators/${evaluatorId}/`;
-        
-        const response = await fetch(url, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': 'Bearer YOUR_API_KEY'
-          }
-        });
-        
-        if (response.status === 204) {
-          console.log('Evaluator deleted successfully');
-        } else {
-          console.error('Failed to delete evaluator:', response.statusText);
-        }
-        ```
-        
-        
-        ## Response
-        
-        **Status: 204 No Content**
-        
-        Successful deletion returns an empty response body with status code 204.
-        
-        ```
-        (Empty response body)
-        ```
-        
-        ## Pre-deletion Checklist
-        
-        Before deleting an evaluator, consider the following:
-        
-        ### 1. Check Active Usage
-        
-        ```python Python
-        # Example: Check if evaluator is being used in recent scores
-        
-        from datetime import datetime, timedelta
-        
-        evaluator_id = "your-evaluator-id"
-        scores_url = "https://api.respan.ai/api/scores/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        # Check for scores created in the last 30 days
-        thirty_days_ago = (datetime.now() - timedelta(days=30)).isoformat()
-        params = {
-            "evaluator_id": evaluator_id,
-            "created_at__gte": thirty_days_ago
-        }
-        
-        response = requests.get(scores_url, headers=headers, params=params)
-        scores = response.json()
-        
-        if scores.get('count', 0) > 0:
-            print(f"Warning: This evaluator has {scores['count']} scores in the last 30 days")
-            print("Consider the impact before deletion")
-        else:
-            print("No recent scores found for this evaluator")
-        ```
-        
-        ### 2. Export Evaluator Configuration
-        
-        ```python Python
-        # Example: Export evaluator configuration before deletion
-        
-        
-        evaluator_id = "your-evaluator-id"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        # Get evaluator details
-        response = requests.get(url, headers=headers)
-        evaluator = response.json()
-        
-        # Save to file
-        with open(f"evaluator_backup_{evaluator_id}.json", "w") as f:
-            json.dump(evaluator, f, indent=2)
-        
-        print(f"Evaluator configuration saved to evaluator_backup_{evaluator_id}.json")
-        ```
-        
-        ### 3. Update Integration Code
-        
-        Ensure you update any code that references the evaluator:
-        
-        ```python Python
-        # Before deletion, update your application code
-        # Replace hardcoded evaluator IDs with new ones
-        
-        # OLD CODE:
-        # evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"  # This will be deleted
-        
-        # NEW CODE:
-        evaluator_id = "new-evaluator-id-here"  # Use replacement evaluator
-        ```
-        
-        ## Error Responses
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 403 Forbidden
-        
-        ```json
-        {
-          "detail": "You do not have permission to delete this evaluator."
-        }
-        ```
-        
-        ### 409 Conflict
-        
-        ```json
-        {
-          "detail": "Cannot delete evaluator: it is currently being used in active evaluations. Please wait for evaluations to complete or cancel them before deletion."
-        }
-        ```
-        
-        ## Recovery Options
-        
-        ### If You Accidentally Deleted an Evaluator
-        
-        Since deletion is permanent, you have these options:
-        
-        1. **Recreate from backup**: If you exported the configuration, recreate the evaluator
-        2. **Contact support**: For critical evaluators, contact Respan support immediately
-        3. **Check version control**: If evaluator configurations are in your codebase
-        
-        ### Recreating a Deleted Evaluator
-        
-        ```python Python
-        # Example: Recreate evaluator from backup
-        
-        
-        # Load backup configuration
-        with open("evaluator_backup_old-id.json", "r") as f:
-            backup_config = json.load(f)
-        
-        # Prepare creation payload (remove read-only fields)
-        create_payload = {
-            "name": backup_config["name"],
-            "type": backup_config["type"],
-            "score_value_type": backup_config["score_value_type"],
-            "description": backup_config["description"],
-            "configurations": backup_config["configurations"],
-            "categorical_choices": backup_config.get("categorical_choices"),
-            "tags": backup_config.get("tags", [])
-        }
-        
-        # Create new evaluator
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        response = requests.post(url, headers=headers, json=create_payload)
-        new_evaluator = response.json()
-        
-        print(f"New evaluator created with ID: {new_evaluator['id']}")
-        print("Remember to update your integration code with the new ID")
-        ```
-        
+        Delete an evaluator.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[DeleteEvaluatorResponse]
-            Successful response for Delete evaluator
+        HttpResponse[None]
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    DeleteEvaluatorResponse,
-                    parse_obj_as(
-                        type_=DeleteEvaluatorResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
+                return HttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1756,504 +287,56 @@ class RawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        score_value_type: typing.Optional[UpdateEvaluatorRequestScoreValueType] = OMIT,
+        categorical_choices: typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]] = OMIT,
+        score_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        passing_conditions: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        llm_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        code_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        configurations: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateEvaluatorResponse]:
         """
-        Updates specific fields of an evaluator. Supports partial updates of configuration fields.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator to update |
-        
-        ## Request Body
-        
-        <Note>
-        **New Format**: You can now update `score_config`, `passing_conditions`, `llm_config`, and `code_config` fields to add or modify automation for any evaluator type.
-        </Note>
-        
-        You can update any of the following fields. Only provide the fields you want to update:
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `name` | string | Display name for the evaluator |
-        | `description` | string | Description of what the evaluator does |
-        | `score_config` | object | **New**: Score type configuration (min/max, choices, etc.) |
-        | `passing_conditions` | object | **New**: Passing conditions using universal filter format |
-        | `llm_config` | object | **New**: LLM automation config |
-        | `code_config` | object | **New**: Code automation config |
-        | `configurations` | object | Legacy type-specific configuration settings |
-        | `categorical_choices` | array | Legacy choices (use `score_config.choices` in new format) |
-        | `custom_required_fields` | array | Additional required fields |
-        | `starred` | boolean | Whether the evaluator is starred |
-        | `tags` | array | Tags for organization |
-        
-        **Note:** Configuration fields are merged with existing values. Non-null values take precedence over existing null values.
-        
-        ## Examples
-        
-        ### New Format: Add LLM Config to Existing Evaluator
-        
-        <Note>
-        This example shows adding LLM automation to any evaluator type, demonstrating the decoupling of annotation method from evaluator type.
-        </Note>
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        # Add LLM automation to an existing evaluator
-        data = {
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-                "scoring_rubric": "1=Poor, 5=Excellent",
-                "temperature": 0.1,
-                "max_tokens": 200
-            },
-            "passing_conditions": {
-                "primary_score": {
-                    "operator": "gte",
-                    "value": 3
-                }
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-              "temperature": 0.1
-            }
-          }'
-        ```
-        
-        
-        ### New Format: Add Code Config to Existing Evaluator
-        
-        
-        ```python Python
-        # Add code automation to an existing evaluator
-        data = {
-            "code_config": {
-                "eval_code_snippet": "def main(eval_inputs):\\n    output = eval_inputs.get('output', '')\\n    return len(str(output)) > 10"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "code_config": {
-              "eval_code_snippet": "def main(eval_inputs):\\n    return len(str(eval_inputs.get(\\"output\\", \\"\\"))) > 10"
-            }
-          }'
-        ```
-        
-        
-        ### New Format: Update Score Config
-        
-        
-        ```python Python
-        # Update score configuration
-        data = {
-            "score_config": {
-                "min_score": 0,
-                "max_score": 10,
-                "choices": [
-                    {"name": "Poor", "value": 0},
-                    {"name": "Average", "value": 5},
-                    {"name": "Excellent", "value": 10}
-                ]
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "score_config": {
-              "min_score": 0,
-              "max_score": 10
-            }
-          }'
-        ```
-        
-        
-        ### Legacy Format: Update LLM Evaluator Configuration
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        # Update scoring rubric and passing score
-        data = {
-            "configurations": {
-                "scoring_rubric": "Updated: 1=Very Poor, 2=Poor, 3=Fair, 4=Good, 5=Excellent",
-                "passing_score": 4.0
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configurations": {
-              "scoring_rubric": "Updated: 1=Very Poor, 2=Poor, 3=Fair, 4=Good, 5=Excellent",
-              "passing_score": 4.0
-            }
-          }'
-        ```
-        
-        
-        ### Update Name and Description
-        
-        
-        ```python Python
-        data = {
-            "name": "Enhanced Response Quality Evaluator",
-            "description": "Advanced evaluator for response quality assessment with updated criteria"
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Enhanced Response Quality Evaluator",
-            "description": "Advanced evaluator for response quality assessment with updated criteria"
-          }'
-        ```
-        
-        
-        ### Update Categorical Choices
-        
-        
-        ```python Python
-        # For categorical evaluators
-        categorical_evaluator_id = "cat-eval-123"
-        url = f"https://api.respan.ai/api/evaluators/{categorical_evaluator_id}/"
-        
-        data = {
-            "categorical_choices": [
-                { "name": "Outstanding", "value": 5 },
-                { "name": "Very Good", "value": 4 },
-                { "name": "Good", "value": 3 },
-                { "name": "Fair", "value": 2 },
-                { "name": "Poor", "value": 1 }
-            ]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/cat-eval-123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "categorical_choices": [
-              { "name": "Outstanding", "value": 5 },
-              { "name": "Very Good", "value": 4 },
-              { "name": "Good", "value": 3 },
-              { "name": "Fair", "value": 2 },
-              { "name": "Poor", "value": 1 }
-            ]
-          }'
-        ```
-        
-        
-        ### Update Code Evaluator
-        
-        
-        ```python Python
-        # For code evaluators
-        code_evaluator_id = "bool-eval-456"
-        url = f"https://api.respan.ai/api/evaluators/{code_evaluator_id}/"
-        
-        data = {
-            "name": "Enhanced Length Checker",
-            "configurations": {
-                "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    '''\\n    Enhanced length checker with word count\\n    Returns True if response has >= 10 words, False otherwise\\n    '''\\n    if not llm_output:\\n        return False\\n    \\n    word_count = len(llm_output.strip().split())\\n    return word_count >= 10"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/bool-eval-456/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Enhanced Length Checker",
-            "configurations": {
-              "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    if not llm_output:\\n        return False\\n    word_count = len(llm_output.strip().split())\\n    return word_count >= 10"
-            }
-          }'
-        ```
-        
-        
-        ### Update Tags and Starred Status
-        
-        
-        ```python Python
-        data = {
-            "starred": True,
-            "tags": ["quality", "assessment", "production"]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "starred": true,
-            "tags": ["quality", "assessment", "production"]
-          }'
-        ```
-        
-        
-        ### Update LLM Engine and Model Options
-        
-        
-        ```python Python
-        data = {
-            "configurations": {
-                "llm_engine": "gpt-4o",
-                "model_options": {
-                    "temperature": 0.2,
-                    "max_tokens": 300
-                }
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configurations": {
-              "llm_engine": "gpt-4o",
-              "model_options": {
-                "temperature": 0.2,
-                "max_tokens": 300
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        Returns the updated evaluator object with all current field values:
-        
-        ```json
-        {
-          "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "name": "Enhanced Response Quality Evaluator",
-          "evaluator_slug": "response_quality_v1",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Advanced evaluator for response quality assessment with updated criteria",
-          "configurations": {
-            "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-            "scoring_rubric": "Updated: 1=Very Poor, 2=Poor, 3=Fair, 4=Good, 5=Excellent",
-            "llm_engine": "gpt-4o",
-            "model_options": {
-              "temperature": 0.2,
-              "max_tokens": 300
-            },
-            "min_score": 1.0,
-            "max_score": 5.0,
-            "passing_score": 4.0
-          },
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T10:15:22.123456Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": true,
-          "organization": 2,
-          "tags": ["quality", "assessment", "production"]
-        }
-        ```
-        
-        ## Configuration Update Rules
-        
-        ### Partial Configuration Updates
-        
-        When updating `configurations`, the system performs a **merge operation**:
-        
-        - Existing configuration fields are preserved unless explicitly overridden
-        - New fields are added to the configuration
-        - Setting a field to `null` removes it from the configuration
-        - Nested objects (like `model_options`) are completely replaced, not merged
-        
-        ### Example Configuration Merge
-        
-        **Original Configuration:**
-        ```json
-        {
-          "evaluator_definition": "Original prompt",
-          "scoring_rubric": "Original rubric",
-          "llm_engine": "gpt-4o-mini",
-          "min_score": 1.0,
-          "max_score": 5.0
-        }
-        ```
-        
-        **Update Request:**
-        ```json
-        {
-          "configurations": {
-            "scoring_rubric": "Updated rubric",
-            "passing_score": 3.0
-          }
-        }
-        ```
-        
-        **Resulting Configuration:**
-        ```json
-        {
-          "evaluator_definition": "Original prompt",
-          "scoring_rubric": "Updated rubric",
-          "llm_engine": "gpt-4o-mini",
-          "min_score": 1.0,
-          "max_score": 5.0,
-          "passing_score": 3.0
-        }
-        ```
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "configurations": [
-            "Configuration validation failed: llm_engine 'invalid-model' is not supported"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 403 Forbidden
-        
-        ```json
-        {
-          "detail": "You do not have permission to update this evaluator."
-        }
-        ```
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ### 422 Unprocessable Entity
-        
-        ```json
-        {
-          "categorical_choices": [
-            "This field is required when score_value_type is 'categorical'."
-          ]
-        }
-        ```
-        
+        Update an evaluator's configuration, scoring, or automation settings.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Evaluator name.
+
+        description : typing.Optional[str]
+
+        score_value_type : typing.Optional[UpdateEvaluatorRequestScoreValueType]
+
+        categorical_choices : typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]]
+
+        score_config : typing.Optional[typing.Dict[str, typing.Any]]
+            Score configuration.
+
+        passing_conditions : typing.Optional[typing.Dict[str, typing.Any]]
+            Passing conditions.
+
+        llm_config : typing.Optional[typing.Dict[str, typing.Any]]
+            LLM automation config.
+
+        code_config : typing.Optional[typing.Dict[str, typing.Any]]
+            Code automation config.
+
+        configurations : typing.Optional[typing.Dict[str, typing.Any]]
+            Legacy config format.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[UpdateEvaluatorResponse]
@@ -2262,9 +345,20 @@ class RawEvaluatorsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+                "score_value_type": score_value_type,
+                "categorical_choices": categorical_choices,
+                "score_config": score_config,
+                "passing_conditions": passing_conditions,
+                "llm_config": llm_config,
+                "code_config": code_config,
+                "configurations": configurations,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2299,513 +393,31 @@ class RawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        log_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        dataset_id: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[RunEvaluatorResponse]:
         """
-        Executes an evaluator against provided input/output data for testing purposes. This endpoint allows you to test your evaluator configuration before using it in production.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator to run |
-        
-        ## Unified Evaluator Inputs
-        
-        All evaluator runs now receive a single unified `inputs` object. This applies to all evaluator types (`llm`, `human`, `code`). The same fields are also recorded and visible on the Scores page for every evaluation.
-        
-        ### Request Body Structure
-        
-        ```json
-        {
-          "inputs": {
-            "input": {},
-            "output": {},
-            "metrics": {},
-            "metadata": {},
-            "llm_input": "",
-            "llm_output": ""
-          }
-        }
-        ```
-        
-        ### Field Descriptions
-        
-        | Field | Type | Required | Description |
-        |-------|------|----------|-------------|
-        | `inputs` | object | Yes | The unified input object containing all evaluation data |
-        | `inputs.input` | any JSON | Yes | The request/input to be evaluated |
-        | `inputs.output` | any JSON | Yes | The response/output being evaluated |
-        | `inputs.metrics` | object | No | System-captured metrics (e.g., tokens, latency, cost) |
-        | `inputs.metadata` | object | No | Context and custom properties you pass; also logged |
-        | `inputs.llm_input` | string | No | Legacy convenience alias for input (maps to unified fields) |
-        | `inputs.llm_output` | string | No | Legacy convenience alias for output (maps to unified fields) |
-        | `generation_method` | string | No | Controls which automation method to use: `"auto"` (default), `"llm"`, `"code"` |
-        
-        ### Generation Method Options
-        
-        <Note>
-        **New Feature**: The `generation_method` parameter allows you to control which automation is used, since evaluators can now have both LLM and code configs.
-        </Note>
-        
-        - **`"auto"`** (default): Automatically selects the best available automation method in order: LLM → Code → Legacy config
-        - **`"llm"`**: Force use of LLM-based evaluation (requires `llm_config` to be configured)
-        - **`"code"`**: Force use of code-based evaluation (requires `code_config` to be configured)
-        
-        **Note:** Human scoring is done through the UI/Scores API, not via this test/run endpoint.
-        
-        **Notes:**
-        - These fields are stored with each evaluation and shown in the Scores page alongside the resulting score
-        - When running evaluators from LLM calls, `inputs` is auto-populated from the request/response and tracing data
-        - Legacy `{{llm_input}}`/`{{llm_output}}` placeholders remain supported and transparently map to the unified fields
-        - New templates should reference `{{input}}` and `{{output}}`
-        
-        ## Examples
-        
-        ### Test LLM Evaluator
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/run/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "inputs": {
-                "input": "What is the capital of France?",
-                "output": "The capital of France is Paris. It is located in the north-central part of the country and is known for its rich history, culture, and landmarks like the Eiffel Tower.",
-                "metadata": {
-                    "context": "Geography question about European capitals",
-                    "user_id": "user_123",
-                    "session_id": "session_456"
-                },
-                "metrics": {
-                    "total_request_tokens": 23,
-                    "total_response_tokens": 45,
-                    "latency": 0.85,
-                    "cost": 0.0012
-                }
-            },
-            "generation_method": "llm"  # Force LLM evaluation
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "input": "What is the capital of France?",
-              "output": "The capital of France is Paris. It is located in the north-central part of the country and is known for its rich history, culture, and landmarks like the Eiffel Tower.",
-              "metadata": {
-                "context": "Geography question about European capitals",
-                "user_id": "user_123"
-              },
-              "metrics": {
-                "total_request_tokens": 23,
-                "total_response_tokens": 45,
-                "latency": 0.85
-              }
-            },
-            "generation_method": "llm"
-          }'
-        ```
-        
-        
-        ### Test Code Evaluator
-        
-        
-        ```python Python
-        # Test boolean code evaluator
-        code_evaluator_id = "bool-eval-456"
-        url = f"https://api.respan.ai/api/evaluators/{code_evaluator_id}/run/"
-        
-        data = {
-            "inputs": {
-                "input": "Write a brief explanation of photosynthesis.",
-                "output": "Photosynthesis is the process by which plants convert sunlight into energy.",
-                "metadata": {
-                    "topic": "biology",
-                    "difficulty": "basic"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/bool-eval-456/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "input": "Write a brief explanation of photosynthesis.",
-              "output": "Photosynthesis is the process by which plants convert sunlight into energy.",
-              "metadata": {
-                "topic": "biology",
-                "difficulty": "basic"
-              }
-            }
-          }'
-        ```
-        
-        
-        ### Test Human Categorical Evaluator
-        
-        
-        ```python Python
-        # Test categorical evaluator
-        categorical_evaluator_id = "cat-eval-123"
-        url = f"https://api.respan.ai/api/evaluators/{categorical_evaluator_id}/run/"
-        
-        data = {
-            "inputs": {
-                "input": {
-                    "question": "Explain the benefits of renewable energy",
-                    "context": "Environmental science discussion"
-                },
-                "output": {
-                    "response": "Renewable energy sources like solar and wind power offer numerous benefits including reduced carbon emissions, energy independence, and long-term cost savings.",
-                    "confidence": 0.95
-                },
-                "metadata": {
-                    "evaluator_notes": "Well-structured response covering key points",
-                    "evaluation_criteria": ["accuracy", "completeness", "clarity"]
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/cat-eval-123/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "input": {
-                "question": "Explain the benefits of renewable energy",
-                "context": "Environmental science discussion"
-              },
-              "output": {
-                "response": "Renewable energy sources offer numerous benefits including reduced carbon emissions and cost savings.",
-                "confidence": 0.95
-              },
-              "metadata": {
-                "evaluator_notes": "Well-structured response"
-              }
-            }
-          }'
-        ```
-        
-        
-        ### Legacy Format Support
-        
-        
-        ```python Python
-        # Legacy format still supported for backward compatibility
-        data = {
-            "inputs": {
-                "llm_input": "What is the capital of France?",
-                "llm_output": "The capital of France is Paris.",
-                "metadata": {
-                    "note": "Using legacy field names"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "llm_input": "What is the capital of France?",
-              "llm_output": "The capital of France is Paris."
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        ### LLM Evaluator Response
-        
-        **Status: 200 OK**
-        
-        ```json
-        {
-          "score": 4.5,
-          "score_type": "numerical",
-          "evaluator_id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "evaluator_name": "Response Quality Evaluator",
-          "evaluation_result": {
-            "reasoning": "The response is accurate and provides good detail about Paris, including its location and notable landmarks. The answer is complete and well-structured.",
-            "score": 4.5,
-            "passed": true
-          },
-          "inputs": {
-            "input": "What is the capital of France?",
-            "output": "The capital of France is Paris. It is located in the north-central part of the country and is known for its rich history, culture, and landmarks like the Eiffel Tower.",
-            "metadata": {
-              "context": "Geography question about European capitals",
-              "user_id": "user_123",
-              "session_id": "session_456"
-            },
-            "metrics": {
-              "total_request_tokens": 23,
-              "total_response_tokens": 45,
-              "latency": 0.85,
-              "cost": 0.0012
-            }
-          },
-          "execution_time": 1.23,
-          "timestamp": "2025-09-11T10:30:45.123456Z"
-        }
-        ```
-        
-        ### Code Evaluator Response
-        
-        ```json
-        {
-          "score": true,
-          "score_type": "boolean",
-          "evaluator_id": "bool-eval-456",
-          "evaluator_name": "Response Length Checker",
-          "evaluation_result": {
-            "result": true,
-            "details": "Response meets minimum length requirement (15 words >= 10 words)"
-          },
-          "inputs": {
-            "input": "Write a brief explanation of photosynthesis.",
-            "output": "Photosynthesis is the process by which plants convert sunlight into energy.",
-            "metadata": {
-              "topic": "biology",
-              "difficulty": "basic"
-            }
-          },
-          "execution_time": 0.05,
-          "timestamp": "2025-09-11T10:30:45.123456Z"
-        }
-        ```
-        
-        ### Human Categorical Evaluator Response
-        
-        ```json
-        {
-          "score": ["Good"],
-          "score_type": "categorical",
-          "evaluator_id": "cat-eval-123",
-          "evaluator_name": "Content Quality Assessment",
-          "evaluation_result": {
-            "selected_choices": ["Good"],
-            "choice_values": [4],
-            "note": "This evaluator requires human annotation. The response structure is validated but no actual evaluation is performed."
-          },
-          "inputs": {
-            "input": {
-              "question": "Explain the benefits of renewable energy",
-              "context": "Environmental science discussion"
-            },
-            "output": {
-              "response": "Renewable energy sources like solar and wind power offer numerous benefits including reduced carbon emissions, energy independence, and long-term cost savings.",
-              "confidence": 0.95
-            },
-            "metadata": {
-              "evaluator_notes": "Well-structured response covering key points",
-              "evaluation_criteria": ["accuracy", "completeness", "clarity"]
-            }
-          },
-          "execution_time": 0.02,
-          "timestamp": "2025-09-11T10:30:45.123456Z"
-        }
-        ```
-        
-        ## Response Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `score` | varies | The evaluation score (type depends on evaluator's `score_value_type`) |
-        | `score_type` | string | The type of score: `numerical`, `boolean`, `categorical`, or `comment` |
-        | `evaluator_id` | string | ID of the evaluator that was run |
-        | `evaluator_name` | string | Name of the evaluator that was run |
-        | `evaluation_result` | object | Detailed evaluation results and reasoning |
-        | `inputs` | object | The input data that was evaluated (echoed back) |
-        | `execution_time` | number | Time taken to execute the evaluation (in seconds) |
-        | `timestamp` | string | ISO timestamp of when the evaluation was performed |
-        
-        ## Score Types by Evaluator
-        
-        ### Numerical Evaluators
-        - **Score**: Number (e.g., `4.5`, `8.2`)
-        - **Range**: Defined by evaluator's `min_score` and `max_score`
-        - **Passing**: Determined by `passing_score` threshold
-        
-        ### Boolean Evaluators
-        - **Score**: Boolean (`true` or `false`)
-        - **Passing**: `true` = passed, `false` = failed
-        
-        ### Categorical Evaluators
-        - **Score**: Array of selected category names (e.g., `["Good", "Accurate"]`)
-        - **Values**: Corresponding numeric values from `categorical_choices`
-        - **Note**: Human evaluators return placeholder values for testing
-        
-        ### Comment Evaluators
-        - **Score**: String with detailed feedback
-        - **Content**: Varies based on evaluator configuration
-        - **Length**: Can be extensive for detailed feedback
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "detail": "Invalid input format: 'inputs' field is required"
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Evaluator not found"
-        }
-        ```
-        
-        ### 422 Unprocessable Entity
-        
-        ```json
-        {
-          "inputs": {
-            "input": ["This field is required."]
-          }
-        }
-        ```
-        
-        ### 500 Internal Server Error
-        
-        ```json
-        {
-          "detail": "Evaluation failed: LLM service temporarily unavailable",
-          "error_code": "EVALUATION_EXECUTION_ERROR",
-          "retry_after": 30
-        }
-        ```
-        
-        ## Testing Best Practices
-        
-        ### 1. Test with Realistic Data
-        
-        Use actual examples from your use case:
-        
-        ```python Python
-        # Good: Realistic test data
-        test_data = {
-            "inputs": {
-                "input": "Actual user question from your application",
-                "output": "Actual LLM response you want to evaluate",
-                "metadata": {
-                    "user_context": "Real context from your app"
-                }
-            }
-        }
-        ```
-        
-        ### 2. Test Edge Cases
-        
-        ```python Python
-        # Test with empty responses
-        edge_case_data = {
-            "inputs": {
-                "input": "What is AI?",
-                "output": "",  # Empty response
-                "metadata": {"test_case": "empty_response"}
-            }
-        }
-        
-        # Test with very long responses
-        long_response_data = {
-            "inputs": {
-                "input": "Explain machine learning",
-                "output": "Very long response..." * 100,
-                "metadata": {"test_case": "long_response"}
-            }
-        }
-        ```
-        
-        ### 3. Validate Configuration
-        
-        Test your evaluator configuration before production use:
-        
-        ```python Python
-        # Test multiple examples to validate scoring consistency
-        test_cases = [
-            {"input": "Good question", "output": "Excellent answer", "expected_range": (4, 5)},
-            {"input": "Basic question", "output": "Basic answer", "expected_range": (2, 4)},
-            {"input": "Complex question", "output": "Poor answer", "expected_range": (1, 2)}
-        ]
-        
-        for i, case in enumerate(test_cases):
-            response = requests.post(url, headers=headers, json={
-                "inputs": {
-                    "input": case["input"],
-                    "output": case["output"]
-                }
-            })
-            score = response.json()["score"]
-            expected_min, expected_max = case["expected_range"]
-            
-            if expected_min <= score <= expected_max:
-                print(f"Test case {i+1}: PASS (score: {score})")
-            else:
-                print(f"Test case {i+1}: FAIL (score: {score}, expected: {expected_min}-{expected_max})")
-        ```
-        
+        Run an evaluator against spans or a dataset to generate scores.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        log_ids : typing.Optional[typing.Sequence[str]]
+            Span IDs to evaluate.
+
+        dataset_id : typing.Optional[str]
+            Dataset ID to evaluate all spans in.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[RunEvaluatorResponse]
@@ -2814,9 +426,13 @@ class RawEvaluatorsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/run/",
             method="POST",
-            json=request,
+            json={
+                "log_ids": log_ids,
+                "dataset_id": dataset_id,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2847,296 +463,56 @@ class RawEvaluatorsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-
-class AsyncRawEvaluatorsClient:
-    def __init__(self, *, client_wrapper: AsyncClientWrapper):
-        self._client_wrapper = client_wrapper
-
-    async def list_evaluators(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[ListEvaluatorsResponse]:
+    def list_evaluators(
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[typing.List[ListEvaluatorsResponseItem]]:
         """
-        Returns a paginated list of evaluators for your organization.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Query Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `page` | integer | Page number for pagination (default: 1) |
-        | `page_size` | integer | Number of items per page (default: 20) |
-        | `search` | string | Search evaluators by name or slug |
-        | `type` | string | Filter by evaluator type: `llm`, `human`, or `code` |
-        | `score_value_type` | string | Filter by score type: `numerical`, `boolean`, `categorical`, or `comment` |
-        | `starred` | boolean | Filter by starred status |
-        | `tags` | string | Filter by tags (comma-separated) |
-        
-        ## Examples
-        
-        ### Basic List Request
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ### With Filters and Pagination
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # Filter by type and score value type
-        params = {
-            "type": "llm",
-            "score_value_type": "numerical",
-            "page": 1,
-            "page_size": 10
-        }
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/?type=llm&score_value_type=numerical&page=1&page_size=10" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ### Search Evaluators
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # Search by name or slug
-        params = {
-            "search": "quality",
-            "starred": True
-        }
-        
-        response = requests.get(url, headers=headers, params=params)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/?search=quality&starred=true" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        ```json
-        {
-          "results": [
-            {
-              "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-              "name": "Response Quality Evaluator",
-              "evaluator_slug": "response_quality_v1",
-              "type": "llm",
-              "score_value_type": "numerical",
-              "eval_class": "",
-              "description": "Evaluates response quality on a 1-5 scale",
-              "created_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "updated_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "created_at": "2025-09-11T09:43:55.858321Z",
-              "updated_at": "2025-09-11T09:43:55.858331Z",
-              "custom_required_fields": [],
-              "categorical_choices": null,
-              "starred": false,
-              "organization": 2,
-              "tags": []
-            },
-            {
-              "id": "cat-eval-123",
-              "name": "Content Quality Assessment",
-              "evaluator_slug": "content_quality_categorical",
-              "type": "human",
-              "score_value_type": "categorical",
-              "eval_class": "",
-              "description": "Human assessment of content quality with predefined categories",
-              "created_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "updated_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "created_at": "2025-09-11T09:44:00.000000Z",
-              "updated_at": "2025-09-11T09:44:00.000000Z",
-              "custom_required_fields": [],
-              "categorical_choices": [
-                { "name": "Excellent", "value": 5 },
-                { "name": "Good", "value": 4 },
-                { "name": "Average", "value": 3 },
-                { "name": "Poor", "value": 2 },
-                { "name": "Very Poor", "value": 1 }
-              ],
-              "starred": false,
-              "organization": 2,
-              "tags": []
-            },
-            {
-              "id": "bool-eval-456",
-              "name": "Response Length Checker",
-              "evaluator_slug": "length_checker_boolean",
-              "type": "code",
-              "score_value_type": "boolean",
-              "eval_class": "",
-              "description": "Checks if response meets minimum length requirement",
-              "created_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "updated_by": {
-                "first_name": "Respan",
-                "last_name": "Team",
-                "email": "admin@respan.ai"
-              },
-              "created_at": "2025-09-11T09:45:00.000000Z",
-              "updated_at": "2025-09-11T09:45:00.000000Z",
-              "custom_required_fields": [],
-              "categorical_choices": [],
-              "starred": false,
-              "organization": 2,
-              "tags": ["automation", "validation"]
-            }
-          ],
-          "count": 3,
-          "previous": null,
-          "next": null,
-          "current_filters": {
-            "type": null,
-            "score_value_type": null,
-            "search": null,
-            "starred": null,
-            "tags": null
-          }
-        }
-        ```
-        
-        ## Response Fields
-        
-        ### Evaluator Object
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique evaluator identifier |
-        | `name` | string | Display name of the evaluator |
-        | `evaluator_slug` | string | URL-friendly identifier |
-        | `type` | string | Evaluator type: `llm`, `human`, or `code` |
-        | `score_value_type` | string | Score format: `numerical`, `boolean`, `categorical`, or `comment` |
-        | `eval_class` | string | Pre-built template class (if used) |
-        | `description` | string | Description of the evaluator |
-        | `created_by` | object | User who created the evaluator |
-        | `updated_by` | object | User who last updated the evaluator |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        | `custom_required_fields` | array | Additional required fields |
-        | `categorical_choices` | array | Choices for categorical evaluators |
-        | `starred` | boolean | Whether the evaluator is starred |
-        | `organization` | integer | Organization ID |
-        | `tags` | array | Tags associated with the evaluator |
-        
-        ### Pagination Object
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `count` | integer | Total number of evaluators |
-        | `previous` | string | URL for previous page (null if first page) |
-        | `next` | string | URL for next page (null if last page) |
-        | `current_filters` | object | Currently applied filters |
-        
-        ## Error Responses
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "detail": "Invalid filter parameter: type must be one of 'llm', 'human', 'code'"
-        }
-        ```
-        
+        List evaluators with optional filters.
+
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[ListEvaluatorsResponse]
-            Successful response for List evaluators
+        HttpResponse[typing.List[ListEvaluatorsResponseItem]]
+            List of evaluators.
         """
-        _response = await self._client_wrapper.httpx_client.request(
-            "api/evaluators/",
-            method="GET",
+        _response = self._client_wrapper.httpx_client.request(
+            "api/evaluators/list/",
+            method="POST",
+            json={
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
+            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ListEvaluatorsResponse,
+                    typing.List[ListEvaluatorsResponseItem],
                     parse_obj_as(
-                        type_=ListEvaluatorsResponse,  # type: ignore
+                        type_=typing.List[ListEvaluatorsResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )
-                return AsyncHttpResponse(response=_response, data=_data)
+                return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
@@ -3153,701 +529,113 @@ class AsyncRawEvaluatorsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+
+class AsyncRawEvaluatorsClient:
+    def __init__(self, *, client_wrapper: AsyncClientWrapper):
+        self._client_wrapper = client_wrapper
+
     async def create_evaluator(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        name: str,
+        type: CreateEvaluatorRequestType,
+        score_value_type: CreateEvaluatorRequestScoreValueType,
+        evaluator_slug: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        eval_class: typing.Optional[CreateEvaluatorRequestEvalClass] = OMIT,
+        categorical_choices: typing.Optional[typing.Sequence[CreateEvaluatorRequestCategoricalChoicesItem]] = OMIT,
+        score_config: typing.Optional[CreateEvaluatorRequestScoreConfig] = OMIT,
+        passing_conditions: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        llm_config: typing.Optional[CreateEvaluatorRequestLlmConfig] = OMIT,
+        code_config: typing.Optional[CreateEvaluatorRequestCodeConfig] = OMIT,
+        configurations: typing.Optional[CreateEvaluatorRequestConfigurations] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateEvaluatorResponse]:
         """
-        Creates a new evaluator for your organization. You must specify `type` and `score_value_type`. The `eval_class` field is optional and only used for pre-built templates.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Evaluator Types and Score Value Types
-        
-        ### Evaluator Types (Required)
-        
-        <Note>
-        **Important**: The evaluator `type` field now represents the primary interface/use case, but automation can be added independently via `llm_config` or `code_config`. This decouples the annotation method from the evaluator type.
-        </Note>
-        
-        - **`llm`**: Primarily LLM-based evaluators (can also have code automation)
-        - **`human`**: Primarily human annotation-based (can have LLM or code automation for assistance)
-        - **`code`**: Primarily code-based evaluators (can also have LLM automation as fallback)
-        
-        ### Score Value Types (Required)
-        
-        - **`numerical`**: Numeric scores (e.g., 1-5, 0.0-1.0)
-        - **`boolean`**: True/false or pass/fail evaluations
-        - **`percentage`**: 0-100 percentage scores (use decimals; 0.0–100.0)
-        - **`single_select`**: Choose exactly one option from predefined choices
-        - **`multi_select`**: Choose one or more options from predefined choices
-        - **`json`**: Structured JSON data for complex evaluations
-        - **`text`**: Text-based feedback and comments
-        - (Legacy) **`categorical`** and **`comment`** remain readable for older evaluators
-        
-        ### Pre-built Templates (Optional)
-        
-        You can optionally use pre-built templates by specifying `eval_class`:
-        
-        - **`respan_custom_llm`**: LLM-based evaluator with standard configuration
-        - **`custom_code`**: Code-based evaluator template
-        
-        ## Unified Evaluator Inputs
-        
-        All evaluator runs now receive a single unified `inputs` object. This applies to all evaluator types (`llm`, `human`, `code`).
-        
-        Structure:
-        
-        ```json
-        {
-          "inputs": {
-            "input": {},
-            "output": {},
-            "metrics": {},
-            "metadata": {}
-          }
-        }
-        ```
-        
-        - `input` (any JSON): The request/input to be evaluated.
-        - `output` (any JSON): The response/output being evaluated.
-        - `metrics` (object, optional): System-captured metrics (e.g., tokens, latency, cost).
-        - `metadata` (object, optional): Context and custom properties you pass; also logged.
-        - `llm_input` and `llm_output` (string, optional): Legacy convenience aliases.
-        
-        ## Required Fields
-        
-        - **`name`** (string): Display name for the evaluator
-        - **`type`** (string): Evaluator type - `"llm"`, `"human"`, or `"code"`
-        - **`score_value_type`** (string): Score format - `"numerical"`, `"boolean"`, `"categorical"`, or `"comment"`
-        
-        ## Optional Fields
-        
-        - **`evaluator_slug`** (string): Unique identifier (auto-generated if not provided)
-        - **`description`** (string): Description of the evaluator
-        - **`eval_class`** (string): Pre-built template to use (optional)
-        - **`configurations`** (object): Custom configuration based on evaluator type
-        - **`categorical_choices`** (array): Required when `score_value_type` is `"categorical"`
-        
-        ## New Format (Recommended)
-        
-        <Note>
-        The new evaluator format uses clean, flat configuration fields instead of nested `configurations`. This format allows you to add **both LLM and code automation** to any evaluator type, decoupling the annotation method from the evaluator type.
-        </Note>
-        
-        ### New Top-Level Fields (All Optional)
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `score_config` | object | Score type configuration (shape varies by `score_value_type`) |
-        | `passing_conditions` | object | Passing conditions using universal filter format |
-        | `llm_config` | object | LLM automation config (if using LLM for scoring) |
-        | `code_config` | object | Code automation config (if using code for scoring) |
-        
-        ### Score Config Shapes
-        
-        **Numerical/Percentage:**
-        ```json
-        {
-          "min_score": 0.0,
-          "max_score": 5.0,
-          "choices": [...]  // Optional discrete values
-        }
-        ```
-        
-        **Single/Multi Select:**
-        ```json
-        {
-          "choices": [
-            {"name": "Professional", "value": "professional"},
-            {"name": "Casual", "value": "casual"}
-          ]
-        }
-        ```
-        
-        ### LLM Config
-        
-        ```json
-        {
-          "model": "gpt-4o-mini",
-          "evaluator_definition": "Your prompt template with {{input}} and {{output}}",
-          "scoring_rubric": "Scoring instructions",
-          "temperature": 0.1,
-          "max_tokens": 200
-        }
-        ```
-        
-        Available LLM config fields (all optional except `model` and `evaluator_definition`):
-        - Core: `model`, `stream`
-        - Sampling: `temperature`, `top_p`, `max_tokens`, `max_completion_tokens`
-        - Penalties: `frequency_penalty`, `presence_penalty`, `stop`
-        - Formatting: `response_format`, `verbosity`
-        - Tools: `tools`, `tool_choice`, `parallel_tool_calls`
-        
-        ### Code Config
-        
-        ```json
-        {
-          "eval_code_snippet": "def main(eval_inputs):\\n    return 1 if 'success' in eval_inputs.get('output', '') else 0"
-        }
-        ```
-        
-        ### Passing Conditions
-        
-        Uses the universal filter format. Example:
-        ```json
-        {
-          "primary_score": {
-            "operator": "gte",
-            "value": 3
-          }
-        }
-        ```
-        
-        For complete details, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-        
-        ## Legacy Format (Still Supported)
-        
-        The legacy `configurations` format remains fully functional for backward compatibility.
-        
-        ### Configuration Fields by Type
-        
-        **For `type: "llm"` evaluators:**
-        
-        - `evaluator_definition` (string): The evaluation prompt/instruction. **Must include `{{input}}` and `{{output}}` template variables**. Legacy `{{llm_input}}` and `{{llm_output}}` are also supported for backward compatibility.
-        - `scoring_rubric` (string): Description of the scoring criteria
-        - `llm_engine` (string): LLM model to use (e.g., "gpt-4o-mini", "gpt-4o")
-        - `model_options` (object, optional): LLM parameters like temperature, max_tokens
-        - `min_score` (number, optional): Minimum possible score
-        - `max_score` (number, optional): Maximum possible score
-        - `passing_score` (number, optional): Score threshold for passing
-        
-        **For `type: "code"` evaluators:**
-        
-        - `eval_code_snippet` (string): Python code with `main(eval_inputs)` function that returns the score
-        
-        **For `type: "human"` evaluators:**
-        
-        - No specific configuration fields required
-        - Use `categorical_choices` field when `score_value_type` is `"single_select"` or `"multi_select"`
-        
-        **For `score_value_type: "single_select" | "multi_select"`:**
-        
-        - `categorical_choices` (array): List of choice objects with `name` and `value` properties
-          ```json
-          [
-            { "name": "Excellent", "value": 5 },
-            { "name": "Good", "value": 4 }
-          ]
-          ```
-        
-        ## Examples
-        
-        ### New Format Examples
-        
-        #### LLM Evaluator with Automation (Numerical)
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Response Quality",
-            "evaluator_slug": "response_quality_v2",
-            "score_value_type": "numerical",
-            "score_config": {
-                "min_score": 1,
-                "max_score": 5,
-                "choices": [
-                    {"name": "Poor", "value": 1},
-                    {"name": "Fair", "value": 2},
-                    {"name": "Good", "value": 3},
-                    {"name": "Great", "value": 4},
-                    {"name": "Excellent", "value": 5}
-                ]
-            },
-            "passing_conditions": {
-                "primary_score": {
-                    "operator": "gte",
-                    "value": 3
-                }
-            },
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Rate the quality of this response:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-                "scoring_rubric": "1=Poor, 5=Excellent",
-                "temperature": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Response Quality",
-            "score_value_type": "numerical",
-            "score_config": {
-              "min_score": 1,
-              "max_score": 5
-            },
-            "passing_conditions": {
-              "primary_score": {
-                "operator": "gte",
-                "value": 3
-              }
-            },
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-              "temperature": 0.1
-            }
-          }'
-        ```
-        
-        
-        #### Human Evaluator with LLM Assistance
-        
-        <Note>
-        This shows how a **human** evaluator can have LLM automation for suggested scoring, decoupling annotation method from evaluator type.
-        </Note>
-        
-        
-        ```python Python
-        data = {
-            "name": "Human Review with AI Assistance",
-            "evaluator_slug": "human_ai_assist_v1",
-            "type": "human",
-            "score_value_type": "numerical",
-            "score_config": {"min_score": 1, "max_score": 5},
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Suggest a quality score for this response",
-                "temperature": 0.1
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Human Review with AI Assistance",
-            "type": "human",
-            "score_value_type": "numerical",
-            "score_config": {"min_score": 1, "max_score": 5},
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Suggest a quality score"
-            }
-          }'
-        ```
-        
-        
-        #### Code Evaluator (Boolean)
-        
-        
-        ```python Python
-        data = {
-            "name": "Length Check",
-            "evaluator_slug": "length_check_v1",
-            "score_value_type": "boolean",
-            "description": "Checks if response is longer than 10 characters",
-            "code_config": {
-                "eval_code_snippet": "def main(eval_inputs):\\n    output = eval_inputs.get('output', '')\\n    return len(str(output)) > 10"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Length Check",
-            "score_value_type": "boolean",
-            "code_config": {
-              "eval_code_snippet": "def main(eval_inputs):\\n    return len(str(eval_inputs.get(\\"output\\", \\"\\"))) > 10"
-            }
-          }'
-        ```
-        
-        
-        #### Single Select Evaluator with LLM
-        
-        
-        ```python Python
-        data = {
-            "name": "Tone Classifier",
-            "score_value_type": "single_select",
-            "score_config": {
-                "choices": [
-                    {"name": "Professional", "value": "professional"},
-                    {"name": "Casual", "value": "casual"},
-                    {"name": "Formal", "value": "formal"}
-                ]
-            },
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Classify the tone of this response"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Tone Classifier",
-            "score_value_type": "single_select",
-            "score_config": {
-              "choices": [
-                {"name": "Professional", "value": "professional"},
-                {"name": "Casual", "value": "casual"}
-              ]
-            },
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Classify the tone"
-            }
-          }'
-        ```
-        
-        
-        ### Legacy Format Examples
-        
-        #### Custom LLM Evaluator (Numerical)
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "name": "Response Quality Evaluator",
-            "evaluator_slug": "response_quality_v1",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "description": "Evaluates response quality on a 1-5 scale",
-            "configurations": {
-                "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-                "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-                "llm_engine": "gpt-4o-mini",
-                "model_options": {
-                    "temperature": 0.1,
-                    "max_tokens": 200
-                },
-                "min_score": 1.0,
-                "max_score": 5.0,
-                "passing_score": 3.0
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Response Quality Evaluator",
-            "evaluator_slug": "response_quality_v1",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "description": "Evaluates response quality on a 1-5 scale",
-            "configurations": {
-              "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-              "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-              "llm_engine": "gpt-4o-mini",
-              "min_score": 1.0,
-              "max_score": 5.0,
-              "passing_score": 3.0
-            }
-          }'
-        ```
-        
-        
-        ### Human Categorical Evaluator
-        
-        
-        ```python Python
-        data = {
-            "name": "Content Quality Assessment",
-            "evaluator_slug": "content_quality_categorical",
-            "type": "human",
-            "score_value_type": "categorical",
-            "description": "Human assessment of content quality with predefined categories",
-            "categorical_choices": [
-                { "name": "Excellent", "value": 5 },
-                { "name": "Good", "value": 4 },
-                { "name": "Average", "value": 3 },
-                { "name": "Poor", "value": 2 },
-                { "name": "Very Poor", "value": 1 }
-            ]
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Content Quality Assessment",
-            "evaluator_slug": "content_quality_categorical",
-            "type": "human",
-            "score_value_type": "categorical",
-            "description": "Human assessment of content quality with predefined categories",
-            "categorical_choices": [
-              { "name": "Excellent", "value": 5 },
-              { "name": "Good", "value": 4 },
-              { "name": "Average", "value": 3 },
-              { "name": "Poor", "value": 2 },
-              { "name": "Very Poor", "value": 1 }
-            ]
-          }'
-        ```
-        
-        
-        ### Code-based Boolean Evaluator
-        
-        
-        ```python Python
-        data = {
-            "name": "Response Length Checker",
-            "evaluator_slug": "length_checker_boolean",
-            "type": "code",
-            "score_value_type": "boolean",
-            "description": "Checks if response meets minimum length requirement",
-            "configurations": {
-                "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    '''\\n    Check if response meets minimum length requirement\\n    Returns True if length >= 50 characters, False otherwise\\n    '''\\n    if not llm_output:\\n        return False\\n    \\n    return len(llm_output.strip()) >= 50"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Response Length Checker",
-            "evaluator_slug": "length_checker_boolean",
-            "type": "code",
-            "score_value_type": "boolean",
-            "description": "Checks if response meets minimum length requirement",
-            "configurations": {
-              "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    if not llm_output:\\n        return False\\n    return len(llm_output.strip()) >= 50"
-            }
-          }'
-        ```
-        
-        
-        ### LLM Boolean Evaluator
-        
-        
-        ```python Python
-        data = {
-            "name": "LLM Factual Accuracy Check",
-            "evaluator_slug": "llm_factual_accuracy",
-            "type": "llm",
-            "score_value_type": "boolean",
-            "description": "LLM-based evaluator that checks if response is factually accurate",
-            "configurations": {
-                "evaluator_definition": "Determine if the response is factually accurate and contains no misinformation.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-                "scoring_rubric": "Return True if factually accurate, False if contains errors or misinformation",
-                "llm_engine": "gpt-4o-mini"
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "LLM Factual Accuracy Check",
-            "evaluator_slug": "llm_factual_accuracy",
-            "type": "llm",
-            "score_value_type": "boolean",
-            "description": "LLM-based evaluator that checks if response is factually accurate",
-            "configurations": {
-              "evaluator_definition": "Determine if the response is factually accurate and contains no misinformation.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-              "scoring_rubric": "Return True if factually accurate, False if contains errors or misinformation",
-              "llm_engine": "gpt-4o-mini"
-            }
-          }'
-        ```
-        
-        
-        ### Using Pre-built Template
-        
-        
-        ```python Python
-        data = {
-            "name": "Template-based LLM Evaluator",
-            "evaluator_slug": "template_llm_eval",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "eval_class": "respan_custom_llm",
-            "description": "Uses pre-built LLM evaluator template",
-            "configurations": {
-                "evaluator_definition": "Evaluate response accuracy and helpfulness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-                "scoring_rubric": "Score from 1-10 based on accuracy and helpfulness",
-                "llm_engine": "gpt-4o",
-                "min_score": 1.0,
-                "max_score": 10.0
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Template-based LLM Evaluator",
-            "evaluator_slug": "template_llm_eval",
-            "type": "llm",
-            "score_value_type": "numerical",
-            "eval_class": "respan_custom_llm",
-            "description": "Uses pre-built LLM evaluator template",
-            "configurations": {
-              "evaluator_definition": "Evaluate response accuracy and helpfulness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-              "scoring_rubric": "Score from 1-10 based on accuracy and helpfulness",
-              "llm_engine": "gpt-4o",
-              "min_score": 1.0,
-              "max_score": 10.0
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 201 Created**
-        
-        ```json
-        {
-          "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "name": "Response Quality Evaluator",
-          "evaluator_slug": "response_quality_v1",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Evaluates response quality on a 1-5 scale",
-          "configurations": {
-            "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-            "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-            "llm_engine": "gpt-4o-mini",
-            "model_options": {
-              "temperature": 0.1,
-              "max_tokens": 200
-            },
-            "min_score": 1.0,
-            "max_score": 5.0,
-            "passing_score": 3.0
-          },
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T09:43:55.858331Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": false,
-          "tags": []
-        }
-        ```
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "configurations": [
-            "Configuration validation failed: 1 validation error for RespanCustomLLMEvaluatorType\\nscoring_rubric\\n  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
+        Create a new evaluator for scoring LLM outputs. Specify `type` and `score_value_type`. Optionally use `eval_class` for pre-built templates.
+
         Parameters
         ----------
-        request : typing.Dict[str, typing.Any]
-        
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : str
+            Evaluator display name.
+
+        type : CreateEvaluatorRequestType
+            Evaluator type.
+
+        score_value_type : CreateEvaluatorRequestScoreValueType
+            Score format.
+
+        evaluator_slug : typing.Optional[str]
+            Unique identifier. Auto-generated if not provided.
+
+        description : typing.Optional[str]
+            Evaluator description.
+
+        eval_class : typing.Optional[CreateEvaluatorRequestEvalClass]
+            Pre-built template.
+
+        categorical_choices : typing.Optional[typing.Sequence[CreateEvaluatorRequestCategoricalChoicesItem]]
+            Required for `single_select` or `multi_select` score types.
+
+        score_config : typing.Optional[CreateEvaluatorRequestScoreConfig]
+            Score type configuration. For numerical/percentage: `min_score`, `max_score`. For single/multi select: `choices` array.
+
+        passing_conditions : typing.Optional[typing.Dict[str, typing.Any]]
+            Conditions for passing. Uses filter format (e.g. `{"primary_score": {"operator": "gte", "value": 3}}`).
+
+        llm_config : typing.Optional[CreateEvaluatorRequestLlmConfig]
+            LLM automation config. Required fields: `model`, `evaluator_definition`.
+
+        code_config : typing.Optional[CreateEvaluatorRequestCodeConfig]
+            Code automation config.
+
+        configurations : typing.Optional[CreateEvaluatorRequestConfigurations]
+            Legacy configuration format. Use `llm_config`/`code_config` instead for new evaluators.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[CreateEvaluatorResponse]
-            Successful response for Create evaluator
+            Created evaluator.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/evaluators/",
             method="POST",
-            json=request,
+            json={
+                "name": name,
+                "type": type,
+                "score_value_type": score_value_type,
+                "evaluator_slug": evaluator_slug,
+                "description": description,
+                "eval_class": eval_class,
+                "categorical_choices": convert_and_respect_annotation_metadata(
+                    object_=categorical_choices,
+                    annotation=typing.Sequence[CreateEvaluatorRequestCategoricalChoicesItem],
+                    direction="write",
+                ),
+                "score_config": convert_and_respect_annotation_metadata(
+                    object_=score_config, annotation=CreateEvaluatorRequestScoreConfig, direction="write"
+                ),
+                "passing_conditions": passing_conditions,
+                "llm_config": convert_and_respect_annotation_metadata(
+                    object_=llm_config, annotation=CreateEvaluatorRequestLlmConfig, direction="write"
+                ),
+                "code_config": convert_and_respect_annotation_metadata(
+                    object_=code_config, annotation=CreateEvaluatorRequestCodeConfig, direction="write"
+                ),
+                "configurations": convert_and_respect_annotation_metadata(
+                    object_=configurations, annotation=CreateEvaluatorRequestConfigurations, direction="write"
+                ),
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3879,376 +667,22 @@ class AsyncRawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[RetrieveEvaluatorResponse]:
         """
-        Retrieves detailed information about a specific evaluator, including full configuration.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator |
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        ### LLM Evaluator Response (New Format)
-        
-        ```json
-        {
-          "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "name": "Response Quality Evaluator",
-          "evaluator_slug": "response_quality_v2",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Evaluates response quality on a 1-5 scale",
-          "score_config": {
-            "min_score": 1,
-            "max_score": 5,
-            "choices": [
-              {"name": "Poor", "value": 1},
-              {"name": "Fair", "value": 2},
-              {"name": "Good", "value": 3},
-              {"name": "Great", "value": 4},
-              {"name": "Excellent", "value": 5}
-            ]
-          },
-          "passing_conditions": {
-            "primary_score": {
-              "operator": "gte",
-              "value": 3
-            }
-          },
-          "llm_config": {
-            "model": "gpt-4o-mini",
-            "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-            "scoring_rubric": "1=Poor, 5=Excellent",
-            "temperature": 0.1,
-            "max_tokens": 200
-          },
-          "code_config": null,
-          "configurations": {},
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T09:43:55.858331Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### LLM Evaluator Response (Legacy Format)
-        
-        ```json
-        {
-          "id": "0f4325f9-legacy",
-          "name": "Response Quality Evaluator (Legacy)",
-          "evaluator_slug": "response_quality_v1",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Evaluates response quality on a 1-5 scale",
-          "configurations": {
-            "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-            "scoring_rubric": "1=Poor, 2=Fair, 3=Good, 4=Very Good, 5=Excellent",
-            "llm_engine": "gpt-4o-mini",
-            "model_options": {
-              "temperature": 0.1,
-              "max_tokens": 200
-            },
-            "min_score": 1.0,
-            "max_score": 5.0,
-            "passing_score": 3.0
-          },
-          "score_config": null,
-          "passing_conditions": null,
-          "llm_config": null,
-          "code_config": null,
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T09:43:55.858331Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### Human Evaluator with LLM Assistance (New Format)
-        
-        <Note>
-        This example shows how a **human** evaluator can have LLM automation configured, demonstrating the decoupling of annotation method from evaluator type.
-        </Note>
-        
-        ```json
-        {
-          "id": "human-llm-123",
-          "name": "Human Review with AI Assistance",
-          "evaluator_slug": "human_ai_assist_v1",
-          "type": "human",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Human review with LLM-suggested scores",
-          "score_config": {
-            "min_score": 1,
-            "max_score": 5
-          },
-          "passing_conditions": {
-            "primary_score": {
-              "operator": "gte",
-              "value": 3
-            }
-          },
-          "llm_config": {
-            "model": "gpt-4o-mini",
-            "evaluator_definition": "Suggest a quality score for this response",
-            "temperature": 0.1
-          },
-          "code_config": null,
-          "configurations": {},
-          "categorical_choices": null,
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:44:00.000000Z",
-          "updated_at": "2025-09-11T09:44:00.000000Z",
-          "custom_required_fields": [],
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### Human Single-Select Evaluator Response (Legacy Format)
-        
-        ```json
-        {
-          "id": "cat-eval-123",
-          "name": "Content Quality Assessment",
-          "evaluator_slug": "content_quality_categorical",
-          "type": "human",
-          "score_value_type": "single_select",
-          "eval_class": "",
-          "description": "Human assessment of content quality with predefined categories",
-          "configurations": {},
-          "score_config": null,
-          "passing_conditions": null,
-          "llm_config": null,
-          "code_config": null,
-          "categorical_choices": [
-            { "name": "Excellent", "value": 5 },
-            { "name": "Good", "value": 4 },
-            { "name": "Average", "value": 3 },
-            { "name": "Poor", "value": 2 },
-            { "name": "Very Poor", "value": 1 }
-          ],
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:44:00.000000Z",
-          "updated_at": "2025-09-11T09:44:00.000000Z",
-          "custom_required_fields": [],
-          "starred": false,
-          "organization": 2,
-          "tags": []
-        }
-        ```
-        
-        ### Code Evaluator Response (New Format)
-        
-        ```json
-        {
-          "id": "bool-eval-456",
-          "name": "Length Check",
-          "evaluator_slug": "length_check_v1",
-          "type": "code",
-          "score_value_type": "boolean",
-          "eval_class": "",
-          "description": "Checks if response is longer than 10 characters",
-          "score_config": {},
-          "passing_conditions": null,
-          "llm_config": null,
-          "code_config": {
-            "eval_code_snippet": "def main(eval_inputs):\\n    output = eval_inputs.get('output', '')\\n    return len(str(output)) > 10"
-          },
-          "configurations": {},
-          "categorical_choices": [],
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:45:00.000000Z",
-          "updated_at": "2025-09-11T09:45:00.000000Z",
-          "custom_required_fields": [],
-          "starred": false,
-          "organization": 2,
-          "tags": ["automation", "validation"]
-        }
-        ```
-        
-        ## Response Fields
-        
-        <Note>
-        **New Format**: Evaluators now include `score_config`, `passing_conditions`, `llm_config`, and `code_config` fields. These allow any evaluator type to have both LLM and code automation configured, decoupling annotation method from evaluator type.
-        </Note>
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `id` | string | Unique evaluator identifier |
-        | `name` | string | Display name of the evaluator |
-        | `evaluator_slug` | string | URL-friendly identifier |
-        | `type` | string | Evaluator type: `llm`, `human`, or `code` |
-        | `score_value_type` | string | Score format: `numerical`, `boolean`, `percentage`, `single_select`, `multi_select`, `json`, `text` |
-        | `eval_class` | string | Pre-built template class (if used) |
-        | `description` | string | Description of the evaluator |
-        | `score_config` | object | **New**: Score type configuration (min/max, choices, etc.) |
-        | `passing_conditions` | object | **New**: Passing conditions using universal filter format |
-        | `llm_config` | object | **New**: LLM automation config (if configured) |
-        | `code_config` | object | **New**: Code automation config (if configured) |
-        | `configurations` | object | Legacy type-specific configuration settings |
-        | `categorical_choices` | array | Legacy choices (use `score_config.choices` in new format) |
-        | `created_by` | object | User who created the evaluator |
-        | `updated_by` | object | User who last updated the evaluator |
-        | `created_at` | string | ISO timestamp of creation |
-        | `updated_at` | string | ISO timestamp of last update |
-        | `custom_required_fields` | array | Additional required fields |
-        | `starred` | boolean | Whether the evaluator is starred |
-        | `organization` | integer | Organization ID |
-        | `tags` | array | Tags associated with the evaluator |
-        
-        ## Configuration Fields by Type (Legacy)
-        
-        ### LLM Evaluators (`type: "llm"`)
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `evaluator_definition` | string | The evaluation prompt/instruction with template variables |
-        | `scoring_rubric` | string | Description of the scoring criteria |
-        | `llm_engine` | string | LLM model to use (e.g., "gpt-4o-mini", "gpt-4o") |
-        | `model_options` | object | LLM parameters like temperature, max_tokens |
-        | `min_score` | number | Minimum possible score |
-        | `max_score` | number | Maximum possible score |
-        | `passing_score` | number | Score threshold for passing |
-        
-        ### Code Evaluators (`type: "code"`)
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `eval_code_snippet` | string | Python code with evaluate() function |
-        
-        ### Human Evaluators (`type: "human"`)
-        
-        - No specific configuration fields
-        - Use `categorical_choices` field when `score_value_type` is `"categorical"`
-        
-        ## Error Responses
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 403 Forbidden
-        
-        ```json
-        {
-          "detail": "You do not have permission to access this evaluator."
-        }
-        ```
-        
+        Retrieve an evaluator by ID, including its full configuration.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[RetrieveEvaluatorResponse]
@@ -4257,6 +691,9 @@ class AsyncRawEvaluatorsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -4286,285 +723,50 @@ class AsyncRawEvaluatorsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_evaluator(
-        self, evaluator_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[DeleteEvaluatorResponse]:
+        self, evaluator_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[None]:
         """
-        Permanently deletes an evaluator from your organization.
-        
-        <Warning>
-        **This action is irreversible.** Once an evaluator is deleted, it cannot be recovered. Make sure you want to permanently remove this evaluator before proceeding.
-        </Warning>
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator to delete |
-        
-        ## Important Considerations
-        
-        ### Impact on Existing Scores
-        
-        - **Existing scores will remain**: Scores that have already been created using this evaluator will not be deleted
-        - **Score references**: Existing scores will maintain their reference to the deleted evaluator ID
-        - **Historical data**: All historical evaluation data remains accessible
-        
-        ### Impact on Running Evaluations
-        
-        - **Active evaluations**: Any currently running evaluations using this evaluator may fail
-        - **Scheduled evaluations**: Future scheduled evaluations using this evaluator will fail
-        - **API integrations**: Applications using this evaluator ID will receive 404 errors
-        
-        ### Best Practices
-        
-        1. **Check dependencies**: Ensure no active integrations are using this evaluator
-        2. **Export configurations**: Save evaluator configurations before deletion if you might need them later
-        3. **Update integrations**: Update any code or configurations that reference this evaluator
-        4. **Consider archiving**: Instead of deleting, consider marking the evaluator as inactive or archived
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        # Confirm deletion before proceeding
-        confirm = input(f"Are you sure you want to delete evaluator {evaluator_id}? (yes/no): ")
-        if confirm.lower() == 'yes':
-            response = requests.delete(url, headers=headers)
-            if response.status_code == 204:
-                print("Evaluator deleted successfully")
-            else:
-                print(f"Error: {response.status_code} - {response.text}")
-        else:
-            print("Deletion cancelled")
-        ```
-        
-        ```bash cURL
-        curl -X DELETE "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        ```javascript JavaScript
-        const evaluatorId = "0f4325f9-55ef-4c20-8abe-376694419947";
-        const url = `https://api.respan.ai/api/evaluators/${evaluatorId}/`;
-        
-        const response = await fetch(url, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': 'Bearer YOUR_API_KEY'
-          }
-        });
-        
-        if (response.status === 204) {
-          console.log('Evaluator deleted successfully');
-        } else {
-          console.error('Failed to delete evaluator:', response.statusText);
-        }
-        ```
-        
-        
-        ## Response
-        
-        **Status: 204 No Content**
-        
-        Successful deletion returns an empty response body with status code 204.
-        
-        ```
-        (Empty response body)
-        ```
-        
-        ## Pre-deletion Checklist
-        
-        Before deleting an evaluator, consider the following:
-        
-        ### 1. Check Active Usage
-        
-        ```python Python
-        # Example: Check if evaluator is being used in recent scores
-        
-        from datetime import datetime, timedelta
-        
-        evaluator_id = "your-evaluator-id"
-        scores_url = "https://api.respan.ai/api/scores/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        # Check for scores created in the last 30 days
-        thirty_days_ago = (datetime.now() - timedelta(days=30)).isoformat()
-        params = {
-            "evaluator_id": evaluator_id,
-            "created_at__gte": thirty_days_ago
-        }
-        
-        response = requests.get(scores_url, headers=headers, params=params)
-        scores = response.json()
-        
-        if scores.get('count', 0) > 0:
-            print(f"Warning: This evaluator has {scores['count']} scores in the last 30 days")
-            print("Consider the impact before deletion")
-        else:
-            print("No recent scores found for this evaluator")
-        ```
-        
-        ### 2. Export Evaluator Configuration
-        
-        ```python Python
-        # Example: Export evaluator configuration before deletion
-        
-        
-        evaluator_id = "your-evaluator-id"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {"Authorization": "Bearer YOUR_API_KEY"}
-        
-        # Get evaluator details
-        response = requests.get(url, headers=headers)
-        evaluator = response.json()
-        
-        # Save to file
-        with open(f"evaluator_backup_{evaluator_id}.json", "w") as f:
-            json.dump(evaluator, f, indent=2)
-        
-        print(f"Evaluator configuration saved to evaluator_backup_{evaluator_id}.json")
-        ```
-        
-        ### 3. Update Integration Code
-        
-        Ensure you update any code that references the evaluator:
-        
-        ```python Python
-        # Before deletion, update your application code
-        # Replace hardcoded evaluator IDs with new ones
-        
-        # OLD CODE:
-        # evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"  # This will be deleted
-        
-        # NEW CODE:
-        evaluator_id = "new-evaluator-id-here"  # Use replacement evaluator
-        ```
-        
-        ## Error Responses
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 403 Forbidden
-        
-        ```json
-        {
-          "detail": "You do not have permission to delete this evaluator."
-        }
-        ```
-        
-        ### 409 Conflict
-        
-        ```json
-        {
-          "detail": "Cannot delete evaluator: it is currently being used in active evaluations. Please wait for evaluations to complete or cancel them before deletion."
-        }
-        ```
-        
-        ## Recovery Options
-        
-        ### If You Accidentally Deleted an Evaluator
-        
-        Since deletion is permanent, you have these options:
-        
-        1. **Recreate from backup**: If you exported the configuration, recreate the evaluator
-        2. **Contact support**: For critical evaluators, contact Respan support immediately
-        3. **Check version control**: If evaluator configurations are in your codebase
-        
-        ### Recreating a Deleted Evaluator
-        
-        ```python Python
-        # Example: Recreate evaluator from backup
-        
-        
-        # Load backup configuration
-        with open("evaluator_backup_old-id.json", "r") as f:
-            backup_config = json.load(f)
-        
-        # Prepare creation payload (remove read-only fields)
-        create_payload = {
-            "name": backup_config["name"],
-            "type": backup_config["type"],
-            "score_value_type": backup_config["score_value_type"],
-            "description": backup_config["description"],
-            "configurations": backup_config["configurations"],
-            "categorical_choices": backup_config.get("categorical_choices"),
-            "tags": backup_config.get("tags", [])
-        }
-        
-        # Create new evaluator
-        url = "https://api.respan.ai/api/evaluators/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        response = requests.post(url, headers=headers, json=create_payload)
-        new_evaluator = response.json()
-        
-        print(f"New evaluator created with ID: {new_evaluator['id']}")
-        print("Remember to update your integration code with the new ID")
-        ```
-        
+        Delete an evaluator.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[DeleteEvaluatorResponse]
-            Successful response for Delete evaluator
+        AsyncHttpResponse[None]
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    DeleteEvaluatorResponse,
-                    parse_obj_as(
-                        type_=DeleteEvaluatorResponse,  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
+                return AsyncHttpResponse(response=_response, data=None)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -4583,504 +785,56 @@ class AsyncRawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        score_value_type: typing.Optional[UpdateEvaluatorRequestScoreValueType] = OMIT,
+        categorical_choices: typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]] = OMIT,
+        score_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        passing_conditions: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        llm_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        code_config: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        configurations: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateEvaluatorResponse]:
         """
-        Updates specific fields of an evaluator. Supports partial updates of configuration fields.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator to update |
-        
-        ## Request Body
-        
-        <Note>
-        **New Format**: You can now update `score_config`, `passing_conditions`, `llm_config`, and `code_config` fields to add or modify automation for any evaluator type.
-        </Note>
-        
-        You can update any of the following fields. Only provide the fields you want to update:
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `name` | string | Display name for the evaluator |
-        | `description` | string | Description of what the evaluator does |
-        | `score_config` | object | **New**: Score type configuration (min/max, choices, etc.) |
-        | `passing_conditions` | object | **New**: Passing conditions using universal filter format |
-        | `llm_config` | object | **New**: LLM automation config |
-        | `code_config` | object | **New**: Code automation config |
-        | `configurations` | object | Legacy type-specific configuration settings |
-        | `categorical_choices` | array | Legacy choices (use `score_config.choices` in new format) |
-        | `custom_required_fields` | array | Additional required fields |
-        | `starred` | boolean | Whether the evaluator is starred |
-        | `tags` | array | Tags for organization |
-        
-        **Note:** Configuration fields are merged with existing values. Non-null values take precedence over existing null values.
-        
-        ## Examples
-        
-        ### New Format: Add LLM Config to Existing Evaluator
-        
-        <Note>
-        This example shows adding LLM automation to any evaluator type, demonstrating the decoupling of annotation method from evaluator type.
-        </Note>
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        # Add LLM automation to an existing evaluator
-        data = {
-            "llm_config": {
-                "model": "gpt-4o-mini",
-                "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-                "scoring_rubric": "1=Poor, 5=Excellent",
-                "temperature": 0.1,
-                "max_tokens": 200
-            },
-            "passing_conditions": {
-                "primary_score": {
-                    "operator": "gte",
-                    "value": 3
-                }
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "llm_config": {
-              "model": "gpt-4o-mini",
-              "evaluator_definition": "Rate the quality:\\n<input>{{input}}</input>\\n<output>{{output}}</output>",
-              "temperature": 0.1
-            }
-          }'
-        ```
-        
-        
-        ### New Format: Add Code Config to Existing Evaluator
-        
-        
-        ```python Python
-        # Add code automation to an existing evaluator
-        data = {
-            "code_config": {
-                "eval_code_snippet": "def main(eval_inputs):\\n    output = eval_inputs.get('output', '')\\n    return len(str(output)) > 10"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "code_config": {
-              "eval_code_snippet": "def main(eval_inputs):\\n    return len(str(eval_inputs.get(\\"output\\", \\"\\"))) > 10"
-            }
-          }'
-        ```
-        
-        
-        ### New Format: Update Score Config
-        
-        
-        ```python Python
-        # Update score configuration
-        data = {
-            "score_config": {
-                "min_score": 0,
-                "max_score": 10,
-                "choices": [
-                    {"name": "Poor", "value": 0},
-                    {"name": "Average", "value": 5},
-                    {"name": "Excellent", "value": 10}
-                ]
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "score_config": {
-              "min_score": 0,
-              "max_score": 10
-            }
-          }'
-        ```
-        
-        
-        ### Legacy Format: Update LLM Evaluator Configuration
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        # Update scoring rubric and passing score
-        data = {
-            "configurations": {
-                "scoring_rubric": "Updated: 1=Very Poor, 2=Poor, 3=Fair, 4=Good, 5=Excellent",
-                "passing_score": 4.0
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configurations": {
-              "scoring_rubric": "Updated: 1=Very Poor, 2=Poor, 3=Fair, 4=Good, 5=Excellent",
-              "passing_score": 4.0
-            }
-          }'
-        ```
-        
-        
-        ### Update Name and Description
-        
-        
-        ```python Python
-        data = {
-            "name": "Enhanced Response Quality Evaluator",
-            "description": "Advanced evaluator for response quality assessment with updated criteria"
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Enhanced Response Quality Evaluator",
-            "description": "Advanced evaluator for response quality assessment with updated criteria"
-          }'
-        ```
-        
-        
-        ### Update Categorical Choices
-        
-        
-        ```python Python
-        # For categorical evaluators
-        categorical_evaluator_id = "cat-eval-123"
-        url = f"https://api.respan.ai/api/evaluators/{categorical_evaluator_id}/"
-        
-        data = {
-            "categorical_choices": [
-                { "name": "Outstanding", "value": 5 },
-                { "name": "Very Good", "value": 4 },
-                { "name": "Good", "value": 3 },
-                { "name": "Fair", "value": 2 },
-                { "name": "Poor", "value": 1 }
-            ]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/cat-eval-123/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "categorical_choices": [
-              { "name": "Outstanding", "value": 5 },
-              { "name": "Very Good", "value": 4 },
-              { "name": "Good", "value": 3 },
-              { "name": "Fair", "value": 2 },
-              { "name": "Poor", "value": 1 }
-            ]
-          }'
-        ```
-        
-        
-        ### Update Code Evaluator
-        
-        
-        ```python Python
-        # For code evaluators
-        code_evaluator_id = "bool-eval-456"
-        url = f"https://api.respan.ai/api/evaluators/{code_evaluator_id}/"
-        
-        data = {
-            "name": "Enhanced Length Checker",
-            "configurations": {
-                "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    '''\\n    Enhanced length checker with word count\\n    Returns True if response has >= 10 words, False otherwise\\n    '''\\n    if not llm_output:\\n        return False\\n    \\n    word_count = len(llm_output.strip().split())\\n    return word_count >= 10"
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/bool-eval-456/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "name": "Enhanced Length Checker",
-            "configurations": {
-              "eval_code_snippet": "def evaluate(llm_input, llm_output, **kwargs):\\n    if not llm_output:\\n        return False\\n    word_count = len(llm_output.strip().split())\\n    return word_count >= 10"
-            }
-          }'
-        ```
-        
-        
-        ### Update Tags and Starred Status
-        
-        
-        ```python Python
-        data = {
-            "starred": True,
-            "tags": ["quality", "assessment", "production"]
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "starred": true,
-            "tags": ["quality", "assessment", "production"]
-          }'
-        ```
-        
-        
-        ### Update LLM Engine and Model Options
-        
-        
-        ```python Python
-        data = {
-            "configurations": {
-                "llm_engine": "gpt-4o",
-                "model_options": {
-                    "temperature": 0.2,
-                    "max_tokens": 300
-                }
-            }
-        }
-        
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X PATCH "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "configurations": {
-              "llm_engine": "gpt-4o",
-              "model_options": {
-                "temperature": 0.2,
-                "max_tokens": 300
-              }
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        **Status: 200 OK**
-        
-        Returns the updated evaluator object with all current field values:
-        
-        ```json
-        {
-          "id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "name": "Enhanced Response Quality Evaluator",
-          "evaluator_slug": "response_quality_v1",
-          "type": "llm",
-          "score_value_type": "numerical",
-          "eval_class": "",
-          "description": "Advanced evaluator for response quality assessment with updated criteria",
-          "configurations": {
-            "evaluator_definition": "Rate the response quality based on accuracy, relevance, and completeness.\\n<llm_input>{{llm_input}}</llm_input>\\n<llm_output>{{llm_output}}</llm_output>",
-            "scoring_rubric": "Updated: 1=Very Poor, 2=Poor, 3=Fair, 4=Good, 5=Excellent",
-            "llm_engine": "gpt-4o",
-            "model_options": {
-              "temperature": 0.2,
-              "max_tokens": 300
-            },
-            "min_score": 1.0,
-            "max_score": 5.0,
-            "passing_score": 4.0
-          },
-          "created_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "updated_by": {
-            "first_name": "Respan",
-            "last_name": "Team",
-            "email": "admin@respan.ai"
-          },
-          "created_at": "2025-09-11T09:43:55.858321Z",
-          "updated_at": "2025-09-11T10:15:22.123456Z",
-          "custom_required_fields": [],
-          "categorical_choices": null,
-          "starred": true,
-          "organization": 2,
-          "tags": ["quality", "assessment", "production"]
-        }
-        ```
-        
-        ## Configuration Update Rules
-        
-        ### Partial Configuration Updates
-        
-        When updating `configurations`, the system performs a **merge operation**:
-        
-        - Existing configuration fields are preserved unless explicitly overridden
-        - New fields are added to the configuration
-        - Setting a field to `null` removes it from the configuration
-        - Nested objects (like `model_options`) are completely replaced, not merged
-        
-        ### Example Configuration Merge
-        
-        **Original Configuration:**
-        ```json
-        {
-          "evaluator_definition": "Original prompt",
-          "scoring_rubric": "Original rubric",
-          "llm_engine": "gpt-4o-mini",
-          "min_score": 1.0,
-          "max_score": 5.0
-        }
-        ```
-        
-        **Update Request:**
-        ```json
-        {
-          "configurations": {
-            "scoring_rubric": "Updated rubric",
-            "passing_score": 3.0
-          }
-        }
-        ```
-        
-        **Resulting Configuration:**
-        ```json
-        {
-          "evaluator_definition": "Original prompt",
-          "scoring_rubric": "Updated rubric",
-          "llm_engine": "gpt-4o-mini",
-          "min_score": 1.0,
-          "max_score": 5.0,
-          "passing_score": 3.0
-        }
-        ```
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "configurations": [
-            "Configuration validation failed: llm_engine 'invalid-model' is not supported"
-          ]
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 403 Forbidden
-        
-        ```json
-        {
-          "detail": "You do not have permission to update this evaluator."
-        }
-        ```
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Not found."
-        }
-        ```
-        
-        ### 422 Unprocessable Entity
-        
-        ```json
-        {
-          "categorical_choices": [
-            "This field is required when score_value_type is 'categorical'."
-          ]
-        }
-        ```
-        
+        Update an evaluator's configuration, scoring, or automation settings.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Evaluator name.
+
+        description : typing.Optional[str]
+
+        score_value_type : typing.Optional[UpdateEvaluatorRequestScoreValueType]
+
+        categorical_choices : typing.Optional[typing.Sequence[typing.Dict[str, typing.Any]]]
+
+        score_config : typing.Optional[typing.Dict[str, typing.Any]]
+            Score configuration.
+
+        passing_conditions : typing.Optional[typing.Dict[str, typing.Any]]
+            Passing conditions.
+
+        llm_config : typing.Optional[typing.Dict[str, typing.Any]]
+            LLM automation config.
+
+        code_config : typing.Optional[typing.Dict[str, typing.Any]]
+            Code automation config.
+
+        configurations : typing.Optional[typing.Dict[str, typing.Any]]
+            Legacy config format.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[UpdateEvaluatorResponse]
@@ -5089,9 +843,20 @@ class AsyncRawEvaluatorsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+                "score_value_type": score_value_type,
+                "categorical_choices": categorical_choices,
+                "score_config": score_config,
+                "passing_conditions": passing_conditions,
+                "llm_config": llm_config,
+                "code_config": code_config,
+                "configurations": configurations,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -5126,513 +891,31 @@ class AsyncRawEvaluatorsClient:
         self,
         evaluator_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        log_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        dataset_id: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[RunEvaluatorResponse]:
         """
-        Executes an evaluator against provided input/output data for testing purposes. This endpoint allows you to test your evaluator configuration before using it in production.
-        
-        ## Authentication
-        
-        All endpoints require API key authentication:
-        
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Path Parameters
-        
-        | Parameter | Type | Description |
-        |-----------|------|-------------|
-        | `evaluator_id` | string | The unique ID of the evaluator to run |
-        
-        ## Unified Evaluator Inputs
-        
-        All evaluator runs now receive a single unified `inputs` object. This applies to all evaluator types (`llm`, `human`, `code`). The same fields are also recorded and visible on the Scores page for every evaluation.
-        
-        ### Request Body Structure
-        
-        ```json
-        {
-          "inputs": {
-            "input": {},
-            "output": {},
-            "metrics": {},
-            "metadata": {},
-            "llm_input": "",
-            "llm_output": ""
-          }
-        }
-        ```
-        
-        ### Field Descriptions
-        
-        | Field | Type | Required | Description |
-        |-------|------|----------|-------------|
-        | `inputs` | object | Yes | The unified input object containing all evaluation data |
-        | `inputs.input` | any JSON | Yes | The request/input to be evaluated |
-        | `inputs.output` | any JSON | Yes | The response/output being evaluated |
-        | `inputs.metrics` | object | No | System-captured metrics (e.g., tokens, latency, cost) |
-        | `inputs.metadata` | object | No | Context and custom properties you pass; also logged |
-        | `inputs.llm_input` | string | No | Legacy convenience alias for input (maps to unified fields) |
-        | `inputs.llm_output` | string | No | Legacy convenience alias for output (maps to unified fields) |
-        | `generation_method` | string | No | Controls which automation method to use: `"auto"` (default), `"llm"`, `"code"` |
-        
-        ### Generation Method Options
-        
-        <Note>
-        **New Feature**: The `generation_method` parameter allows you to control which automation is used, since evaluators can now have both LLM and code configs.
-        </Note>
-        
-        - **`"auto"`** (default): Automatically selects the best available automation method in order: LLM → Code → Legacy config
-        - **`"llm"`**: Force use of LLM-based evaluation (requires `llm_config` to be configured)
-        - **`"code"`**: Force use of code-based evaluation (requires `code_config` to be configured)
-        
-        **Note:** Human scoring is done through the UI/Scores API, not via this test/run endpoint.
-        
-        **Notes:**
-        - These fields are stored with each evaluation and shown in the Scores page alongside the resulting score
-        - When running evaluators from LLM calls, `inputs` is auto-populated from the request/response and tracing data
-        - Legacy `{{llm_input}}`/`{{llm_output}}` placeholders remain supported and transparently map to the unified fields
-        - New templates should reference `{{input}}` and `{{output}}`
-        
-        ## Examples
-        
-        ### Test LLM Evaluator
-        
-        
-        ```python Python
-        
-        
-        evaluator_id = "0f4325f9-55ef-4c20-8abe-376694419947"
-        url = f"https://api.respan.ai/api/evaluators/{evaluator_id}/run/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "inputs": {
-                "input": "What is the capital of France?",
-                "output": "The capital of France is Paris. It is located in the north-central part of the country and is known for its rich history, culture, and landmarks like the Eiffel Tower.",
-                "metadata": {
-                    "context": "Geography question about European capitals",
-                    "user_id": "user_123",
-                    "session_id": "session_456"
-                },
-                "metrics": {
-                    "total_request_tokens": 23,
-                    "total_response_tokens": 45,
-                    "latency": 0.85,
-                    "cost": 0.0012
-                }
-            },
-            "generation_method": "llm"  # Force LLM evaluation
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "input": "What is the capital of France?",
-              "output": "The capital of France is Paris. It is located in the north-central part of the country and is known for its rich history, culture, and landmarks like the Eiffel Tower.",
-              "metadata": {
-                "context": "Geography question about European capitals",
-                "user_id": "user_123"
-              },
-              "metrics": {
-                "total_request_tokens": 23,
-                "total_response_tokens": 45,
-                "latency": 0.85
-              }
-            },
-            "generation_method": "llm"
-          }'
-        ```
-        
-        
-        ### Test Code Evaluator
-        
-        
-        ```python Python
-        # Test boolean code evaluator
-        code_evaluator_id = "bool-eval-456"
-        url = f"https://api.respan.ai/api/evaluators/{code_evaluator_id}/run/"
-        
-        data = {
-            "inputs": {
-                "input": "Write a brief explanation of photosynthesis.",
-                "output": "Photosynthesis is the process by which plants convert sunlight into energy.",
-                "metadata": {
-                    "topic": "biology",
-                    "difficulty": "basic"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/bool-eval-456/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "input": "Write a brief explanation of photosynthesis.",
-              "output": "Photosynthesis is the process by which plants convert sunlight into energy.",
-              "metadata": {
-                "topic": "biology",
-                "difficulty": "basic"
-              }
-            }
-          }'
-        ```
-        
-        
-        ### Test Human Categorical Evaluator
-        
-        
-        ```python Python
-        # Test categorical evaluator
-        categorical_evaluator_id = "cat-eval-123"
-        url = f"https://api.respan.ai/api/evaluators/{categorical_evaluator_id}/run/"
-        
-        data = {
-            "inputs": {
-                "input": {
-                    "question": "Explain the benefits of renewable energy",
-                    "context": "Environmental science discussion"
-                },
-                "output": {
-                    "response": "Renewable energy sources like solar and wind power offer numerous benefits including reduced carbon emissions, energy independence, and long-term cost savings.",
-                    "confidence": 0.95
-                },
-                "metadata": {
-                    "evaluator_notes": "Well-structured response covering key points",
-                    "evaluation_criteria": ["accuracy", "completeness", "clarity"]
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/cat-eval-123/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "input": {
-                "question": "Explain the benefits of renewable energy",
-                "context": "Environmental science discussion"
-              },
-              "output": {
-                "response": "Renewable energy sources offer numerous benefits including reduced carbon emissions and cost savings.",
-                "confidence": 0.95
-              },
-              "metadata": {
-                "evaluator_notes": "Well-structured response"
-              }
-            }
-          }'
-        ```
-        
-        
-        ### Legacy Format Support
-        
-        
-        ```python Python
-        # Legacy format still supported for backward compatibility
-        data = {
-            "inputs": {
-                "llm_input": "What is the capital of France?",
-                "llm_output": "The capital of France is Paris.",
-                "metadata": {
-                    "note": "Using legacy field names"
-                }
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/evaluators/0f4325f9-55ef-4c20-8abe-376694419947/run/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "inputs": {
-              "llm_input": "What is the capital of France?",
-              "llm_output": "The capital of France is Paris."
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        ### LLM Evaluator Response
-        
-        **Status: 200 OK**
-        
-        ```json
-        {
-          "score": 4.5,
-          "score_type": "numerical",
-          "evaluator_id": "0f4325f9-55ef-4c20-8abe-376694419947",
-          "evaluator_name": "Response Quality Evaluator",
-          "evaluation_result": {
-            "reasoning": "The response is accurate and provides good detail about Paris, including its location and notable landmarks. The answer is complete and well-structured.",
-            "score": 4.5,
-            "passed": true
-          },
-          "inputs": {
-            "input": "What is the capital of France?",
-            "output": "The capital of France is Paris. It is located in the north-central part of the country and is known for its rich history, culture, and landmarks like the Eiffel Tower.",
-            "metadata": {
-              "context": "Geography question about European capitals",
-              "user_id": "user_123",
-              "session_id": "session_456"
-            },
-            "metrics": {
-              "total_request_tokens": 23,
-              "total_response_tokens": 45,
-              "latency": 0.85,
-              "cost": 0.0012
-            }
-          },
-          "execution_time": 1.23,
-          "timestamp": "2025-09-11T10:30:45.123456Z"
-        }
-        ```
-        
-        ### Code Evaluator Response
-        
-        ```json
-        {
-          "score": true,
-          "score_type": "boolean",
-          "evaluator_id": "bool-eval-456",
-          "evaluator_name": "Response Length Checker",
-          "evaluation_result": {
-            "result": true,
-            "details": "Response meets minimum length requirement (15 words >= 10 words)"
-          },
-          "inputs": {
-            "input": "Write a brief explanation of photosynthesis.",
-            "output": "Photosynthesis is the process by which plants convert sunlight into energy.",
-            "metadata": {
-              "topic": "biology",
-              "difficulty": "basic"
-            }
-          },
-          "execution_time": 0.05,
-          "timestamp": "2025-09-11T10:30:45.123456Z"
-        }
-        ```
-        
-        ### Human Categorical Evaluator Response
-        
-        ```json
-        {
-          "score": ["Good"],
-          "score_type": "categorical",
-          "evaluator_id": "cat-eval-123",
-          "evaluator_name": "Content Quality Assessment",
-          "evaluation_result": {
-            "selected_choices": ["Good"],
-            "choice_values": [4],
-            "note": "This evaluator requires human annotation. The response structure is validated but no actual evaluation is performed."
-          },
-          "inputs": {
-            "input": {
-              "question": "Explain the benefits of renewable energy",
-              "context": "Environmental science discussion"
-            },
-            "output": {
-              "response": "Renewable energy sources like solar and wind power offer numerous benefits including reduced carbon emissions, energy independence, and long-term cost savings.",
-              "confidence": 0.95
-            },
-            "metadata": {
-              "evaluator_notes": "Well-structured response covering key points",
-              "evaluation_criteria": ["accuracy", "completeness", "clarity"]
-            }
-          },
-          "execution_time": 0.02,
-          "timestamp": "2025-09-11T10:30:45.123456Z"
-        }
-        ```
-        
-        ## Response Fields
-        
-        | Field | Type | Description |
-        |-------|------|-------------|
-        | `score` | varies | The evaluation score (type depends on evaluator's `score_value_type`) |
-        | `score_type` | string | The type of score: `numerical`, `boolean`, `categorical`, or `comment` |
-        | `evaluator_id` | string | ID of the evaluator that was run |
-        | `evaluator_name` | string | Name of the evaluator that was run |
-        | `evaluation_result` | object | Detailed evaluation results and reasoning |
-        | `inputs` | object | The input data that was evaluated (echoed back) |
-        | `execution_time` | number | Time taken to execute the evaluation (in seconds) |
-        | `timestamp` | string | ISO timestamp of when the evaluation was performed |
-        
-        ## Score Types by Evaluator
-        
-        ### Numerical Evaluators
-        - **Score**: Number (e.g., `4.5`, `8.2`)
-        - **Range**: Defined by evaluator's `min_score` and `max_score`
-        - **Passing**: Determined by `passing_score` threshold
-        
-        ### Boolean Evaluators
-        - **Score**: Boolean (`true` or `false`)
-        - **Passing**: `true` = passed, `false` = failed
-        
-        ### Categorical Evaluators
-        - **Score**: Array of selected category names (e.g., `["Good", "Accurate"]`)
-        - **Values**: Corresponding numeric values from `categorical_choices`
-        - **Note**: Human evaluators return placeholder values for testing
-        
-        ### Comment Evaluators
-        - **Score**: String with detailed feedback
-        - **Content**: Varies based on evaluator configuration
-        - **Length**: Can be extensive for detailed feedback
-        
-        ## Error Responses
-        
-        ### 400 Bad Request
-        
-        ```json
-        {
-          "detail": "Invalid input format: 'inputs' field is required"
-        }
-        ```
-        
-        ### 401 Unauthorized
-        
-        ```json
-        {
-          "detail": "Your API key is invalid or expired, please check your API key at https://platform.respan.ai/platform/api/api-keys"
-        }
-        ```
-        
-        ### 404 Not Found
-        
-        ```json
-        {
-          "detail": "Evaluator not found"
-        }
-        ```
-        
-        ### 422 Unprocessable Entity
-        
-        ```json
-        {
-          "inputs": {
-            "input": ["This field is required."]
-          }
-        }
-        ```
-        
-        ### 500 Internal Server Error
-        
-        ```json
-        {
-          "detail": "Evaluation failed: LLM service temporarily unavailable",
-          "error_code": "EVALUATION_EXECUTION_ERROR",
-          "retry_after": 30
-        }
-        ```
-        
-        ## Testing Best Practices
-        
-        ### 1. Test with Realistic Data
-        
-        Use actual examples from your use case:
-        
-        ```python Python
-        # Good: Realistic test data
-        test_data = {
-            "inputs": {
-                "input": "Actual user question from your application",
-                "output": "Actual LLM response you want to evaluate",
-                "metadata": {
-                    "user_context": "Real context from your app"
-                }
-            }
-        }
-        ```
-        
-        ### 2. Test Edge Cases
-        
-        ```python Python
-        # Test with empty responses
-        edge_case_data = {
-            "inputs": {
-                "input": "What is AI?",
-                "output": "",  # Empty response
-                "metadata": {"test_case": "empty_response"}
-            }
-        }
-        
-        # Test with very long responses
-        long_response_data = {
-            "inputs": {
-                "input": "Explain machine learning",
-                "output": "Very long response..." * 100,
-                "metadata": {"test_case": "long_response"}
-            }
-        }
-        ```
-        
-        ### 3. Validate Configuration
-        
-        Test your evaluator configuration before production use:
-        
-        ```python Python
-        # Test multiple examples to validate scoring consistency
-        test_cases = [
-            {"input": "Good question", "output": "Excellent answer", "expected_range": (4, 5)},
-            {"input": "Basic question", "output": "Basic answer", "expected_range": (2, 4)},
-            {"input": "Complex question", "output": "Poor answer", "expected_range": (1, 2)}
-        ]
-        
-        for i, case in enumerate(test_cases):
-            response = requests.post(url, headers=headers, json={
-                "inputs": {
-                    "input": case["input"],
-                    "output": case["output"]
-                }
-            })
-            score = response.json()["score"]
-            expected_min, expected_max = case["expected_range"]
-            
-            if expected_min <= score <= expected_max:
-                print(f"Test case {i+1}: PASS (score: {score})")
-            else:
-                print(f"Test case {i+1}: FAIL (score: {score}, expected: {expected_min}-{expected_max})")
-        ```
-        
+        Run an evaluator against spans or a dataset to generate scores.
+
         Parameters
         ----------
         evaluator_id : str
             Evaluator Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        log_ids : typing.Optional[typing.Sequence[str]]
+            Span IDs to evaluate.
+
+        dataset_id : typing.Optional[str]
+            Dataset ID to evaluate all spans in.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[RunEvaluatorResponse]
@@ -5641,9 +924,13 @@ class AsyncRawEvaluatorsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/evaluators/{jsonable_encoder(evaluator_id)}/run/",
             method="POST",
-            json=request,
+            json={
+                "log_ids": log_ids,
+                "dataset_id": dataset_id,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -5654,6 +941,72 @@ class AsyncRawEvaluatorsClient:
                     RunEvaluatorResponse,
                     parse_obj_as(
                         type_=RunEvaluatorResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def list_evaluators(
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[typing.List[ListEvaluatorsResponseItem]]:
+        """
+        List evaluators with optional filters.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[typing.List[ListEvaluatorsResponseItem]]
+            List of evaluators.
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "api/evaluators/list/",
+            method="POST",
+            json={
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    typing.List[ListEvaluatorsResponseItem],
+                    parse_obj_as(
+                        type_=typing.List[ListEvaluatorsResponseItem],  # type: ignore
                         object_=_response.json(),
                     ),
                 )

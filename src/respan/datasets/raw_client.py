@@ -9,16 +9,23 @@ from ..core.http_response import AsyncHttpResponse, HttpResponse
 from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
+from ..core.serialization import convert_and_respect_annotation_metadata
+from ..errors.bad_request_error import BadRequestError
+from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
+from ..types.filters import Filters
 from .types.add_spans_to_dataset_response import AddSpansToDatasetResponse
 from .types.create_dataset_response import CreateDatasetResponse
+from .types.create_dataset_span_response import CreateDatasetSpanResponse
 from .types.datasets_list_spans_with_filters_response import DatasetsListSpansWithFiltersResponse
+from .types.datasets_retrieve_span_response import DatasetsRetrieveSpanResponse
 from .types.delete_spans_response import DeleteSpansResponse
 from .types.list_datasets_response import ListDatasetsResponse
+from .types.list_eval_runs_response import ListEvalRunsResponse
 from .types.retrieve_dataset_response import RetrieveDatasetResponse
+from .types.run_eval_on_dataset_response import RunEvalOnDatasetResponse
 from .types.update_dataset_response import UpdateDatasetResponse
 from .types.update_span_partial_response import UpdateSpanPartialResponse
-from .types.update_span_response import UpdateSpanResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -29,46 +36,18 @@ class RawDatasetsClient:
         self._client_wrapper = client_wrapper
 
     def retrieve_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[RetrieveDatasetResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Response (200 OK):
-
-        ```json
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Support Conversations - July",
-          "type": "sampling",
-          "description": "Sampled support chats for July",
-          "created_at": "2025-07-26T00:00:00Z",
-          "updated_at": "2025-07-27T08:10:00Z",
-          "organization": 123,
-          "initial_log_filters": { "status_code": { "operator": "eq", "value": 200 } },
-          "unique_organization_ids": [],
-          "timestamps": [],
-          "log_count": 250,
-          "evaluator": null,
-          "status": "ready",
-          "running_status": "pending",
-          "running_progress": 0,
-          "running_at": null,
-          "completed_annotation_count": 0
-        }
-        ```
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
+        Retrieve a dataset by ID.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -81,6 +60,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -110,24 +92,18 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Response (204 No Content)
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
+        Delete a dataset and all its spans.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -139,6 +115,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -164,59 +143,27 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateDatasetResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Request body example:
-
-        ```json
-        {
-          "name": "Support Conversations - July (v2)",
-          "description": "Renamed"
-        }
-        ```
-
-        Response (200 OK):
-
-        ```json
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Support Conversations - July (v2)",
-          "type": "sampling",
-          "description": "Renamed",
-          "created_at": "2025-07-26T00:00:00Z",
-          "updated_at": "2025-07-27T08:10:00Z",
-          "organization": 123,
-          "initial_log_filters": { "status_code": { "operator": "eq", "value": 200 } },
-          "unique_organization_ids": [],
-          "timestamps": [],
-          "log_count": 250,
-          "evaluator": null,
-          "status": "ready",
-          "running_status": "pending",
-          "running_progress": 0,
-          "running_at": null,
-          "completed_annotation_count": 0
-        }
-        ```
-
-        Errors:
-
-        - 400 Bad Request — Invalid payload
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
+        Update a dataset's name or description.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Dataset name.
+
+        description : typing.Optional[str]
+            Dataset description.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -229,9 +176,13 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -265,6 +216,7 @@ class RawDatasetsClient:
     def create_dataset(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         sampling: typing.Optional[int] = OMIT,
@@ -275,152 +227,33 @@ class RawDatasetsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateDatasetResponse]:
         """
-        Creates a new dataset, either populated with existing spans or empty for manual population. You can specify filters and sampling rate to select which spans to include, or create an empty dataset to add spans manually later.
-
-        ## Authentication
-
-        All endpoints require API key authentication:
-
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-
-        ## Parameters
-
-
-        - `name` *string* **required**: The name of the dataset.
-
-
-        - `description` *string*: A description of the dataset.
-
-
-        - `sampling` *integer*: Percentage of spans to include (0-100).
-
-
-        - `start_time` *string*: ISO 8601 timestamp for span filtering. Required when `is_empty` is false or not provided. Ignored when `is_empty` is true.
-
-
-        - `end_time` *string*: ISO 8601 timestamp for span filtering. Required when `is_empty` is false or not provided. Ignored when `is_empty` is true.
-
-
-        - `is_empty` *boolean*: Create empty dataset. When `true`, `start_time` and `end_time` are ignored.
-
-
-        - `initial_log_filters` *object*: Filters to apply to select spans for the dataset.
-
-        **Example**
-
-        ```json
-            {
-              "id": {
-                "operator": "in",
-                "value": ["log_id_1", "log_id_2"]
-              }
-            }
-            ```
-
-
-        ## Request Examples
-
-
-        ```python Python - Populated Dataset
-
-
-        url = "https://api.respan.ai/api/datasets/"
-
-        payload = json.dumps({
-          "name": "Support Conversations - July",
-          "description": "Sampled support chats for July",
-          "sampling": 40,
-          "start_time": "2025-07-01T00:00:00Z",
-          "end_time": "2025-07-31T23:59:59Z",
-          "initial_log_filters": {
-            "status_code": {
-              "operator": "eq",
-              "value": 200
-            }
-          }
-        })
-        headers = {
-          'Authorization': 'Bearer YOUR_API_KEY',
-          'Content-Type': 'application/json'
-        }
-
-        response = requests.request("POST", url, headers=headers, data=payload)
-
-        print(response.text)
-        ```
-
-        ```python Python - Empty Dataset
-
-
-        url = "https://api.respan.ai/api/datasets/"
-
-        payload = json.dumps({
-          "name": "Custom Workflow Logs",
-          "description": "Manually curated logs for workflow analysis",
-          "is_empty": true
-        })
-        headers = {
-          'Authorization': 'Bearer YOUR_API_KEY',
-          'Content-Type': 'application/json'
-        }
-
-        response = requests.request("POST", url, headers=headers, data=payload)
-
-        print(response.text)
-        ```
-
-
-        ## Response
-
-
-        ```json 201 Created - Populated Dataset
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Support Conversations - July",
-          "description": "Sampled support chats for July",
-          "type": "sampling",
-          "status": "ready",
-          "log_count": 250,
-          "created_at": "2025-07-26T00:00:00Z"
-        }
-        ```
-
-        ```json 201 Created - Empty Dataset
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Custom Workflow Logs",
-          "description": "Manually curated logs for workflow analysis",
-          "type": "sampling",
-          "status": "ready",
-          "log_count": 0,
-          "created_at": "2025-12-09T10:00:00Z"
-        }
-        ```
+        Create a new dataset, either empty or populated from existing spans using filters and sampling.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
-            The name of the dataset.
+            Dataset name.
 
         description : typing.Optional[str]
-            A description of the dataset.
+            Dataset description.
 
         sampling : typing.Optional[int]
-            Percentage of spans to include (0-100).
+            Sampling rate (0-1). Fraction of matching spans to include.
 
         start_time : typing.Optional[str]
-            ISO 8601 timestamp for span filtering. Required when is_empty is false or not provided. Ignored when is_empty is true.
+            Start of time range for selecting spans (ISO 8601).
 
         end_time : typing.Optional[str]
-            ISO 8601 timestamp for span filtering. Required when is_empty is false or not provided. Ignored when is_empty is true.
+            End of time range for selecting spans (ISO 8601).
 
         is_empty : typing.Optional[bool]
-            Create empty dataset. When true, start_time and end_time are ignored.
+            Create an empty dataset (no initial spans).
 
         initial_log_filters : typing.Optional[typing.Dict[str, typing.Any]]
-            Filters to apply to select spans for the dataset.
+            Filters for selecting initial spans. Same format as [Filters API](/docs/api-reference/reference/filters-api-reference).
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -428,7 +261,7 @@ class RawDatasetsClient:
         Returns
         -------
         HttpResponse[CreateDatasetResponse]
-            Successful response for Create dataset
+            Created dataset.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/datasets/",
@@ -444,6 +277,7 @@ class RawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -475,63 +309,56 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_datasets(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ListDatasetsResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Response (200 OK):
-
-        ```json
-        {
-          "count": 1,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-              "organization_id": 123,
-              "updated_by": {
-                "first_name": "Ann",
-                "last_name": "Lee",
-                "email": "ann@example.com"
-              },
-              "log_count": 250,
-              "name": "Support Conversations - July",
-              "log_ids": ["..."],
-              "description": "Sampled support chats for July",
-              "type": "sampling",
-              "status": "ready",
-              "created_at": "2025-07-26T00:00:00Z",
-              "updated_at": "2025-07-27T08:10:00Z",
-              "completed_annotation_count": 0,
-              "running_status": "pending",
-              "running_progress": 0
-            }
-          ]
-        }
-        ```
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
+        List datasets with pagination and filters.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        page : typing.Optional[int]
+            Page number.
+
+        page_size : typing.Optional[int]
+            Results per page.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
         HttpResponse[ListDatasetsResponse]
-            Successful response for List datasets
+            Paginated list of datasets.
         """
         _response = self._client_wrapper.httpx_client.request(
             "api/datasets/list/",
-            method="GET",
+            method="POST",
+            params={
+                "page": page,
+                "page_size": page_size,
+            },
+            json={
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
+            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
@@ -559,267 +386,46 @@ class RawDatasetsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    def listspans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
-        """
-        This endpoint retrieves the spans that have been added to a dataset. It supports pagination, filtering, and ordering.
-
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Query Parameters:
-
-        - page (integer, optional): Page number for pagination (default: 1)
-        - page_size (integer, optional): Number of results per page (default: varies based on pagination settings)
-        - sort_by (string, optional): Field to order results by (default: unique_id). Use a leading minus for descending (e.g. `-timestamp`).
-        - retrieval_mode (string, optional): Set to `"async"` for background full-object loading when listing many spans.
-
-        Request example:
-
-        ```bash
-        GET /api/datasets/{dataset_id}/logs/list/?page=1&page_size=10&sort_by=-timestamp
-        ```
-
-        Response (200 OK):
-
-        ```json
-        {
-          "count": 250,
-          "next": "https://api.respan.ai/api/datasets/{dataset_id}/logs/list/?page=2&page_size=10&sort_by=-timestamp",
-          "previous": null,
-          "results": [
-            {
-              "id": "abc123...",
-              "organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "environment": "prod",
-              "timestamp": "2025-10-06T02:40:29.250313Z",
-              "start_time": "2025-10-06T02:40:29.250313Z",
-              "prompt_tokens": 2020,
-              "completion_tokens": 25,
-              "total_request_tokens": 2045,
-              "cost": 0.0010475,
-              "model": "gpt-3.5-turbo",
-              "latency": 0.516,
-              "status_code": 200,
-              "status": "success",
-              "prompt": "Hi, this is Taylor calling from HONK...",
-              "completion": "Alright, so that's about 120 minutes...",
-              "dataset_id": "6dee217e-18c6-468e-ab6d-7b97e2115752",
-              "annotation_status": "completed",
-              "annotation_completed_by": {
-                "first_name": "",
-                "last_name": "",
-                "email": ""
-              },
-              "scores": [...]
-            }
-          ],
-          "filters_data": {
-            "status_code": {...},
-            "model": {...},
-            ...
-          }
-        }
-        ```
-
-        <Note>
-        The same URL supports **POST** with a JSON body for complex filtering (e.g. `filters`, `page`, `page_size`). See [List spans with filters](/api-reference/evals/datasets/list-spans-with-filters) for the POST contract.
-        </Note>
-
-        Response Fields:
-
-        - count (integer): Total number of spans in the dataset matching the filters
-        - next (string|null): URL for the next page of results
-        - previous (string|null): URL for the previous page of results
-        - results (array): Array of span objects with their details
-        - filters_data (object): Available filter options for the dataset spans (for building filter UIs)
-        - Each span includes:
-          - Basic span metadata (id, timestamp, tokens, cost, latency, etc.)
-          - Model information
-          - Prompt and completion text (if available)
-          - dataset_id: The dataset this span belongs to
-          - annotation_status: Status of human annotation (pending, completed, etc.)
-          - annotation_completed_by: User who completed the annotation
-          - scores: Array of evaluation scores for this span
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
-
-        Notes:
-
-        - Spans are returned with enriched data including annotation status and evaluation scores
-        - The endpoint supports the same filter structure as other span listing endpoints
-        - Results are paginated automatically
-
-        Parameters
-        ----------
-        dataset_id : str
-            Dataset Id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List spans
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            f"api/datasets/{jsonable_encoder(dataset_id)}/logs/list/",
-            method="GET",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    typing.Dict[str, typing.Any],
-                    parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 401:
-                raise UnauthorizedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
     def listspanswithfilters(
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[DatasetsListSpansWithFiltersResponse]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        <Note>
-        For complete filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-        </Note>
-        
-        Request body:
-        
-        ```json
-        {
-          "filters": {
-            "model": "gpt-4",
-            "metadata.user_id": "user123",
-            "created_at": {
-              "gte": "2024-01-01T00:00:00Z",
-              "lte": "2024-01-31T23:59:59Z"
-            }
-          },
-          "page": 1,
-          "page_size": 50
-        }
-        ```
-        
-        Request example:
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/logs/list/" \\
-          -H "Authorization: Bearer " \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "model": "gpt-4",
-              "metadata.user_id": "user123",
-              "created_at": {
-                "gte": "2024-01-01T00:00:00Z",
-                "lte": "2024-01-31T23:59:59Z"
-              }
-            },
-            "page": 1,
-            "page_size": 50
-          }'
-        ```
-        
-        Response (200 OK):
-        
-        The response uses the same paginated shape as the GET endpoint: `count`, `next`, `previous`, `results`, and `filters_data`.
-        
-        ```json
-        {
-          "count": 1,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "unique_id": "log_12345",
-              "dataset_id": "dataset_67890",
-              "input": "...",
-              "output": "...",
-              "metadata": { "user_id": "user123", "session_id": "session456" },
-              "model": "gpt-4",
-              "timestamp": "2024-01-15T10:30:00Z",
-              "annotation_status": "pending",
-              "scores": []
-            }
-          ],
-          "filters_data": {
-            "model": {...},
-            "status_code": {...}
-          }
-        }
-        ```
-        
-        Response Fields:
-        
-        - `count` (integer): Total number of spans matching the filters
-        - `next` (string|null): URL for the next page of results
-        - `previous` (string|null): URL for the previous page of results
-        - `results` (array): Array of span objects matching the filters
-        - `filters_data` (object): Available filter options for building filter UIs
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
-        
-        Notes:
-        
-        - Supports complex filtering with nested metadata fields
-        - Date filters support `gte` (greater than or equal) and `lte` (less than or equal)
-        
+        List spans in a dataset with filters and pagination. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference).
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[DatasetsListSpansWithFiltersResponse]
-            Successful response for List spans with filters
+            Paginated list of spans.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/list/",
             method="POST",
-            json=request,
+            json={
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -854,215 +460,43 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         input: str,
         output: str,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         metrics: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[CreateDatasetSpanResponse]:
         """
-        Create an individual dataset log from unified format data. Datasets record end-to-end input/output of workflows, so both input and output can be arbitrary JSON structures.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Parameters
-        
-        
-        - `input` *any* **required**: The input data - can be any JSON structure (objects, arrays, strings, etc.)
-        
-        
-        - `output` *any* **required**: The output data - can be any JSON structure (objects, arrays, strings, etc.)
-        
-        
-        - `metadata` *object*: Additional metadata fields (model, log_type, custom_identifier, etc.)
-        
-        
-        - `metrics` *object*: Metric fields (prompt_tokens, completion_tokens, cost, latency, etc.)
-        
-        
-        Note: Fields can be provided either at top-level or within metadata/metrics objects. This endpoint supports any workflow type - customer support, data processing, API transformations, calculations, etc.
-        
-        ## Request Example
-        
-        
-        ```json Request
-        {
-          "input": {
-            "customer_id": "cust_12345",
-            "query_type": "billing",
-            "message": "I need help with my subscription",
-            "priority": "high",
-            "user_context": {
-              "plan": "premium",
-              "account_age_days": 365
-            }
-          },
-          "output": {
-            "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-            "agent_id": "agent_789",
-            "resolution_time_seconds": 120,
-            "actions_taken": ["account_lookup", "plan_verification"],
-            "satisfaction_score": 4.5,
-            "follow_up_required": true
-          },
-          "metadata": {
-            "model": "gpt-4",
-            "log_type": "chat",
-            "session_id": "sess_abc123",
-            "custom_identifier": "support-interaction-v2"
-          },
-          "metrics": {
-            "prompt_tokens": 25,
-            "completion_tokens": 18,
-            "total_tokens": 43,
-            "cost": 0.002,
-            "latency": 1.8
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/datasets/{dataset_id}/logs/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "input": {
-                "customer_id": "cust_12345",
-                "query_type": "billing",
-                "message": "I need help with my subscription",
-                "priority": "high",
-                "user_context": {
-                    "plan": "premium",
-                    "account_age_days": 365
-                }
-            },
-            "output": {
-                "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-                "agent_id": "agent_789",
-                "resolution_time_seconds": 120,
-                "actions_taken": ["account_lookup", "plan_verification"],
-                "satisfaction_score": 4.5,
-                "follow_up_required": True
-            },
-            "metadata": {
-                "model": "gpt-4",
-                "log_type": "chat",
-                "session_id": "sess_abc123",
-                "custom_identifier": "support-interaction-v2"
-            },
-            "metrics": {
-                "prompt_tokens": 25,
-                "completion_tokens": 18,
-                "total_tokens": 43,
-                "cost": 0.002,
-                "latency": 1.8
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/logs/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "input": {
-              "customer_id": "cust_12345",
-              "query_type": "billing",
-              "message": "I need help with my subscription"
-            },
-            "output": {
-              "response": "I'\\''d be happy to help with your subscription.",
-              "agent_id": "agent_789",
-              "satisfaction_score": 4.5
-            },
-            "metadata": {
-              "model": "gpt-4",
-              "log_type": "chat"
-            },
-            "metrics": {
-              "prompt_tokens": 25,
-              "completion_tokens": 18,
-              "cost": 0.002,
-              "latency": 1.8
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 201 Created
-        {
-          "message": "Dataset log request completed synchronously (debug mode)!",
-          "log_data": {
-            "unique_id": "2844b4f401854250aec6ee1ffd8f38be",
-            "input": "{\\"customer_id\\": \\"cust_12345\\", \\"query_type\\": \\"billing\\", \\"message\\": \\"I need help with my subscription\\"}",
-            "output": {
-              "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-              "agent_id": "agent_789",
-              "resolution_time_seconds": 120,
-              "satisfaction_score": 4.5
-            },
-            "model": "gpt-4",
-            "log_type": "chat",
-            "prompt_tokens": 25,
-            "completion_tokens": 18,
-            "cost": 0.002,
-            "latency": 1.8,
-            "dataset_id": "6828c7e1-51fa-4b05-89be-382567fc2703",
-            "status": "success",
-            "session_id": "sess_abc123",
-            "custom_identifier": "support-interaction-v2"
-          }
-        }
-        ```
-        
-        
-        ## Errors
-        
-        - 400 Bad Request — Invalid unified format data
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
-        
+        Create a new span in a dataset.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         input : str
-            The input data - can be any JSON structure (objects, arrays, strings, etc.)
-        
+            Span input data.
+
         output : str
-            The output data - can be any JSON structure (objects, arrays, strings, etc.)
-        
+            Span output data.
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Additional metadata fields (model, log_type, custom_identifier, etc.)
-        
+            Custom key-value metadata.
+
         metrics : typing.Optional[typing.Dict[str, typing.Any]]
-            Metric fields (prompt_tokens, completion_tokens, cost, latency, etc.)
-        
+            Performance metrics.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create dataset span
+        HttpResponse[CreateDatasetSpanResponse]
+            Created span.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/",
@@ -1075,6 +509,7 @@ class RawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1082,9 +517,9 @@ class RawDatasetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateDatasetSpanResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateDatasetSpanResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1106,260 +541,49 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrievespan(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
-        """
-        This endpoint retrieves the complete object for a single log within a dataset, including all prompt/completion text and metadata.
-
-        ## Authentication
-
-        - JWT: `Authorization: Bearer `
-
-        Request example:
-
-        ```bash
-        GET /api/datasets/{dataset_id}/logs/{log_id}/
-        ```
-
-        Response (200 OK):
-
-        ```json
-        {
-          "id": "888d342383e844e185e9cd80b63e4eb1",
-          "organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "organization_key_id": "h5vo0ju3.sha512$$...",
-          "environment": "prod",
-          "timestamp": "2025-10-06T02:17:58.639822Z",
-          "start_time": "2025-10-06T02:17:58.639822Z",
-          "prompt_id": "",
-          "prompt_name": "",
-          "trace_unique_id": "",
-          "customer_identifier": "test_customer_identifier",
-          "thread_identifier": "thread_id_num_1",
-          "custom_identifier": "",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "log_type": "text",
-          "prompt_tokens": 415,
-          "completion_tokens": 12,
-          "total_request_tokens": 427,
-          "cost": 0.0002285,
-          "model": "gpt-3.5-turbo",
-          "latency": 0.451,
-          "tokens_per_second": 26.60753880266075,
-          "time_to_first_token": 0.29,
-          "routing_time": 0.0,
-          "status_code": 200,
-          "status": "success",
-          "blurred": false,
-          "metadata": {
-            "call_id": "thread_id_num_1",
-            "agent_id": "agent_5b91562cab41dd0038499773c6",
-            "provider": "azure_openai",
-            "use_case": "response"
-          },
-          "system": "## Identity\\nYou are Jordan, a helpful dispatcher...",
-          "prompt": "Full prompt text here...",
-          "completion": "Full completion text here...",
-          "messages": [...],
-          "dataset_id": "6dee217e-18c6-468e-ab6d-7b97e2115752"
-        }
-        ```
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Log not found in the dataset or dataset not found
-
-        Notes:
-
-        - This endpoint returns the complete log object, including full prompt and completion text
-        - The endpoint uses JWT authentication (not API key)
-
-        Parameters
-        ----------
-        dataset_id : str
-            Dataset Id
-
-        log_id : str
-            Log Id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve span
-        """
-        _response = self._client_wrapper.httpx_client.request(
-            f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
-            method="GET",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    typing.Dict[str, typing.Any],
-                    parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return HttpResponse(response=_response, data=_data)
-            if _response.status_code == 401:
-                raise UnauthorizedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    def update_span(
         self,
         dataset_id: str,
         log_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[UpdateSpanResponse]:
+    ) -> HttpResponse[DatasetsRetrieveSpanResponse]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        Request body:
-        
-        ```json
-        {
-          "messages": [
-            {
-              "role": "user",
-              "content": "What is the capital of France?"
-            },
-            {
-              "role": "assistant", 
-              "content": "The capital of France is Paris."
-            }
-          ],
-          "model": "gpt-4",
-          "parameters": {
-            "temperature": 0.7,
-            "max_tokens": 150
-          },
-          "metadata": {
-            "user_id": "user123",
-            "session_id": "session456"
-          }
-        }
-        ```
-        
-        Request example:
-        
-        ```bash
-        curl -X PUT "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \\
-          -H "Authorization: Bearer " \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "messages": [
-              {
-                "role": "user",
-                "content": "What is the capital of France?"
-              },
-              {
-                "role": "assistant",
-                "content": "The capital of France is Paris."
-              }
-            ],
-            "model": "gpt-4",
-            "parameters": {
-              "temperature": 0.7,
-              "max_tokens": 150
-            },
-            "metadata": {
-              "user_id": "user123",
-              "session_id": "session456"
-            }
-          }'
-        ```
-        
-        Response (200 OK):
-        
-        ```json
-        {
-          "id": "log_12345",
-          "dataset_id": "dataset_67890",
-          "messages": [
-            {
-              "role": "user",
-              "content": "What is the capital of France?"
-            },
-            {
-              "role": "assistant",
-              "content": "The capital of France is Paris."
-            }
-          ],
-          "model": "gpt-4",
-          "parameters": {
-            "temperature": 0.7,
-            "max_tokens": 150
-          },
-          "metadata": {
-            "user_id": "user123",
-            "session_id": "session456"
-          },
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T11:45:00Z"
-        }
-        ```
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset or log not found
-        - 400 Bad Request — Invalid request body
-        
+        Retrieve a single span from a dataset.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
         log_id : str
             Log Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[UpdateSpanResponse]
-            Successful response for Update span
+        HttpResponse[DatasetsRetrieveSpanResponse]
+            Span details.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
-            method="PUT",
-            json=request,
+            method="GET",
             headers={
-                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
-            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    UpdateSpanResponse,
+                    DatasetsRetrieveSpanResponse,
                     parse_obj_as(
-                        type_=UpdateSpanResponse,  # type: ignore
+                        type_=DatasetsRetrieveSpanResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1381,38 +605,30 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_span(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[None]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        Request example:
-        
-        ```bash
-        curl -X DELETE "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \\
-          -H "Authorization: Bearer "
-        ```
-        
-        Response (204 No Content)
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset or log not found
-        
+        Delete a single span from a dataset.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
         log_id : str
             Log Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[None]
@@ -1420,6 +636,9 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1446,89 +665,29 @@ class RawDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[UpdateSpanPartialResponse]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        Request body:
-        
-        ```json
-        {
-          "metadata": {
-            "user_id": "user456",
-            "rating": 5
-          }
-        }
-        ```
-        
-        Request example:
-        
-        ```bash
-        curl -X PATCH "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \\
-          -H "Authorization: Bearer " \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "metadata": {
-              "user_id": "user456",
-              "rating": 5
-            }
-          }'
-        ```
-        
-        Response (200 OK):
-        
-        ```json
-        {
-          "id": "log_12345",
-          "dataset_id": "dataset_67890",
-          "messages": [
-            {
-              "role": "user",
-              "content": "What is the capital of France?"
-            },
-            {
-              "role": "assistant",
-              "content": "The capital of France is Paris."
-            }
-          ],
-          "model": "gpt-4",
-          "parameters": {
-            "temperature": 0.7,
-            "max_tokens": 150
-          },
-          "metadata": {
-            "user_id": "user456",
-            "session_id": "session456",
-            "rating": 5
-          },
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T11:45:00Z"
-        }
-        ```
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset or log not found
-        - 400 Bad Request — Invalid request body
-        
+        Update fields on a span in a dataset. Only provided fields are updated.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
         log_id : str
             Log Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         HttpResponse[UpdateSpanPartialResponse]
@@ -1540,6 +699,7 @@ class RawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1571,47 +731,29 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_spans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        *,
+        authorization: str,
+        is_deleting_all_logs: typing.Optional[bool] = OMIT,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[DeleteSpansResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Request body:
-
-        - is_deleting_all_logs (boolean, required if no filters; default false)
-        - filters (object, required unless `is_deleting_all_logs` is true)
-
-        Request (filters) example:
-
-        ```json
-        {
-          "filters": { "status_code": { "operator": "eq", "value": 500 } }
-        }
-        ```
-
-        Request (delete all) example:
-
-        ```json
-        { "is_deleting_all_logs": true }
-        ```
-
-        Response (200 OK):
-
-        ```json
-        { "message": "Logs are being removed from dataset in the background" }
-        ```
-
-        Errors:
-
-        - 400 Bad Request — neither `is_deleting_all_logs` nor `filters` provided
-        - 404 Not Found — dataset not found or not in your organization
+        Delete spans from a dataset by filters, or delete all spans.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        is_deleting_all_logs : typing.Optional[bool]
+            Delete all spans in the dataset. Required if no `filters` provided.
+
+        filters : typing.Optional[Filters]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1619,12 +761,23 @@ class RawDatasetsClient:
         Returns
         -------
         HttpResponse[DeleteSpansResponse]
-            Successful response for Delete spans
+            Deletion started.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/delete/",
             method="DELETE",
+            json={
+                "is_deleting_all_logs": is_deleting_all_logs,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
+            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
@@ -1636,8 +789,30 @@ class RawDatasetsClient:
                     ),
                 )
                 return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -1656,53 +831,23 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        log_ids: typing.Sequence[str],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[AddSpansToDatasetResponse]:
         """
-        Add existing spans from your span history to a dataset based on filter criteria.
-
-        **Note:** This endpoint also supports the legacy endpoint `POST /evaluations/datasets/{dataset_id}/logs/` for backward compatibility.
-
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Request body:
-
-        - start_time (string, required, ISO 8601)
-        - end_time (string, required, ISO 8601)
-        - filters (object, optional; key name is `filters`)
-        - sampling_percentage (integer, optional, default 100)
-
-        Request example:
-
-        ```json
-        {
-          "start_time": "2025-07-01T00:00:00Z",
-          "end_time": "2025-07-31T23:59:59Z",
-          "filters": { "status_code": { "operator": "eq", "value": 200 } },
-          "sampling_percentage": 40
-        }
-        ```
-
-        Response (200 OK):
-
-        ```json
-        { "message": "Logs are being added to dataset in the background" }
-        ```
-
-        Errors:
-
-        - 400 Bad Request — invalid/missing `start_time`/`end_time`, or exceeds plan limit
-        - 404 Not Found — dataset not found or not in your organization
+        Add existing spans to a dataset by their IDs.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        log_ids : typing.Sequence[str]
+            Array of span IDs to add.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1715,9 +860,12 @@ class RawDatasetsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/bulk/",
             method="POST",
-            json=request,
+            json={
+                "log_ids": log_ids,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1752,96 +900,41 @@ class RawDatasetsClient:
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        evaluator_ids: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> HttpResponse[RunEvalOnDatasetResponse]:
         """
-        Run evaluators on all spans in a dataset to generate evaluation reports.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `dataset_id` *string* **required**: The ID of the dataset to run evaluations on.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "evaluator_slugs": ["char_count_eval", "quality_eval"]
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        dataset_id = "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a"
-        url = f"https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/create"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "evaluator_slugs": ["char_count_eval", "quality_eval"]
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/create" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "evaluator_slugs": ["char_count_eval", "quality_eval"]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "report_id_123",
-          "dataset_id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "status": "running",
-          "evaluator_slugs": ["char_count_eval", "quality_eval"]
-        }
-        ```
-        
+        Run evaluators on all spans in a dataset.
+
         Parameters
         ----------
         dataset_id : str
             The ID of the dataset to run evaluations on.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        evaluator_ids : typing.Optional[typing.Sequence[str]]
+            Evaluator IDs to run.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Run eval on dataset
+        HttpResponse[RunEvalOnDatasetResponse]
+            Eval run started.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/eval-reports/create",
             method="POST",
-            json=request,
+            json={
+                "evaluator_ids": evaluator_ids,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1849,9 +942,9 @@ class RawDatasetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RunEvalOnDatasetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RunEvalOnDatasetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1873,85 +966,41 @@ class RawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def list_eval_runs(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> HttpResponse[typing.Dict[str, typing.Any]]:
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[ListEvalRunsResponse]:
         """
-        List all evaluation reports (eval runs) for a specific dataset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `dataset_id` *string* **required**: The ID of the dataset to list evaluation reports for.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        dataset_id = "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a"
-        url = f"https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 2,
-          "results": [
-            {
-              "id": "report_id_123",
-              "dataset_id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-              "status": "completed",
-              "evaluator_slugs": ["char_count_eval"],
-              "created_at": "2025-07-26T00:00:00Z"
-            }
-          ]
-        }
-        ```
-        
+        List evaluation runs for a dataset.
+
         Parameters
         ----------
         dataset_id : str
             The ID of the dataset to list evaluation reports for.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        HttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List eval runs
+        HttpResponse[ListEvalRunsResponse]
+            List of eval runs.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/eval-reports/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListEvalRunsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListEvalRunsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1978,46 +1027,18 @@ class AsyncRawDatasetsClient:
         self._client_wrapper = client_wrapper
 
     async def retrieve_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[RetrieveDatasetResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Response (200 OK):
-
-        ```json
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Support Conversations - July",
-          "type": "sampling",
-          "description": "Sampled support chats for July",
-          "created_at": "2025-07-26T00:00:00Z",
-          "updated_at": "2025-07-27T08:10:00Z",
-          "organization": 123,
-          "initial_log_filters": { "status_code": { "operator": "eq", "value": 200 } },
-          "unique_organization_ids": [],
-          "timestamps": [],
-          "log_count": 250,
-          "evaluator": null,
-          "status": "ready",
-          "running_status": "pending",
-          "running_progress": 0,
-          "running_at": null,
-          "completed_annotation_count": 0
-        }
-        ```
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
+        Retrieve a dataset by ID.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2030,6 +1051,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2059,24 +1083,18 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_dataset(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Response (204 No Content)
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
+        Delete a dataset and all its spans.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2088,6 +1106,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2113,59 +1134,27 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateDatasetResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Request body example:
-
-        ```json
-        {
-          "name": "Support Conversations - July (v2)",
-          "description": "Renamed"
-        }
-        ```
-
-        Response (200 OK):
-
-        ```json
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Support Conversations - July (v2)",
-          "type": "sampling",
-          "description": "Renamed",
-          "created_at": "2025-07-26T00:00:00Z",
-          "updated_at": "2025-07-27T08:10:00Z",
-          "organization": 123,
-          "initial_log_filters": { "status_code": { "operator": "eq", "value": 200 } },
-          "unique_organization_ids": [],
-          "timestamps": [],
-          "log_count": 250,
-          "evaluator": null,
-          "status": "ready",
-          "running_status": "pending",
-          "running_progress": 0,
-          "running_at": null,
-          "completed_annotation_count": 0
-        }
-        ```
-
-        Errors:
-
-        - 400 Bad Request — Invalid payload
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
+        Update a dataset's name or description.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Dataset name.
+
+        description : typing.Optional[str]
+            Dataset description.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2178,9 +1167,13 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/",
             method="PATCH",
-            json=request,
+            json={
+                "name": name,
+                "description": description,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2214,6 +1207,7 @@ class AsyncRawDatasetsClient:
     async def create_dataset(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         sampling: typing.Optional[int] = OMIT,
@@ -2224,152 +1218,33 @@ class AsyncRawDatasetsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateDatasetResponse]:
         """
-        Creates a new dataset, either populated with existing spans or empty for manual population. You can specify filters and sampling rate to select which spans to include, or create an empty dataset to add spans manually later.
-
-        ## Authentication
-
-        All endpoints require API key authentication:
-
-        ```bash
-        Authorization: Bearer YOUR_API_KEY
-        ```
-
-        ## Parameters
-
-
-        - `name` *string* **required**: The name of the dataset.
-
-
-        - `description` *string*: A description of the dataset.
-
-
-        - `sampling` *integer*: Percentage of spans to include (0-100).
-
-
-        - `start_time` *string*: ISO 8601 timestamp for span filtering. Required when `is_empty` is false or not provided. Ignored when `is_empty` is true.
-
-
-        - `end_time` *string*: ISO 8601 timestamp for span filtering. Required when `is_empty` is false or not provided. Ignored when `is_empty` is true.
-
-
-        - `is_empty` *boolean*: Create empty dataset. When `true`, `start_time` and `end_time` are ignored.
-
-
-        - `initial_log_filters` *object*: Filters to apply to select spans for the dataset.
-
-        **Example**
-
-        ```json
-            {
-              "id": {
-                "operator": "in",
-                "value": ["log_id_1", "log_id_2"]
-              }
-            }
-            ```
-
-
-        ## Request Examples
-
-
-        ```python Python - Populated Dataset
-
-
-        url = "https://api.respan.ai/api/datasets/"
-
-        payload = json.dumps({
-          "name": "Support Conversations - July",
-          "description": "Sampled support chats for July",
-          "sampling": 40,
-          "start_time": "2025-07-01T00:00:00Z",
-          "end_time": "2025-07-31T23:59:59Z",
-          "initial_log_filters": {
-            "status_code": {
-              "operator": "eq",
-              "value": 200
-            }
-          }
-        })
-        headers = {
-          'Authorization': 'Bearer YOUR_API_KEY',
-          'Content-Type': 'application/json'
-        }
-
-        response = requests.request("POST", url, headers=headers, data=payload)
-
-        print(response.text)
-        ```
-
-        ```python Python - Empty Dataset
-
-
-        url = "https://api.respan.ai/api/datasets/"
-
-        payload = json.dumps({
-          "name": "Custom Workflow Logs",
-          "description": "Manually curated logs for workflow analysis",
-          "is_empty": true
-        })
-        headers = {
-          'Authorization': 'Bearer YOUR_API_KEY',
-          'Content-Type': 'application/json'
-        }
-
-        response = requests.request("POST", url, headers=headers, data=payload)
-
-        print(response.text)
-        ```
-
-
-        ## Response
-
-
-        ```json 201 Created - Populated Dataset
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Support Conversations - July",
-          "description": "Sampled support chats for July",
-          "type": "sampling",
-          "status": "ready",
-          "log_count": 250,
-          "created_at": "2025-07-26T00:00:00Z"
-        }
-        ```
-
-        ```json 201 Created - Empty Dataset
-        {
-          "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "name": "Custom Workflow Logs",
-          "description": "Manually curated logs for workflow analysis",
-          "type": "sampling",
-          "status": "ready",
-          "log_count": 0,
-          "created_at": "2025-12-09T10:00:00Z"
-        }
-        ```
+        Create a new dataset, either empty or populated from existing spans using filters and sampling.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
-            The name of the dataset.
+            Dataset name.
 
         description : typing.Optional[str]
-            A description of the dataset.
+            Dataset description.
 
         sampling : typing.Optional[int]
-            Percentage of spans to include (0-100).
+            Sampling rate (0-1). Fraction of matching spans to include.
 
         start_time : typing.Optional[str]
-            ISO 8601 timestamp for span filtering. Required when is_empty is false or not provided. Ignored when is_empty is true.
+            Start of time range for selecting spans (ISO 8601).
 
         end_time : typing.Optional[str]
-            ISO 8601 timestamp for span filtering. Required when is_empty is false or not provided. Ignored when is_empty is true.
+            End of time range for selecting spans (ISO 8601).
 
         is_empty : typing.Optional[bool]
-            Create empty dataset. When true, start_time and end_time are ignored.
+            Create an empty dataset (no initial spans).
 
         initial_log_filters : typing.Optional[typing.Dict[str, typing.Any]]
-            Filters to apply to select spans for the dataset.
+            Filters for selecting initial spans. Same format as [Filters API](/docs/api-reference/reference/filters-api-reference).
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2377,7 +1252,7 @@ class AsyncRawDatasetsClient:
         Returns
         -------
         AsyncHttpResponse[CreateDatasetResponse]
-            Successful response for Create dataset
+            Created dataset.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/datasets/",
@@ -2393,6 +1268,7 @@ class AsyncRawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2424,63 +1300,56 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_datasets(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ListDatasetsResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Response (200 OK):
-
-        ```json
-        {
-          "count": 1,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-              "organization_id": 123,
-              "updated_by": {
-                "first_name": "Ann",
-                "last_name": "Lee",
-                "email": "ann@example.com"
-              },
-              "log_count": 250,
-              "name": "Support Conversations - July",
-              "log_ids": ["..."],
-              "description": "Sampled support chats for July",
-              "type": "sampling",
-              "status": "ready",
-              "created_at": "2025-07-26T00:00:00Z",
-              "updated_at": "2025-07-27T08:10:00Z",
-              "completed_annotation_count": 0,
-              "running_status": "pending",
-              "running_progress": 0
-            }
-          ]
-        }
-        ```
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
+        List datasets with pagination and filters.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        page : typing.Optional[int]
+            Page number.
+
+        page_size : typing.Optional[int]
+            Results per page.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
         AsyncHttpResponse[ListDatasetsResponse]
-            Successful response for List datasets
+            Paginated list of datasets.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "api/datasets/list/",
-            method="GET",
+            method="POST",
+            params={
+                "page": page,
+                "page_size": page_size,
+            },
+            json={
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
+            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
@@ -2508,267 +1377,46 @@ class AsyncRawDatasetsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    async def listspans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
-        """
-        This endpoint retrieves the spans that have been added to a dataset. It supports pagination, filtering, and ordering.
-
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Query Parameters:
-
-        - page (integer, optional): Page number for pagination (default: 1)
-        - page_size (integer, optional): Number of results per page (default: varies based on pagination settings)
-        - sort_by (string, optional): Field to order results by (default: unique_id). Use a leading minus for descending (e.g. `-timestamp`).
-        - retrieval_mode (string, optional): Set to `"async"` for background full-object loading when listing many spans.
-
-        Request example:
-
-        ```bash
-        GET /api/datasets/{dataset_id}/logs/list/?page=1&page_size=10&sort_by=-timestamp
-        ```
-
-        Response (200 OK):
-
-        ```json
-        {
-          "count": 250,
-          "next": "https://api.respan.ai/api/datasets/{dataset_id}/logs/list/?page=2&page_size=10&sort_by=-timestamp",
-          "previous": null,
-          "results": [
-            {
-              "id": "abc123...",
-              "organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-              "environment": "prod",
-              "timestamp": "2025-10-06T02:40:29.250313Z",
-              "start_time": "2025-10-06T02:40:29.250313Z",
-              "prompt_tokens": 2020,
-              "completion_tokens": 25,
-              "total_request_tokens": 2045,
-              "cost": 0.0010475,
-              "model": "gpt-3.5-turbo",
-              "latency": 0.516,
-              "status_code": 200,
-              "status": "success",
-              "prompt": "Hi, this is Taylor calling from HONK...",
-              "completion": "Alright, so that's about 120 minutes...",
-              "dataset_id": "6dee217e-18c6-468e-ab6d-7b97e2115752",
-              "annotation_status": "completed",
-              "annotation_completed_by": {
-                "first_name": "",
-                "last_name": "",
-                "email": ""
-              },
-              "scores": [...]
-            }
-          ],
-          "filters_data": {
-            "status_code": {...},
-            "model": {...},
-            ...
-          }
-        }
-        ```
-
-        <Note>
-        The same URL supports **POST** with a JSON body for complex filtering (e.g. `filters`, `page`, `page_size`). See [List spans with filters](/api-reference/evals/datasets/list-spans-with-filters) for the POST contract.
-        </Note>
-
-        Response Fields:
-
-        - count (integer): Total number of spans in the dataset matching the filters
-        - next (string|null): URL for the next page of results
-        - previous (string|null): URL for the previous page of results
-        - results (array): Array of span objects with their details
-        - filters_data (object): Available filter options for the dataset spans (for building filter UIs)
-        - Each span includes:
-          - Basic span metadata (id, timestamp, tokens, cost, latency, etc.)
-          - Model information
-          - Prompt and completion text (if available)
-          - dataset_id: The dataset this span belongs to
-          - annotation_status: Status of human annotation (pending, completed, etc.)
-          - annotation_completed_by: User who completed the annotation
-          - scores: Array of evaluation scores for this span
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
-
-        Notes:
-
-        - Spans are returned with enriched data including annotation status and evaluation scores
-        - The endpoint supports the same filter structure as other span listing endpoints
-        - Results are paginated automatically
-
-        Parameters
-        ----------
-        dataset_id : str
-            Dataset Id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List spans
-        """
-        _response = await self._client_wrapper.httpx_client.request(
-            f"api/datasets/{jsonable_encoder(dataset_id)}/logs/list/",
-            method="GET",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    typing.Dict[str, typing.Any],
-                    parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
-            if _response.status_code == 401:
-                raise UnauthorizedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
     async def listspanswithfilters(
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[DatasetsListSpansWithFiltersResponse]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        <Note>
-        For complete filter operators and examples, see the [Filters API Reference](/api-reference/reference/filters-api-reference).
-        </Note>
-        
-        Request body:
-        
-        ```json
-        {
-          "filters": {
-            "model": "gpt-4",
-            "metadata.user_id": "user123",
-            "created_at": {
-              "gte": "2024-01-01T00:00:00Z",
-              "lte": "2024-01-31T23:59:59Z"
-            }
-          },
-          "page": 1,
-          "page_size": 50
-        }
-        ```
-        
-        Request example:
-        
-        ```bash
-        curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/logs/list/" \\
-          -H "Authorization: Bearer " \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "filters": {
-              "model": "gpt-4",
-              "metadata.user_id": "user123",
-              "created_at": {
-                "gte": "2024-01-01T00:00:00Z",
-                "lte": "2024-01-31T23:59:59Z"
-              }
-            },
-            "page": 1,
-            "page_size": 50
-          }'
-        ```
-        
-        Response (200 OK):
-        
-        The response uses the same paginated shape as the GET endpoint: `count`, `next`, `previous`, `results`, and `filters_data`.
-        
-        ```json
-        {
-          "count": 1,
-          "next": null,
-          "previous": null,
-          "results": [
-            {
-              "unique_id": "log_12345",
-              "dataset_id": "dataset_67890",
-              "input": "...",
-              "output": "...",
-              "metadata": { "user_id": "user123", "session_id": "session456" },
-              "model": "gpt-4",
-              "timestamp": "2024-01-15T10:30:00Z",
-              "annotation_status": "pending",
-              "scores": []
-            }
-          ],
-          "filters_data": {
-            "model": {...},
-            "status_code": {...}
-          }
-        }
-        ```
-        
-        Response Fields:
-        
-        - `count` (integer): Total number of spans matching the filters
-        - `next` (string|null): URL for the next page of results
-        - `previous` (string|null): URL for the previous page of results
-        - `results` (array): Array of span objects matching the filters
-        - `filters_data` (object): Available filter options for building filter UIs
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
-        
-        Notes:
-        
-        - Supports complex filtering with nested metadata fields
-        - Date filters support `gte` (greater than or equal) and `lte` (less than or equal)
-        
+        List spans in a dataset with filters and pagination. See [Filters API Reference](/docs/api-reference/reference/filters-api-reference).
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[DatasetsListSpansWithFiltersResponse]
-            Successful response for List spans with filters
+            Paginated list of spans.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/list/",
             method="POST",
-            json=request,
+            json={
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2803,215 +1451,43 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
+        authorization: str,
         input: str,
         output: str,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         metrics: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[CreateDatasetSpanResponse]:
         """
-        Create an individual dataset log from unified format data. Datasets record end-to-end input/output of workflows, so both input and output can be arbitrary JSON structures.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Parameters
-        
-        
-        - `input` *any* **required**: The input data - can be any JSON structure (objects, arrays, strings, etc.)
-        
-        
-        - `output` *any* **required**: The output data - can be any JSON structure (objects, arrays, strings, etc.)
-        
-        
-        - `metadata` *object*: Additional metadata fields (model, log_type, custom_identifier, etc.)
-        
-        
-        - `metrics` *object*: Metric fields (prompt_tokens, completion_tokens, cost, latency, etc.)
-        
-        
-        Note: Fields can be provided either at top-level or within metadata/metrics objects. This endpoint supports any workflow type - customer support, data processing, API transformations, calculations, etc.
-        
-        ## Request Example
-        
-        
-        ```json Request
-        {
-          "input": {
-            "customer_id": "cust_12345",
-            "query_type": "billing",
-            "message": "I need help with my subscription",
-            "priority": "high",
-            "user_context": {
-              "plan": "premium",
-              "account_age_days": 365
-            }
-          },
-          "output": {
-            "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-            "agent_id": "agent_789",
-            "resolution_time_seconds": 120,
-            "actions_taken": ["account_lookup", "plan_verification"],
-            "satisfaction_score": 4.5,
-            "follow_up_required": true
-          },
-          "metadata": {
-            "model": "gpt-4",
-            "log_type": "chat",
-            "session_id": "sess_abc123",
-            "custom_identifier": "support-interaction-v2"
-          },
-          "metrics": {
-            "prompt_tokens": 25,
-            "completion_tokens": 18,
-            "total_tokens": 43,
-            "cost": 0.002,
-            "latency": 1.8
-          }
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        url = "https://api.respan.ai/api/datasets/{dataset_id}/logs/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "input": {
-                "customer_id": "cust_12345",
-                "query_type": "billing",
-                "message": "I need help with my subscription",
-                "priority": "high",
-                "user_context": {
-                    "plan": "premium",
-                    "account_age_days": 365
-                }
-            },
-            "output": {
-                "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-                "agent_id": "agent_789",
-                "resolution_time_seconds": 120,
-                "actions_taken": ["account_lookup", "plan_verification"],
-                "satisfaction_score": 4.5,
-                "follow_up_required": True
-            },
-            "metadata": {
-                "model": "gpt-4",
-                "log_type": "chat",
-                "session_id": "sess_abc123",
-                "custom_identifier": "support-interaction-v2"
-            },
-            "metrics": {
-                "prompt_tokens": 25,
-                "completion_tokens": 18,
-                "total_tokens": 43,
-                "cost": 0.002,
-                "latency": 1.8
-            }
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/logs/" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "input": {
-              "customer_id": "cust_12345",
-              "query_type": "billing",
-              "message": "I need help with my subscription"
-            },
-            "output": {
-              "response": "I'\\''d be happy to help with your subscription.",
-              "agent_id": "agent_789",
-              "satisfaction_score": 4.5
-            },
-            "metadata": {
-              "model": "gpt-4",
-              "log_type": "chat"
-            },
-            "metrics": {
-              "prompt_tokens": 25,
-              "completion_tokens": 18,
-              "cost": 0.002,
-              "latency": 1.8
-            }
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 201 Created
-        {
-          "message": "Dataset log request completed synchronously (debug mode)!",
-          "log_data": {
-            "unique_id": "2844b4f401854250aec6ee1ffd8f38be",
-            "input": "{\\"customer_id\\": \\"cust_12345\\", \\"query_type\\": \\"billing\\", \\"message\\": \\"I need help with my subscription\\"}",
-            "output": {
-              "response": "I'd be happy to help with your subscription. Let me look that up for you.",
-              "agent_id": "agent_789",
-              "resolution_time_seconds": 120,
-              "satisfaction_score": 4.5
-            },
-            "model": "gpt-4",
-            "log_type": "chat",
-            "prompt_tokens": 25,
-            "completion_tokens": 18,
-            "cost": 0.002,
-            "latency": 1.8,
-            "dataset_id": "6828c7e1-51fa-4b05-89be-382567fc2703",
-            "status": "success",
-            "session_id": "sess_abc123",
-            "custom_identifier": "support-interaction-v2"
-          }
-        }
-        ```
-        
-        
-        ## Errors
-        
-        - 400 Bad Request — Invalid unified format data
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset not found or not in your organization
-        
+        Create a new span in a dataset.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         input : str
-            The input data - can be any JSON structure (objects, arrays, strings, etc.)
-        
+            Span input data.
+
         output : str
-            The output data - can be any JSON structure (objects, arrays, strings, etc.)
-        
+            Span output data.
+
         metadata : typing.Optional[typing.Dict[str, typing.Any]]
-            Additional metadata fields (model, log_type, custom_identifier, etc.)
-        
+            Custom key-value metadata.
+
         metrics : typing.Optional[typing.Dict[str, typing.Any]]
-            Metric fields (prompt_tokens, completion_tokens, cost, latency, etc.)
-        
+            Performance metrics.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Create dataset span
+        AsyncHttpResponse[CreateDatasetSpanResponse]
+            Created span.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/",
@@ -3024,6 +1500,7 @@ class AsyncRawDatasetsClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3031,9 +1508,9 @@ class AsyncRawDatasetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    CreateDatasetSpanResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=CreateDatasetSpanResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -3055,260 +1532,49 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrievespan(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
-        """
-        This endpoint retrieves the complete object for a single log within a dataset, including all prompt/completion text and metadata.
-
-        ## Authentication
-
-        - JWT: `Authorization: Bearer `
-
-        Request example:
-
-        ```bash
-        GET /api/datasets/{dataset_id}/logs/{log_id}/
-        ```
-
-        Response (200 OK):
-
-        ```json
-        {
-          "id": "888d342383e844e185e9cd80b63e4eb1",
-          "organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "organization_key_id": "h5vo0ju3.sha512$$...",
-          "environment": "prod",
-          "timestamp": "2025-10-06T02:17:58.639822Z",
-          "start_time": "2025-10-06T02:17:58.639822Z",
-          "prompt_id": "",
-          "prompt_name": "",
-          "trace_unique_id": "",
-          "customer_identifier": "test_customer_identifier",
-          "thread_identifier": "thread_id_num_1",
-          "custom_identifier": "",
-          "unique_organization_id": "8264a3f4-40c7-476a-97d1-96908127ea21",
-          "log_type": "text",
-          "prompt_tokens": 415,
-          "completion_tokens": 12,
-          "total_request_tokens": 427,
-          "cost": 0.0002285,
-          "model": "gpt-3.5-turbo",
-          "latency": 0.451,
-          "tokens_per_second": 26.60753880266075,
-          "time_to_first_token": 0.29,
-          "routing_time": 0.0,
-          "status_code": 200,
-          "status": "success",
-          "blurred": false,
-          "metadata": {
-            "call_id": "thread_id_num_1",
-            "agent_id": "agent_5b91562cab41dd0038499773c6",
-            "provider": "azure_openai",
-            "use_case": "response"
-          },
-          "system": "## Identity\\nYou are Jordan, a helpful dispatcher...",
-          "prompt": "Full prompt text here...",
-          "completion": "Full completion text here...",
-          "messages": [...],
-          "dataset_id": "6dee217e-18c6-468e-ab6d-7b97e2115752"
-        }
-        ```
-
-        Errors:
-
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Log not found in the dataset or dataset not found
-
-        Notes:
-
-        - This endpoint returns the complete log object, including full prompt and completion text
-        - The endpoint uses JWT authentication (not API key)
-
-        Parameters
-        ----------
-        dataset_id : str
-            Dataset Id
-
-        log_id : str
-            Log Id
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Retrieve span
-        """
-        _response = await self._client_wrapper.httpx_client.request(
-            f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
-            method="GET",
-            request_options=request_options,
-        )
-        try:
-            if 200 <= _response.status_code < 300:
-                _data = typing.cast(
-                    typing.Dict[str, typing.Any],
-                    parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
-                        object_=_response.json(),
-                    ),
-                )
-                return AsyncHttpResponse(response=_response, data=_data)
-            if _response.status_code == 401:
-                raise UnauthorizedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        typing.Any,
-                        parse_obj_as(
-                            type_=typing.Any,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            _response_json = _response.json()
-        except JSONDecodeError:
-            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
-        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
-
-    async def update_span(
         self,
         dataset_id: str,
         log_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[UpdateSpanResponse]:
+    ) -> AsyncHttpResponse[DatasetsRetrieveSpanResponse]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        Request body:
-        
-        ```json
-        {
-          "messages": [
-            {
-              "role": "user",
-              "content": "What is the capital of France?"
-            },
-            {
-              "role": "assistant", 
-              "content": "The capital of France is Paris."
-            }
-          ],
-          "model": "gpt-4",
-          "parameters": {
-            "temperature": 0.7,
-            "max_tokens": 150
-          },
-          "metadata": {
-            "user_id": "user123",
-            "session_id": "session456"
-          }
-        }
-        ```
-        
-        Request example:
-        
-        ```bash
-        curl -X PUT "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \\
-          -H "Authorization: Bearer " \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "messages": [
-              {
-                "role": "user",
-                "content": "What is the capital of France?"
-              },
-              {
-                "role": "assistant",
-                "content": "The capital of France is Paris."
-              }
-            ],
-            "model": "gpt-4",
-            "parameters": {
-              "temperature": 0.7,
-              "max_tokens": 150
-            },
-            "metadata": {
-              "user_id": "user123",
-              "session_id": "session456"
-            }
-          }'
-        ```
-        
-        Response (200 OK):
-        
-        ```json
-        {
-          "id": "log_12345",
-          "dataset_id": "dataset_67890",
-          "messages": [
-            {
-              "role": "user",
-              "content": "What is the capital of France?"
-            },
-            {
-              "role": "assistant",
-              "content": "The capital of France is Paris."
-            }
-          ],
-          "model": "gpt-4",
-          "parameters": {
-            "temperature": 0.7,
-            "max_tokens": 150
-          },
-          "metadata": {
-            "user_id": "user123",
-            "session_id": "session456"
-          },
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T11:45:00Z"
-        }
-        ```
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset or log not found
-        - 400 Bad Request — Invalid request body
-        
+        Retrieve a single span from a dataset.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
         log_id : str
             Log Id
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[UpdateSpanResponse]
-            Successful response for Update span
+        AsyncHttpResponse[DatasetsRetrieveSpanResponse]
+            Span details.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
-            method="PUT",
-            json=request,
+            method="GET",
             headers={
-                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
-            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    UpdateSpanResponse,
+                    DatasetsRetrieveSpanResponse,
                     parse_obj_as(
-                        type_=UpdateSpanResponse,  # type: ignore
+                        type_=DatasetsRetrieveSpanResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -3330,38 +1596,30 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_span(
-        self, dataset_id: str, log_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        log_id: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[None]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        Request example:
-        
-        ```bash
-        curl -X DELETE "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \\
-          -H "Authorization: Bearer "
-        ```
-        
-        Response (204 No Content)
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset or log not found
-        
+        Delete a single span from a dataset.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
         log_id : str
             Log Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[None]
@@ -3369,6 +1627,9 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/{jsonable_encoder(log_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -3395,89 +1656,29 @@ class AsyncRawDatasetsClient:
         dataset_id: str,
         log_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[UpdateSpanPartialResponse]:
         """
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        Request body:
-        
-        ```json
-        {
-          "metadata": {
-            "user_id": "user456",
-            "rating": 5
-          }
-        }
-        ```
-        
-        Request example:
-        
-        ```bash
-        curl -X PATCH "https://api.respan.ai/api/datasets/{dataset_id}/logs/{log_id}/" \\
-          -H "Authorization: Bearer " \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "metadata": {
-              "user_id": "user456",
-              "rating": 5
-            }
-          }'
-        ```
-        
-        Response (200 OK):
-        
-        ```json
-        {
-          "id": "log_12345",
-          "dataset_id": "dataset_67890",
-          "messages": [
-            {
-              "role": "user",
-              "content": "What is the capital of France?"
-            },
-            {
-              "role": "assistant",
-              "content": "The capital of France is Paris."
-            }
-          ],
-          "model": "gpt-4",
-          "parameters": {
-            "temperature": 0.7,
-            "max_tokens": 150
-          },
-          "metadata": {
-            "user_id": "user456",
-            "session_id": "session456",
-            "rating": 5
-          },
-          "created_at": "2024-01-15T10:30:00Z",
-          "updated_at": "2024-01-15T11:45:00Z"
-        }
-        ```
-        
-        Errors:
-        
-        - 401 Unauthorized — Missing/invalid authentication
-        - 404 Not Found — Dataset or log not found
-        - 400 Bad Request — Invalid request body
-        
+        Update fields on a span in a dataset. Only provided fields are updated.
+
         Parameters
         ----------
         dataset_id : str
             Dataset Id
-        
+
         log_id : str
             Log Id
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request : typing.Dict[str, typing.Any]
-        
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
         AsyncHttpResponse[UpdateSpanPartialResponse]
@@ -3489,6 +1690,7 @@ class AsyncRawDatasetsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3520,47 +1722,29 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_spans(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        dataset_id: str,
+        *,
+        authorization: str,
+        is_deleting_all_logs: typing.Optional[bool] = OMIT,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[DeleteSpansResponse]:
         """
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Request body:
-
-        - is_deleting_all_logs (boolean, required if no filters; default false)
-        - filters (object, required unless `is_deleting_all_logs` is true)
-
-        Request (filters) example:
-
-        ```json
-        {
-          "filters": { "status_code": { "operator": "eq", "value": 500 } }
-        }
-        ```
-
-        Request (delete all) example:
-
-        ```json
-        { "is_deleting_all_logs": true }
-        ```
-
-        Response (200 OK):
-
-        ```json
-        { "message": "Logs are being removed from dataset in the background" }
-        ```
-
-        Errors:
-
-        - 400 Bad Request — neither `is_deleting_all_logs` nor `filters` provided
-        - 404 Not Found — dataset not found or not in your organization
+        Delete spans from a dataset by filters, or delete all spans.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        is_deleting_all_logs : typing.Optional[bool]
+            Delete all spans in the dataset. Required if no `filters` provided.
+
+        filters : typing.Optional[Filters]
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -3568,12 +1752,23 @@ class AsyncRawDatasetsClient:
         Returns
         -------
         AsyncHttpResponse[DeleteSpansResponse]
-            Successful response for Delete spans
+            Deletion started.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/delete/",
             method="DELETE",
+            json={
+                "is_deleting_all_logs": is_deleting_all_logs,
+                "filters": convert_and_respect_annotation_metadata(
+                    object_=filters, annotation=Filters, direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
+            omit=OMIT,
         )
         try:
             if 200 <= _response.status_code < 300:
@@ -3585,8 +1780,30 @@ class AsyncRawDatasetsClient:
                     ),
                 )
                 return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 404:
+                raise NotFoundError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -3605,53 +1822,23 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        log_ids: typing.Sequence[str],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[AddSpansToDatasetResponse]:
         """
-        Add existing spans from your span history to a dataset based on filter criteria.
-
-        **Note:** This endpoint also supports the legacy endpoint `POST /evaluations/datasets/{dataset_id}/logs/` for backward compatibility.
-
-        ## Authentication
-
-        - API key: `Authorization: Bearer `
-
-        Request body:
-
-        - start_time (string, required, ISO 8601)
-        - end_time (string, required, ISO 8601)
-        - filters (object, optional; key name is `filters`)
-        - sampling_percentage (integer, optional, default 100)
-
-        Request example:
-
-        ```json
-        {
-          "start_time": "2025-07-01T00:00:00Z",
-          "end_time": "2025-07-31T23:59:59Z",
-          "filters": { "status_code": { "operator": "eq", "value": 200 } },
-          "sampling_percentage": 40
-        }
-        ```
-
-        Response (200 OK):
-
-        ```json
-        { "message": "Logs are being added to dataset in the background" }
-        ```
-
-        Errors:
-
-        - 400 Bad Request — invalid/missing `start_time`/`end_time`, or exceeds plan limit
-        - 404 Not Found — dataset not found or not in your organization
+        Add existing spans to a dataset by their IDs.
 
         Parameters
         ----------
         dataset_id : str
             Dataset Id
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        log_ids : typing.Sequence[str]
+            Array of span IDs to add.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -3664,9 +1851,12 @@ class AsyncRawDatasetsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/logs/bulk/",
             method="POST",
-            json=request,
+            json={
+                "log_ids": log_ids,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3701,96 +1891,41 @@ class AsyncRawDatasetsClient:
         self,
         dataset_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        evaluator_ids: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+    ) -> AsyncHttpResponse[RunEvalOnDatasetResponse]:
         """
-        Run evaluators on all spans in a dataset to generate evaluation reports.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `dataset_id` *string* **required**: The ID of the dataset to run evaluations on.
-        
-        
-        ## Request Body
-        
-        
-        ```json Request
-        {
-          "evaluator_slugs": ["char_count_eval", "quality_eval"]
-        }
-        ```
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        dataset_id = "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a"
-        url = f"https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/create"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY",
-            "Content-Type": "application/json"
-        }
-        
-        data = {
-            "evaluator_slugs": ["char_count_eval", "quality_eval"]
-        }
-        
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/create" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "evaluator_slugs": ["char_count_eval", "quality_eval"]
-          }'
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "id": "report_id_123",
-          "dataset_id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-          "status": "running",
-          "evaluator_slugs": ["char_count_eval", "quality_eval"]
-        }
-        ```
-        
+        Run evaluators on all spans in a dataset.
+
         Parameters
         ----------
         dataset_id : str
             The ID of the dataset to run evaluations on.
-        
-        request : typing.Dict[str, typing.Any]
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        evaluator_ids : typing.Optional[typing.Sequence[str]]
+            Evaluator IDs to run.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for Run eval on dataset
+        AsyncHttpResponse[RunEvalOnDatasetResponse]
+            Eval run started.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/eval-reports/create",
             method="POST",
-            json=request,
+            json={
+                "evaluator_ids": evaluator_ids,
+            },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -3798,9 +1933,9 @@ class AsyncRawDatasetsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    RunEvalOnDatasetResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=RunEvalOnDatasetResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -3822,85 +1957,41 @@ class AsyncRawDatasetsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def list_eval_runs(
-        self, dataset_id: str, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
+        self, dataset_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[ListEvalRunsResponse]:
         """
-        List all evaluation reports (eval runs) for a specific dataset.
-        
-        ## Authentication
-        
-        - API key: `Authorization: Bearer `
-        
-        ## Path Parameters
-        
-        
-        - `dataset_id` *string* **required**: The ID of the dataset to list evaluation reports for.
-        
-        
-        ## Examples
-        
-        
-        ```python Python
-        
-        
-        dataset_id = "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a"
-        url = f"https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/list/"
-        headers = {
-            "Authorization": "Bearer YOUR_API_KEY"
-        }
-        
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-        
-        ```bash cURL
-        curl -X GET "https://api.respan.ai/api/datasets/{dataset_id}/eval-reports/list/" \\
-          -H "Authorization: Bearer YOUR_API_KEY"
-        ```
-        
-        
-        ## Response
-        
-        
-        ```json 200 OK
-        {
-          "count": 2,
-          "results": [
-            {
-              "id": "report_id_123",
-              "dataset_id": "6d0b2c7e-3a6a-4c09-9c7e-1f2d9e2d3f0a",
-              "status": "completed",
-              "evaluator_slugs": ["char_count_eval"],
-              "created_at": "2025-07-26T00:00:00Z"
-            }
-          ]
-        }
-        ```
-        
+        List evaluation runs for a dataset.
+
         Parameters
         ----------
         dataset_id : str
             The ID of the dataset to list evaluation reports for.
-        
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
-        
+
         Returns
         -------
-        AsyncHttpResponse[typing.Dict[str, typing.Any]]
-            Successful response for List eval runs
+        AsyncHttpResponse[ListEvalRunsResponse]
+            List of eval runs.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"api/datasets/{jsonable_encoder(dataset_id)}/eval-reports/list/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    typing.Dict[str, typing.Any],
+                    ListEvalRunsResponse,
                     parse_obj_as(
-                        type_=typing.Dict[str, typing.Any],  # type: ignore
+                        type_=ListEvalRunsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )

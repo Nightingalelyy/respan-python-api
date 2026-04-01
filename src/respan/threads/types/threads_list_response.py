@@ -4,28 +4,26 @@ import typing
 
 import pydantic
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .threads_list_response_results_item import ThreadsListResponseResultsItem
 
 
 class ThreadsListResponse(UniversalBaseModel):
-    count: int = pydantic.Field()
+    count: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Total number of results
+    Total matching threads.
     """
 
     next: typing.Optional[str] = pydantic.Field(default=None)
     """
-    URL for the next page of results
+    Next page URL.
     """
 
     previous: typing.Optional[str] = pydantic.Field(default=None)
     """
-    URL for the previous page of results
+    Previous page URL.
     """
 
-    results: typing.List[typing.Dict[str, typing.Any]] = pydantic.Field()
-    """
-    Array of results for the current page
-    """
+    results: typing.Optional[typing.List[ThreadsListResponseResultsItem]] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

@@ -4,8 +4,13 @@ import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
+from ..types.filters import Filters
 from .raw_client import AsyncRawPromptsClient, RawPromptsClient
 from .types.create_version_response import CreateVersionResponse
+from .types.get_prompts_summary_response import GetPromptsSummaryResponse
+from .types.get_prompts_summary_with_filters_response import GetPromptsSummaryWithFiltersResponse
+from .types.list_prompts_request_sort_by import ListPromptsRequestSortBy
+from .types.list_prompts_response import ListPromptsResponse
 from .types.update_prompt_version_response import UpdatePromptVersionResponse
 
 # this is used as the default value for optional parameters
@@ -27,161 +32,79 @@ class PromptsClient:
         """
         return self._raw_client
 
-    def retrieve_prompts(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+    def list_prompts(
+        self,
+        *,
+        authorization: str,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        sort_by: typing.Optional[ListPromptsRequestSortBy] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> ListPromptsResponse:
         """
-        This endpoint allows you to get a list of prompts that you have created.
-
-        ## Get prompt list
-
-        Send a GET request to the `/prompts/` endpoint to get a list of prompts that you have created.
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
-
-
-        ## Get a single prompt
-
-        You can get a single prompt by sending a GET request to the `/prompts/{prompt_id}/` endpoint.
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        List prompts with pagination and sorting.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        page : typing.Optional[int]
+            Page number
+
+        page_size : typing.Optional[int]
+            Number of items per page (max: 100)
+
+        sort_by : typing.Optional[ListPromptsRequestSortBy]
+            Sort field (e.g., -current_version__updated_at, -id)
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve prompts
+        ListPromptsResponse
+            Paginated list of prompts
 
         Examples
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        client.prompts.list_prompts(
+            authorization="Bearer sk_live_xxxxx",
         )
-        client.prompts.retrieve_prompts()
         """
-        _response = self._raw_client.retrieve_prompts(request_options=request_options)
+        _response = self._raw_client.list_prompts(
+            authorization=authorization,
+            page=page,
+            page_size=page_size,
+            sort_by=sort_by,
+            request_options=request_options,
+        )
         return _response.data
 
     def create_prompt(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        You can create a prompt by sending a POST request to the prompts endpoint. The request should include the name of the prompt and an optional description.
-
-        After you created a prompt, you can create versions of the prompt by sending a POST request to the[ prompt versions endpoint](/api-reference/develop/prompts/prompt-versions/create-prompt-version).
-
-
-        - `name` *string* **required**: The name of the prompt.
-
-
-        - `description` *string*: Description of the prompt
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-            "name": "Your Prompt Name",
-            "description": "Your Prompt Description"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                name: "Your Prompt Name",
-                description: "Your Prompt Description"
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Create a new prompt template.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
-            The name of the prompt.
+            Prompt name.
 
         description : typing.Optional[str]
-            Description of the prompt
+            Prompt description.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -195,54 +118,67 @@ class PromptsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.prompts.create_prompt(
-            name="name",
+            authorization="Bearer sk_live_xxxxx",
+            name="customer_support",
         )
         """
-        _response = self._raw_client.create_prompt(name=name, description=description, request_options=request_options)
+        _response = self._raw_client.create_prompt(
+            authorization=authorization, name=name, description=description, request_options=request_options
+        )
         return _response.data
 
-    def delete_prompt(self, prompt_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def retrieve_prompt(
+        self, prompt_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.Dict[str, typing.Any]:
         """
-        You can delete a prompt by sending a DELETE request to the prompt endpoint.
+        Retrieve a single prompt by ID, including its current deployed version.
 
-        ## Example
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
-        ```python example.py
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
 
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Prompt details
 
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
+        Examples
+        --------
+        from respan import RespanClient
 
-        response = requests.delete(url, headers=headers)
-        print(response.json())
-        ```
+        client = RespanClient()
+        client.prompts.retrieve_prompt(
+            prompt_id="prompt_id",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.retrieve_prompt(
+            prompt_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
 
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
-        {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+    def delete_prompt(
+        self, prompt_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
+        """
+        Delete a prompt and all its versions.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -255,75 +191,42 @@ class PromptsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.prompts.delete_prompt(
             prompt_id="prompt_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_prompt(prompt_id, request_options=request_options)
+        _response = self._raw_client.delete_prompt(
+            prompt_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_prompt(
         self,
         prompt_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        You can update a prompt by sending a PATCH request to the prompt endpoint. The request should include the name of the prompt and an optional description.
-
-
-        - `name` *string*: The name of the prompt.
-
-
-        - `description` *string*: Description of the prompt
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-            "name": "Your Prompt Name",
-            "description": "Your Prompt Description"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                name: "Your Prompt Name",
-                description: "Your Prompt Description"
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Update a prompt's name or description.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Prompt name.
+
+        description : typing.Optional[str]
+            Prompt description.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -337,90 +240,30 @@ class PromptsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.prompts.update_prompt(
             prompt_id="prompt_id",
-            request={"key": "value"},
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.update_prompt(prompt_id, request=request, request_options=request_options)
+        _response = self._raw_client.update_prompt(
+            prompt_id, authorization=authorization, name=name, description=description, request_options=request_options
+        )
         return _response.data
 
     def retrieve_versions(
-        self, prompt_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, prompt_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
-        This endpoint allows you to get a list of versions of a prompt.
-
-        ## Get prompt versions
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
-
-
-        ## Get a single prompt version
-
-        You can get a single prompt version by sending a GET request to the `api/prompts/{prompt_id}/versions/{version}/` endpoint.
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        List all versions of a prompt.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -434,20 +277,22 @@ class PromptsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.prompts.retrieve_versions(
             prompt_id="prompt_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_versions(prompt_id, request_options=request_options)
+        _response = self._raw_client.retrieve_versions(
+            prompt_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def create_version(
         self,
         prompt_id: str,
         *,
+        authorization: str,
         messages: typing.Sequence[str],
         model: str,
         description: typing.Optional[str] = OMIT,
@@ -460,245 +305,58 @@ class PromptsClient:
         variables: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         fallback_models: typing.Optional[typing.Sequence[str]] = OMIT,
         tools: typing.Optional[typing.Sequence[str]] = OMIT,
+        deploy: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateVersionResponse:
         """
-        You can create a prompt version by sending a POST request to the prompt versions endpoint. The request should include the list of messages for the prompt version, the model you want to use, and other optional parameters. After you created a prompt version, you can deploy it as the live version by setting the `deploy` parameter to `true`.
-
-        Get the `prompt_id` from the [prompts endpoint](/api-reference/develop/prompts/create-prompt).
-
-
-        - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
-
-        **Example**
-
-        ```json
-        {
-        "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."}, // role could be assistant, teacher, etc.
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-        }
-        ```
-
-
-        - `model` *string* **required**: Speciy the model you want to use in this version.
-
-
-        - `description` *string*: Description of the prompt version
-
-
-        - `stream` *boolean*: Whether the prompt version should be streamed or not. Default is `false`.
-
-
-        - `temperature` *float*: The temperature of the model.
-
-
-        - `max_tokens` *integer*: The maximum number of tokens to generate.
-
-
-        - `top_p` *float*: The nucleus sampling probability.
-
-
-        - `frequency_penalty` *float*: Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
-
-
-        - `presence_penalty` *float*: Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model's likelihood of talking about new topics
-
-
-        - `variables` *object*: The list of variables for the prompt version. You can use these variables in the messages.
-
-        **Example**
-
-        ```json
-        {
-          "variables": {
-            "role": ["assistant", "teacher", "student"]
-          }
-        }
-        ```
-
-
-        - `fallback_models` *array*: The list of fallback models for the prompt version. Check out [fallback models](/documentation/features/gateway/advanced-configuration#fallback-models) for more information.
-
-        **Example**
-
-        ```json
-        {
-          "fallback_models": ["gpt-4o", "gpt-4o-mini"]
-        }
-        ```
-
-
-        - `tools` *array*: The list of tools to use for the prompt version. Check out [function calling](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "tools": [
-            {
-              "type": "function",
-              "function": {
-                "name": "get_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ],
-        }
-        ```
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-        "description": "A description of the prompt version",
-          "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."},
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-          "model": "gpt-3.5-turbo",
-          "stream": False,
-          "temperature": 0.7,
-          "max_tokens": 256,
-          "top_p": 1.0,
-          "frequency_penalty": 0.0,
-          "presence_penalty": 0.0,
-          "variables": {},
-          "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-          "tools": [
-            {
-              "type": "function",
-              "function": {
-                "name": "get_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ],
-          "deploy": True
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                description: "A description of the prompt version",
-                messages: [
-                    {"role": "system", "content": "You are a helpful {{role}}."},
-                    {"role": "user", "content": "Hello, how are you?"}
-                ],
-                model: "gpt-3.5-turbo",
-                stream: false,
-                temperature: 0.7,
-                max_tokens: 256,
-                top_p: 1.0,
-                frequency_penalty: 0.0,
-                presence_penalty: 0.0,
-                variables: {},
-                fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-                tools: [
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": "get_weather",
-                            "description": "Get the current weather in a given location",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {
-                                    "location": {
-                                        "type": "string",
-                                        "description": "The city and state, e.g. San Francisco, CA"
-                                    }
-                                },
-                                "required": ["location"]
-                            }
-                        }
-                    }
-                ],
-                deploy: true
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Create a new version of a prompt. Use `{{variable_name}}` syntax in messages to define template variables.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         messages : typing.Sequence[str]
-            The list of messages for the prompt version. If you want to add a variable, you can use the following format: {{variable_name}}.
+            Messages for this version. Use `{{variable_name}}` for template variables.
 
         model : str
-            Speciy the model you want to use in this version.
+            Model for this version.
 
         description : typing.Optional[str]
-            Description of the prompt version
+            Version description.
 
         stream : typing.Optional[bool]
-            Whether the prompt version should be streamed or not. Default is false.
+            Whether to stream responses.
 
         temperature : typing.Optional[float]
-            The temperature of the model.
+            Sampling temperature (0-2).
 
         max_tokens : typing.Optional[int]
-            The maximum number of tokens to generate.
+            Maximum tokens to generate.
 
         top_p : typing.Optional[float]
-            The nucleus sampling probability.
+            Nucleus sampling parameter.
 
         frequency_penalty : typing.Optional[float]
-            Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
+            Frequency penalty (-2 to 2).
 
         presence_penalty : typing.Optional[float]
-            Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model's likelihood of talking about new topics
+            Presence penalty (-2 to 2).
 
         variables : typing.Optional[typing.Dict[str, typing.Any]]
-            The list of variables for the prompt version. You can use these variables in the messages.
+            Template variables and their default values.
 
         fallback_models : typing.Optional[typing.Sequence[str]]
-            The list of fallback models for the prompt version. Check out fallback models for more information.
+            Fallback models if the primary model fails.
 
         tools : typing.Optional[typing.Sequence[str]]
-            The list of tools to use for the prompt version. Check out function calling for more information.
+            Tools available to the model (function calling).
+
+        deploy : typing.Optional[bool]
+            Deploy this version as the live version.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -712,17 +370,17 @@ class PromptsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.prompts.create_version(
             prompt_id="prompt_id",
+            authorization="Bearer sk_live_xxxxx",
             messages=["messages"],
-            model="model",
+            model="gpt-4o",
         )
         """
         _response = self._raw_client.create_version(
             prompt_id,
+            authorization=authorization,
             messages=messages,
             model=model,
             description=description,
@@ -735,45 +393,67 @@ class PromptsClient:
             variables=variables,
             fallback_models=fallback_models,
             tools=tools,
+            deploy=deploy,
             request_options=request_options,
         )
         return _response.data
 
+    def retrieve_prompt_version(
+        self,
+        prompt_id: str,
+        version: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Retrieve a specific version of a prompt.
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        version : str
+            The version number
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Prompt version details
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.prompts.retrieve_prompt_version(
+            prompt_id="prompt_id",
+            version="version",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.retrieve_prompt_version(
+            prompt_id, version, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
     def delete_version(
-        self, prompt_id: str, version: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        prompt_id: str,
+        version: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> None:
         """
-        You can delete a prompt version by sending a DELETE request to the prompt version endpoint.
-
-        ## Example
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.delete(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
-        {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Delete a specific prompt version. Cannot delete the currently deployed version.
 
         Parameters
         ----------
@@ -782,6 +462,9 @@ class PromptsClient:
 
         version : str
             Version
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -794,15 +477,16 @@ class PromptsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.prompts.delete_version(
             prompt_id="prompt_id",
             version="version",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_version(prompt_id, version, request_options=request_options)
+        _response = self._raw_client.delete_version(
+            prompt_id, version, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_prompt_version(
@@ -810,188 +494,24 @@ class PromptsClient:
         prompt_id: str,
         version: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        messages: typing.Optional[typing.Sequence[typing.Any]] = OMIT,
+        model: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        stream: typing.Optional[bool] = OMIT,
+        temperature: typing.Optional[float] = OMIT,
+        max_tokens: typing.Optional[int] = OMIT,
+        top_p: typing.Optional[float] = OMIT,
+        frequency_penalty: typing.Optional[float] = OMIT,
+        presence_penalty: typing.Optional[float] = OMIT,
+        variables: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        fallback_models: typing.Optional[typing.Sequence[str]] = OMIT,
+        tools: typing.Optional[typing.Sequence[typing.Any]] = OMIT,
+        deploy: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdatePromptVersionResponse:
         """
-        You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
-
-
-        - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
-
-        **Example**
-
-        ```json
-        {
-        "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."}, // role could be assistant, teacher, etc.
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-        }
-        ```
-
-
-        - `model` *string* **required**: Speciy the model you want to use in this version.
-
-
-        - `description` *string*: Description of the prompt version
-
-
-        - `stream` *boolean*: Whether the prompt version should be streamed or not. Default is `false`.
-
-
-        - `temperature` *float*: The temperature of the model.
-
-
-        - `max_tokens` *integer*: The maximum number of tokens to generate.
-
-
-        - `top_p` *float*: The nucleus sampling probability.
-
-
-        - `frequency_penalty` *float*: Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
-
-
-        - `presence_penalty` *float*: Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model’s likelihood of talking about new topics
-
-
-        - `variables` *object*: The list of variables for the prompt version. You can use these variables in the messages.
-
-        **Example**
-
-        ```json
-        {
-          "variables": {
-            "role": ["assistant", "teacher", "student"]
-          }
-        }
-        ```
-
-
-        - `fallback_models` *array*: The list of fallback models for the prompt version. Check out [fallback models](/documentation/features/gateway/advanced-configuration#fallback-models) for more information.
-
-        **Example**
-
-        ```json
-        {
-          "fallback_models": ["gpt-4o", "gpt-4o-mini"]
-        }
-        ```
-
-
-        - `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "load_balance_models": [
-            {"model": "gpt-4o", "weight": 0.7},
-            {"model": "gpt-4o-mini", "weight": 0.3}
-          ],
-        }
-        ```
-
-
-        - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "tools": [
-            {
-              "type": "function",
-              "function": {
-                "name": "get_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ],
-        }
-        ```
-
-
-        - `deploy` *boolean*: Whether to deploy this version as the live version. Default is `false`. A newer version must exist to deploy a previous version. For example, to deploy v2, v3 must already exist.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-        "description": "A description of the prompt version",
-          "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."},
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-          "model": "gpt-3.5-turbo",
-          "stream": false,
-          "temperature": 0.7,
-          "max_tokens": 256,
-          "top_p": 1.0,
-          "frequency_penalty": 0.0,
-          "presence_penalty": 0.0,
-          "variables": {},
-          "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-          "load_balance_models": [
-            {"model": "gpt-3.5-turbo", "weight": 0.7},
-            {"model": "gpt-4", "weight": 0.3}
-          ],
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                description: "A description of the prompt version",
-                messages: [
-                    {role: "system", content: "You are a helpful {{role}}."},
-                    {role: "user", content: "Hello, how are you?"}
-                ],
-                model: "gpt-3.5-turbo",
-                stream: false,
-                temperature: 0.7,
-                max_tokens: 256,
-                top_p: 1.0,
-                frequency_penalty: 0.0,
-                presence_penalty: 0.0,
-                variables: {},
-                fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-                load_balance_models: [
-                    {model: "gpt-3.5-turbo", weight: 0.7},
-                    {model: "gpt-4", weight: 0.3}
-                ],
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Update a prompt version's messages, model, parameters, or deploy it as the live version.
 
         Parameters
         ----------
@@ -1001,7 +521,47 @@ class PromptsClient:
         version : str
             Version
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        messages : typing.Optional[typing.Sequence[typing.Any]]
+            Messages for this version. Use `{{variable_name}}` for template variables.
+
+        model : typing.Optional[str]
+            Model for this version.
+
+        description : typing.Optional[str]
+            Version description.
+
+        stream : typing.Optional[bool]
+            Whether to stream responses.
+
+        temperature : typing.Optional[float]
+            Sampling temperature (0-2).
+
+        max_tokens : typing.Optional[int]
+            Maximum tokens to generate.
+
+        top_p : typing.Optional[float]
+            Nucleus sampling parameter.
+
+        frequency_penalty : typing.Optional[float]
+            Frequency penalty (-2 to 2).
+
+        presence_penalty : typing.Optional[float]
+            Presence penalty (-2 to 2).
+
+        variables : typing.Optional[typing.Dict[str, typing.Any]]
+            Template variables and default values.
+
+        fallback_models : typing.Optional[typing.Sequence[str]]
+            Fallback models.
+
+        tools : typing.Optional[typing.Sequence[typing.Any]]
+            Tools for function calling.
+
+        deploy : typing.Optional[bool]
+            Deploy this version as the live version.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1015,17 +575,192 @@ class PromptsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.prompts.update_prompt_version(
             prompt_id="prompt_id",
             version="version",
-            request={"key": "value"},
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_prompt_version(
-            prompt_id, version, request=request, request_options=request_options
+            prompt_id,
+            version,
+            authorization=authorization,
+            messages=messages,
+            model=model,
+            description=description,
+            stream=stream,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            top_p=top_p,
+            frequency_penalty=frequency_penalty,
+            presence_penalty=presence_penalty,
+            variables=variables,
+            fallback_models=fallback_models,
+            tools=tools,
+            deploy=deploy,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def commit_draft_version(
+        self,
+        prompt_id: str,
+        *,
+        authorization: str,
+        description: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Commit the current prompt version with a description message.
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        description : typing.Optional[str]
+            Commit message describing the changes.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Committed version created
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.prompts.commit_draft_version(
+            prompt_id="prompt_id",
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.commit_draft_version(
+            prompt_id, authorization=authorization, description=description, request_options=request_options
+        )
+        return _response.data
+
+    def deploy_committed_version(
+        self,
+        prompt_id: str,
+        *,
+        authorization: str,
+        version: int,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Deploy a specific version as the live version. All API calls referencing this prompt will use the deployed version.
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        version : int
+            Version number to deploy as live.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Version deployed successfully
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.prompts.deploy_committed_version(
+            prompt_id="prompt_id",
+            authorization="Bearer sk_live_xxxxx",
+            version=3,
+        )
+        """
+        _response = self._raw_client.deploy_committed_version(
+            prompt_id, authorization=authorization, version=version, request_options=request_options
+        )
+        return _response.data
+
+    def get_prompts_summary(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> GetPromptsSummaryResponse:
+        """
+        Get aggregated summary statistics for all prompts.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        GetPromptsSummaryResponse
+            Summary statistics for prompts
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.prompts.get_prompts_summary(
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.get_prompts_summary(authorization=authorization, request_options=request_options)
+        return _response.data
+
+    def get_prompts_summary_with_filters(
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> GetPromptsSummaryWithFiltersResponse:
+        """
+        Get aggregated summary statistics for prompts matching the given filters.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        GetPromptsSummaryWithFiltersResponse
+            Summary statistics for prompts matching filters
+
+        Examples
+        --------
+        from respan import RespanClient
+
+        client = RespanClient()
+        client.prompts.get_prompts_summary_with_filters(
+            authorization="Bearer sk_live_xxxxx",
+        )
+        """
+        _response = self._raw_client.get_prompts_summary_with_filters(
+            authorization=authorization, filters=filters, request_options=request_options
         )
         return _response.data
 
@@ -1045,86 +780,39 @@ class AsyncPromptsClient:
         """
         return self._raw_client
 
-    async def retrieve_prompts(
-        self, *, request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
+    async def list_prompts(
+        self,
+        *,
+        authorization: str,
+        page: typing.Optional[int] = None,
+        page_size: typing.Optional[int] = None,
+        sort_by: typing.Optional[ListPromptsRequestSortBy] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> ListPromptsResponse:
         """
-        This endpoint allows you to get a list of prompts that you have created.
-
-        ## Get prompt list
-
-        Send a GET request to the `/prompts/` endpoint to get a list of prompts that you have created.
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
-
-
-        ## Get a single prompt
-
-        You can get a single prompt by sending a GET request to the `/prompts/{prompt_id}/` endpoint.
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        List prompts with pagination and sorting.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        page : typing.Optional[int]
+            Page number
+
+        page_size : typing.Optional[int]
+            Number of items per page (max: 100)
+
+        sort_by : typing.Optional[ListPromptsRequestSortBy]
+            Sort field (e.g., -current_version__updated_at, -id)
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
         Returns
         -------
-        typing.Dict[str, typing.Any]
-            Successful response for Retrieve prompts
+        ListPromptsResponse
+            Paginated list of prompts
 
         Examples
         --------
@@ -1132,82 +820,47 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            await client.prompts.retrieve_prompts()
+            await client.prompts.list_prompts(
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_prompts(request_options=request_options)
+        _response = await self._raw_client.list_prompts(
+            authorization=authorization,
+            page=page,
+            page_size=page_size,
+            sort_by=sort_by,
+            request_options=request_options,
+        )
         return _response.data
 
     async def create_prompt(
         self,
         *,
+        authorization: str,
         name: str,
         description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        You can create a prompt by sending a POST request to the prompts endpoint. The request should include the name of the prompt and an optional description.
-
-        After you created a prompt, you can create versions of the prompt by sending a POST request to the[ prompt versions endpoint](/api-reference/develop/prompts/prompt-versions/create-prompt-version).
-
-
-        - `name` *string* **required**: The name of the prompt.
-
-
-        - `description` *string*: Description of the prompt
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-            "name": "Your Prompt Name",
-            "description": "Your Prompt Description"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                name: "Your Prompt Name",
-                description: "Your Prompt Description"
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Create a new prompt template.
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         name : str
-            The name of the prompt.
+            Prompt name.
 
         description : typing.Optional[str]
-            Description of the prompt
+            Prompt description.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1223,62 +876,81 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.prompts.create_prompt(
-                name="name",
+                authorization="Bearer sk_live_xxxxx",
+                name="customer_support",
             )
 
 
         asyncio.run(main())
         """
         _response = await self._raw_client.create_prompt(
-            name=name, description=description, request_options=request_options
+            authorization=authorization, name=name, description=description, request_options=request_options
         )
         return _response.data
 
-    async def delete_prompt(self, prompt_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    async def retrieve_prompt(
+        self, prompt_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> typing.Dict[str, typing.Any]:
         """
-        You can delete a prompt by sending a DELETE request to the prompt endpoint.
+        Retrieve a single prompt by ID, including its current deployed version.
 
-        ## Example
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Prompt details
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
 
 
-        ```python example.py
+        async def main() -> None:
+            await client.prompts.retrieve_prompt(
+                prompt_id="prompt_id",
+                authorization="Bearer sk_live_xxxxx",
+            )
 
 
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.retrieve_prompt(
+            prompt_id, authorization=authorization, request_options=request_options
+        )
+        return _response.data
 
-        response = requests.delete(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/',
-        {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+    async def delete_prompt(
+        self, prompt_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
+        """
+        Delete a prompt and all its versions.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1293,81 +965,48 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.prompts.delete_prompt(
                 prompt_id="prompt_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_prompt(prompt_id, request_options=request_options)
+        _response = await self._raw_client.delete_prompt(
+            prompt_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_prompt(
         self,
         prompt_id: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
-        You can update a prompt by sending a PATCH request to the prompt endpoint. The request should include the name of the prompt and an optional description.
-
-
-        - `name` *string*: The name of the prompt.
-
-
-        - `description` *string*: Description of the prompt
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-            "name": "Your Prompt Name",
-            "description": "Your Prompt Description"
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                name: "Your Prompt Name",
-                description: "Your Prompt Description"
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Update a prompt's name or description.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        name : typing.Optional[str]
+            Prompt name.
+
+        description : typing.Optional[str]
+            Prompt description.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1383,96 +1022,36 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.prompts.update_prompt(
                 prompt_id="prompt_id",
-                request={"key": "value"},
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.update_prompt(prompt_id, request=request, request_options=request_options)
+        _response = await self._raw_client.update_prompt(
+            prompt_id, authorization=authorization, name=name, description=description, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_versions(
-        self, prompt_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, prompt_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
-        This endpoint allows you to get a list of versions of a prompt.
-
-        ## Get prompt versions
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
-
-
-        ## Get a single prompt version
-
-        You can get a single prompt version by sending a GET request to the `api/prompts/{prompt_id}/versions/{version}/` endpoint.
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.get(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        List all versions of a prompt.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1488,26 +1067,28 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.prompts.retrieve_versions(
                 prompt_id="prompt_id",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_versions(prompt_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_versions(
+            prompt_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def create_version(
         self,
         prompt_id: str,
         *,
+        authorization: str,
         messages: typing.Sequence[str],
         model: str,
         description: typing.Optional[str] = OMIT,
@@ -1520,245 +1101,58 @@ class AsyncPromptsClient:
         variables: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
         fallback_models: typing.Optional[typing.Sequence[str]] = OMIT,
         tools: typing.Optional[typing.Sequence[str]] = OMIT,
+        deploy: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CreateVersionResponse:
         """
-        You can create a prompt version by sending a POST request to the prompt versions endpoint. The request should include the list of messages for the prompt version, the model you want to use, and other optional parameters. After you created a prompt version, you can deploy it as the live version by setting the `deploy` parameter to `true`.
-
-        Get the `prompt_id` from the [prompts endpoint](/api-reference/develop/prompts/create-prompt).
-
-
-        - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
-
-        **Example**
-
-        ```json
-        {
-        "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."}, // role could be assistant, teacher, etc.
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-        }
-        ```
-
-
-        - `model` *string* **required**: Speciy the model you want to use in this version.
-
-
-        - `description` *string*: Description of the prompt version
-
-
-        - `stream` *boolean*: Whether the prompt version should be streamed or not. Default is `false`.
-
-
-        - `temperature` *float*: The temperature of the model.
-
-
-        - `max_tokens` *integer*: The maximum number of tokens to generate.
-
-
-        - `top_p` *float*: The nucleus sampling probability.
-
-
-        - `frequency_penalty` *float*: Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
-
-
-        - `presence_penalty` *float*: Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model's likelihood of talking about new topics
-
-
-        - `variables` *object*: The list of variables for the prompt version. You can use these variables in the messages.
-
-        **Example**
-
-        ```json
-        {
-          "variables": {
-            "role": ["assistant", "teacher", "student"]
-          }
-        }
-        ```
-
-
-        - `fallback_models` *array*: The list of fallback models for the prompt version. Check out [fallback models](/documentation/features/gateway/advanced-configuration#fallback-models) for more information.
-
-        **Example**
-
-        ```json
-        {
-          "fallback_models": ["gpt-4o", "gpt-4o-mini"]
-        }
-        ```
-
-
-        - `tools` *array*: The list of tools to use for the prompt version. Check out [function calling](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "tools": [
-            {
-              "type": "function",
-              "function": {
-                "name": "get_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ],
-        }
-        ```
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-        "description": "A description of the prompt version",
-          "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."},
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-          "model": "gpt-3.5-turbo",
-          "stream": False,
-          "temperature": 0.7,
-          "max_tokens": 256,
-          "top_p": 1.0,
-          "frequency_penalty": 0.0,
-          "presence_penalty": 0.0,
-          "variables": {},
-          "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-          "tools": [
-            {
-              "type": "function",
-              "function": {
-                "name": "get_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ],
-          "deploy": True
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.post(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                description: "A description of the prompt version",
-                messages: [
-                    {"role": "system", "content": "You are a helpful {{role}}."},
-                    {"role": "user", "content": "Hello, how are you?"}
-                ],
-                model: "gpt-3.5-turbo",
-                stream: false,
-                temperature: 0.7,
-                max_tokens: 256,
-                top_p: 1.0,
-                frequency_penalty: 0.0,
-                presence_penalty: 0.0,
-                variables: {},
-                fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-                tools: [
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": "get_weather",
-                            "description": "Get the current weather in a given location",
-                            "parameters": {
-                                "type": "object",
-                                "properties": {
-                                    "location": {
-                                        "type": "string",
-                                        "description": "The city and state, e.g. San Francisco, CA"
-                                    }
-                                },
-                                "required": ["location"]
-                            }
-                        }
-                    }
-                ],
-                deploy: true
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Create a new version of a prompt. Use `{{variable_name}}` syntax in messages to define template variables.
 
         Parameters
         ----------
         prompt_id : str
             Prompt Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         messages : typing.Sequence[str]
-            The list of messages for the prompt version. If you want to add a variable, you can use the following format: {{variable_name}}.
+            Messages for this version. Use `{{variable_name}}` for template variables.
 
         model : str
-            Speciy the model you want to use in this version.
+            Model for this version.
 
         description : typing.Optional[str]
-            Description of the prompt version
+            Version description.
 
         stream : typing.Optional[bool]
-            Whether the prompt version should be streamed or not. Default is false.
+            Whether to stream responses.
 
         temperature : typing.Optional[float]
-            The temperature of the model.
+            Sampling temperature (0-2).
 
         max_tokens : typing.Optional[int]
-            The maximum number of tokens to generate.
+            Maximum tokens to generate.
 
         top_p : typing.Optional[float]
-            The nucleus sampling probability.
+            Nucleus sampling parameter.
 
         frequency_penalty : typing.Optional[float]
-            Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
+            Frequency penalty (-2 to 2).
 
         presence_penalty : typing.Optional[float]
-            Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model's likelihood of talking about new topics
+            Presence penalty (-2 to 2).
 
         variables : typing.Optional[typing.Dict[str, typing.Any]]
-            The list of variables for the prompt version. You can use these variables in the messages.
+            Template variables and their default values.
 
         fallback_models : typing.Optional[typing.Sequence[str]]
-            The list of fallback models for the prompt version. Check out fallback models for more information.
+            Fallback models if the primary model fails.
 
         tools : typing.Optional[typing.Sequence[str]]
-            The list of tools to use for the prompt version. Check out function calling for more information.
+            Tools available to the model (function calling).
+
+        deploy : typing.Optional[bool]
+            Deploy this version as the live version.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1774,16 +1168,15 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.prompts.create_version(
                 prompt_id="prompt_id",
+                authorization="Bearer sk_live_xxxxx",
                 messages=["messages"],
-                model="model",
+                model="gpt-4o",
             )
 
 
@@ -1791,6 +1184,7 @@ class AsyncPromptsClient:
         """
         _response = await self._raw_client.create_version(
             prompt_id,
+            authorization=authorization,
             messages=messages,
             model=model,
             description=description,
@@ -1803,45 +1197,75 @@ class AsyncPromptsClient:
             variables=variables,
             fallback_models=fallback_models,
             tools=tools,
+            deploy=deploy,
             request_options=request_options,
         )
         return _response.data
 
+    async def retrieve_prompt_version(
+        self,
+        prompt_id: str,
+        version: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Retrieve a specific version of a prompt.
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        version : str
+            The version number
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Prompt version details
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.prompts.retrieve_prompt_version(
+                prompt_id="prompt_id",
+                version="version",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.retrieve_prompt_version(
+            prompt_id, version, authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
     async def delete_version(
-        self, prompt_id: str, version: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        prompt_id: str,
+        version: str,
+        *,
+        authorization: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> None:
         """
-        You can delete a prompt version by sending a DELETE request to the prompt version endpoint.
-
-        ## Example
-
-
-        ```python example.py
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.delete(url, headers=headers)
-        print(response.json())
-        ```
-
-        ```typescript example.ts
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/',
-        {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            }
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Delete a specific prompt version. Cannot delete the currently deployed version.
 
         Parameters
         ----------
@@ -1850,6 +1274,9 @@ class AsyncPromptsClient:
 
         version : str
             Version
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1864,21 +1291,22 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.prompts.delete_version(
                 prompt_id="prompt_id",
                 version="version",
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_version(prompt_id, version, request_options=request_options)
+        _response = await self._raw_client.delete_version(
+            prompt_id, version, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_prompt_version(
@@ -1886,188 +1314,24 @@ class AsyncPromptsClient:
         prompt_id: str,
         version: str,
         *,
-        request: typing.Dict[str, typing.Any],
+        authorization: str,
+        messages: typing.Optional[typing.Sequence[typing.Any]] = OMIT,
+        model: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
+        stream: typing.Optional[bool] = OMIT,
+        temperature: typing.Optional[float] = OMIT,
+        max_tokens: typing.Optional[int] = OMIT,
+        top_p: typing.Optional[float] = OMIT,
+        frequency_penalty: typing.Optional[float] = OMIT,
+        presence_penalty: typing.Optional[float] = OMIT,
+        variables: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
+        fallback_models: typing.Optional[typing.Sequence[str]] = OMIT,
+        tools: typing.Optional[typing.Sequence[typing.Any]] = OMIT,
+        deploy: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> UpdatePromptVersionResponse:
         """
-        You can update a prompt version by sending a PATCH request to the prompt version endpoint. The request should include the name of the prompt version, and the list of fallback models, load balance models, tools, and whether to deploy this version as the live version.
-
-
-        - `messages` *array* **required**: The list of messages for the prompt version. If you want to add a variable, you can use the following format: `{{variable_name}}`.
-
-        **Example**
-
-        ```json
-        {
-        "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."}, // role could be assistant, teacher, etc.
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-        }
-        ```
-
-
-        - `model` *string* **required**: Speciy the model you want to use in this version.
-
-
-        - `description` *string*: Description of the prompt version
-
-
-        - `stream` *boolean*: Whether the prompt version should be streamed or not. Default is `false`.
-
-
-        - `temperature` *float*: The temperature of the model.
-
-
-        - `max_tokens` *integer*: The maximum number of tokens to generate.
-
-
-        - `top_p` *float*: The nucleus sampling probability.
-
-
-        - `frequency_penalty` *float*: Specify how much to penalize new tokens based on their existing frequency in the text so far. Decreases the model's likelihood of repeating the same line verbatim
-
-
-        - `presence_penalty` *float*: Specify how much to penalize new tokens based on whether they appear in the text so far. Increases the model’s likelihood of talking about new topics
-
-
-        - `variables` *object*: The list of variables for the prompt version. You can use these variables in the messages.
-
-        **Example**
-
-        ```json
-        {
-          "variables": {
-            "role": ["assistant", "teacher", "student"]
-          }
-        }
-        ```
-
-
-        - `fallback_models` *array*: The list of fallback models for the prompt version. Check out [fallback models](/documentation/features/gateway/advanced-configuration#fallback-models) for more information.
-
-        **Example**
-
-        ```json
-        {
-          "fallback_models": ["gpt-4o", "gpt-4o-mini"]
-        }
-        ```
-
-
-        - `load_balance_models` *array*: The list of models to load balance the prompt version. Check out [load balancing](/documentation/features/gateway/advanced-configuration#load-balancing) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "load_balance_models": [
-            {"model": "gpt-4o", "weight": 0.7},
-            {"model": "gpt-4o-mini", "weight": 0.3}
-          ],
-        }
-        ```
-
-
-        - `tools` *array*: The list of tools to use for the prompt version. Check out [tools](/documentation/features/gateway/advanced-configuration#function-calling) for more information.
-
-        **Example**
-
-        ```json
-        {
-        "tools": [
-            {
-              "type": "function",
-              "function": {
-                "name": "get_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ],
-        }
-        ```
-
-
-        - `deploy` *boolean*: Whether to deploy this version as the live version. Default is `false`. A newer version must exist to deploy a previous version. For example, to deploy v2, v3 must already exist.
-
-
-        ```Python Python
-
-
-        url = "https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/"
-        api_key = "YOUR_RESPAN_API_KEY" # Replace with your actual Respan API key
-        data = {
-        "description": "A description of the prompt version",
-          "messages": [
-            {"role": "system", "content": "You are a helpful {{role}}."},
-            {"role": "user", "content": "Hello, how are you?"}
-          ],
-          "model": "gpt-3.5-turbo",
-          "stream": false,
-          "temperature": 0.7,
-          "max_tokens": 256,
-          "top_p": 1.0,
-          "frequency_penalty": 0.0,
-          "presence_penalty": 0.0,
-          "variables": {},
-          "fallback_models": ["gpt-3.5-turbo-16k", "gpt-4"],
-          "load_balance_models": [
-            {"model": "gpt-3.5-turbo", "weight": 0.7},
-            {"model": "gpt-4", "weight": 0.3}
-          ],
-        }
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        }
-
-        response = requests.patch(url, headers=headers, json=data)
-        print(response.json())
-        ```
-
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-
-        fetch('https://api.respan.ai/api/prompts/{prompt_id}/versions/{version}/', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer YOUR_RESPAN_API_KEY'
-            },
-            body: JSON.stringify({
-                description: "A description of the prompt version",
-                messages: [
-                    {role: "system", content: "You are a helpful {{role}}."},
-                    {role: "user", content: "Hello, how are you?"}
-                ],
-                model: "gpt-3.5-turbo",
-                stream: false,
-                temperature: 0.7,
-                max_tokens: 256,
-                top_p: 1.0,
-                frequency_penalty: 0.0,
-                presence_penalty: 0.0,
-                variables: {},
-                fallback_models: ["gpt-3.5-turbo-16k", "gpt-4"],
-                load_balance_models: [
-                    {model: "gpt-3.5-turbo", weight: 0.7},
-                    {model: "gpt-4", weight: 0.3}
-                ],
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
+        Update a prompt version's messages, model, parameters, or deploy it as the live version.
 
         Parameters
         ----------
@@ -2077,7 +1341,47 @@ class AsyncPromptsClient:
         version : str
             Version
 
-        request : typing.Dict[str, typing.Any]
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        messages : typing.Optional[typing.Sequence[typing.Any]]
+            Messages for this version. Use `{{variable_name}}` for template variables.
+
+        model : typing.Optional[str]
+            Model for this version.
+
+        description : typing.Optional[str]
+            Version description.
+
+        stream : typing.Optional[bool]
+            Whether to stream responses.
+
+        temperature : typing.Optional[float]
+            Sampling temperature (0-2).
+
+        max_tokens : typing.Optional[int]
+            Maximum tokens to generate.
+
+        top_p : typing.Optional[float]
+            Nucleus sampling parameter.
+
+        frequency_penalty : typing.Optional[float]
+            Frequency penalty (-2 to 2).
+
+        presence_penalty : typing.Optional[float]
+            Presence penalty (-2 to 2).
+
+        variables : typing.Optional[typing.Dict[str, typing.Any]]
+            Template variables and default values.
+
+        fallback_models : typing.Optional[typing.Sequence[str]]
+            Fallback models.
+
+        tools : typing.Optional[typing.Sequence[typing.Any]]
+            Tools for function calling.
+
+        deploy : typing.Optional[bool]
+            Deploy this version as the live version.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2093,22 +1397,231 @@ class AsyncPromptsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
             await client.prompts.update_prompt_version(
                 prompt_id="prompt_id",
                 version="version",
-                request={"key": "value"},
+                authorization="Bearer sk_live_xxxxx",
             )
 
 
         asyncio.run(main())
         """
         _response = await self._raw_client.update_prompt_version(
-            prompt_id, version, request=request, request_options=request_options
+            prompt_id,
+            version,
+            authorization=authorization,
+            messages=messages,
+            model=model,
+            description=description,
+            stream=stream,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            top_p=top_p,
+            frequency_penalty=frequency_penalty,
+            presence_penalty=presence_penalty,
+            variables=variables,
+            fallback_models=fallback_models,
+            tools=tools,
+            deploy=deploy,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def commit_draft_version(
+        self,
+        prompt_id: str,
+        *,
+        authorization: str,
+        description: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Commit the current prompt version with a description message.
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        description : typing.Optional[str]
+            Commit message describing the changes.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Committed version created
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.prompts.commit_draft_version(
+                prompt_id="prompt_id",
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.commit_draft_version(
+            prompt_id, authorization=authorization, description=description, request_options=request_options
+        )
+        return _response.data
+
+    async def deploy_committed_version(
+        self,
+        prompt_id: str,
+        *,
+        authorization: str,
+        version: int,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Deploy a specific version as the live version. All API calls referencing this prompt will use the deployed version.
+
+        Parameters
+        ----------
+        prompt_id : str
+            The unique prompt identifier
+
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        version : int
+            Version number to deploy as live.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Version deployed successfully
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.prompts.deploy_committed_version(
+                prompt_id="prompt_id",
+                authorization="Bearer sk_live_xxxxx",
+                version=3,
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.deploy_committed_version(
+            prompt_id, authorization=authorization, version=version, request_options=request_options
+        )
+        return _response.data
+
+    async def get_prompts_summary(
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> GetPromptsSummaryResponse:
+        """
+        Get aggregated summary statistics for all prompts.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        GetPromptsSummaryResponse
+            Summary statistics for prompts
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.prompts.get_prompts_summary(
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_prompts_summary(
+            authorization=authorization, request_options=request_options
+        )
+        return _response.data
+
+    async def get_prompts_summary_with_filters(
+        self,
+        *,
+        authorization: str,
+        filters: typing.Optional[Filters] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> GetPromptsSummaryWithFiltersResponse:
+        """
+        Get aggregated summary statistics for prompts matching the given filters.
+
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
+        filters : typing.Optional[Filters]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        GetPromptsSummaryWithFiltersResponse
+            Summary statistics for prompts matching filters
+
+        Examples
+        --------
+        import asyncio
+
+        from respan import AsyncRespanClient
+
+        client = AsyncRespanClient()
+
+
+        async def main() -> None:
+            await client.prompts.get_prompts_summary_with_filters(
+                authorization="Bearer sk_live_xxxxx",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_prompts_summary_with_filters(
+            authorization=authorization, filters=filters, request_options=request_options
         )
         return _response.data

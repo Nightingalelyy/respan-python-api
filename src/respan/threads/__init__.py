@@ -6,8 +6,18 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import ThreadsListResponse
-_dynamic_imports: typing.Dict[str, str] = {"ThreadsListResponse": ".types"}
+    from .types import (
+        ThreadsListRequestFilters,
+        ThreadsListRequestOperator,
+        ThreadsListResponse,
+        ThreadsListResponseResultsItem,
+    )
+_dynamic_imports: typing.Dict[str, str] = {
+    "ThreadsListRequestFilters": ".types",
+    "ThreadsListRequestOperator": ".types",
+    "ThreadsListResponse": ".types",
+    "ThreadsListResponseResultsItem": ".types",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +41,9 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["ThreadsListResponse"]
+__all__ = [
+    "ThreadsListRequestFilters",
+    "ThreadsListRequestOperator",
+    "ThreadsListResponse",
+    "ThreadsListResponseResultsItem",
+]

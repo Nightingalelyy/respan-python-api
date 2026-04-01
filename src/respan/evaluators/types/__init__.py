@@ -6,24 +6,17 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .create_evaluator_request_categorical_choices_item import CreateEvaluatorRequestCategoricalChoicesItem
+    from .create_evaluator_request_code_config import CreateEvaluatorRequestCodeConfig
+    from .create_evaluator_request_configurations import CreateEvaluatorRequestConfigurations
+    from .create_evaluator_request_eval_class import CreateEvaluatorRequestEvalClass
+    from .create_evaluator_request_llm_config import CreateEvaluatorRequestLlmConfig
+    from .create_evaluator_request_score_config import CreateEvaluatorRequestScoreConfig
+    from .create_evaluator_request_score_config_choices_item import CreateEvaluatorRequestScoreConfigChoicesItem
+    from .create_evaluator_request_score_value_type import CreateEvaluatorRequestScoreValueType
+    from .create_evaluator_request_type import CreateEvaluatorRequestType
     from .create_evaluator_response import CreateEvaluatorResponse
-    from .create_evaluator_response_inputs import CreateEvaluatorResponseInputs
-    from .create_evaluator_response_inputs_input import CreateEvaluatorResponseInputsInput
-    from .create_evaluator_response_inputs_metadata import CreateEvaluatorResponseInputsMetadata
-    from .create_evaluator_response_inputs_metrics import CreateEvaluatorResponseInputsMetrics
-    from .create_evaluator_response_inputs_output import CreateEvaluatorResponseInputsOutput
-    from .delete_evaluator_response import DeleteEvaluatorResponse
-    from .list_evaluators_response import ListEvaluatorsResponse
-    from .list_evaluators_response_current_filters import ListEvaluatorsResponseCurrentFilters
-    from .list_evaluators_response_results_item import ListEvaluatorsResponseResultsItem
-    from .list_evaluators_response_results_item_categorical_choices_item import (
-        ListEvaluatorsResponseResultsItemCategoricalChoicesItem,
-    )
-    from .list_evaluators_response_results_item_categorical_choices_item_value import (
-        ListEvaluatorsResponseResultsItemCategoricalChoicesItemValue,
-    )
-    from .list_evaluators_response_results_item_created_by import ListEvaluatorsResponseResultsItemCreatedBy
-    from .list_evaluators_response_results_item_updated_by import ListEvaluatorsResponseResultsItemUpdatedBy
+    from .list_evaluators_response_item import ListEvaluatorsResponseItem
     from .retrieve_evaluator_response import RetrieveEvaluatorResponse
     from .retrieve_evaluator_response_categorical_choices_item import RetrieveEvaluatorResponseCategoricalChoicesItem
     from .retrieve_evaluator_response_categorical_choices_item_value import (
@@ -45,6 +38,7 @@ if typing.TYPE_CHECKING:
     from .run_evaluator_response_inputs_metadata import RunEvaluatorResponseInputsMetadata
     from .run_evaluator_response_inputs_metrics import RunEvaluatorResponseInputsMetrics
     from .run_evaluator_response_inputs_output import RunEvaluatorResponseInputsOutput
+    from .update_evaluator_request_score_value_type import UpdateEvaluatorRequestScoreValueType
     from .update_evaluator_response import UpdateEvaluatorResponse
     from .update_evaluator_response_categorical_choices_item import UpdateEvaluatorResponseCategoricalChoicesItem
     from .update_evaluator_response_categorical_choices_item_value import (
@@ -57,20 +51,17 @@ if typing.TYPE_CHECKING:
     from .update_evaluator_response_created_by import UpdateEvaluatorResponseCreatedBy
     from .update_evaluator_response_updated_by import UpdateEvaluatorResponseUpdatedBy
 _dynamic_imports: typing.Dict[str, str] = {
+    "CreateEvaluatorRequestCategoricalChoicesItem": ".create_evaluator_request_categorical_choices_item",
+    "CreateEvaluatorRequestCodeConfig": ".create_evaluator_request_code_config",
+    "CreateEvaluatorRequestConfigurations": ".create_evaluator_request_configurations",
+    "CreateEvaluatorRequestEvalClass": ".create_evaluator_request_eval_class",
+    "CreateEvaluatorRequestLlmConfig": ".create_evaluator_request_llm_config",
+    "CreateEvaluatorRequestScoreConfig": ".create_evaluator_request_score_config",
+    "CreateEvaluatorRequestScoreConfigChoicesItem": ".create_evaluator_request_score_config_choices_item",
+    "CreateEvaluatorRequestScoreValueType": ".create_evaluator_request_score_value_type",
+    "CreateEvaluatorRequestType": ".create_evaluator_request_type",
     "CreateEvaluatorResponse": ".create_evaluator_response",
-    "CreateEvaluatorResponseInputs": ".create_evaluator_response_inputs",
-    "CreateEvaluatorResponseInputsInput": ".create_evaluator_response_inputs_input",
-    "CreateEvaluatorResponseInputsMetadata": ".create_evaluator_response_inputs_metadata",
-    "CreateEvaluatorResponseInputsMetrics": ".create_evaluator_response_inputs_metrics",
-    "CreateEvaluatorResponseInputsOutput": ".create_evaluator_response_inputs_output",
-    "DeleteEvaluatorResponse": ".delete_evaluator_response",
-    "ListEvaluatorsResponse": ".list_evaluators_response",
-    "ListEvaluatorsResponseCurrentFilters": ".list_evaluators_response_current_filters",
-    "ListEvaluatorsResponseResultsItem": ".list_evaluators_response_results_item",
-    "ListEvaluatorsResponseResultsItemCategoricalChoicesItem": ".list_evaluators_response_results_item_categorical_choices_item",
-    "ListEvaluatorsResponseResultsItemCategoricalChoicesItemValue": ".list_evaluators_response_results_item_categorical_choices_item_value",
-    "ListEvaluatorsResponseResultsItemCreatedBy": ".list_evaluators_response_results_item_created_by",
-    "ListEvaluatorsResponseResultsItemUpdatedBy": ".list_evaluators_response_results_item_updated_by",
+    "ListEvaluatorsResponseItem": ".list_evaluators_response_item",
     "RetrieveEvaluatorResponse": ".retrieve_evaluator_response",
     "RetrieveEvaluatorResponseCategoricalChoicesItem": ".retrieve_evaluator_response_categorical_choices_item",
     "RetrieveEvaluatorResponseCategoricalChoicesItemValue": ".retrieve_evaluator_response_categorical_choices_item_value",
@@ -88,6 +79,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "RunEvaluatorResponseInputsMetadata": ".run_evaluator_response_inputs_metadata",
     "RunEvaluatorResponseInputsMetrics": ".run_evaluator_response_inputs_metrics",
     "RunEvaluatorResponseInputsOutput": ".run_evaluator_response_inputs_output",
+    "UpdateEvaluatorRequestScoreValueType": ".update_evaluator_request_score_value_type",
     "UpdateEvaluatorResponse": ".update_evaluator_response",
     "UpdateEvaluatorResponseCategoricalChoicesItem": ".update_evaluator_response_categorical_choices_item",
     "UpdateEvaluatorResponseCategoricalChoicesItemValue": ".update_evaluator_response_categorical_choices_item_value",
@@ -120,20 +112,17 @@ def __dir__():
 
 
 __all__ = [
+    "CreateEvaluatorRequestCategoricalChoicesItem",
+    "CreateEvaluatorRequestCodeConfig",
+    "CreateEvaluatorRequestConfigurations",
+    "CreateEvaluatorRequestEvalClass",
+    "CreateEvaluatorRequestLlmConfig",
+    "CreateEvaluatorRequestScoreConfig",
+    "CreateEvaluatorRequestScoreConfigChoicesItem",
+    "CreateEvaluatorRequestScoreValueType",
+    "CreateEvaluatorRequestType",
     "CreateEvaluatorResponse",
-    "CreateEvaluatorResponseInputs",
-    "CreateEvaluatorResponseInputsInput",
-    "CreateEvaluatorResponseInputsMetadata",
-    "CreateEvaluatorResponseInputsMetrics",
-    "CreateEvaluatorResponseInputsOutput",
-    "DeleteEvaluatorResponse",
-    "ListEvaluatorsResponse",
-    "ListEvaluatorsResponseCurrentFilters",
-    "ListEvaluatorsResponseResultsItem",
-    "ListEvaluatorsResponseResultsItemCategoricalChoicesItem",
-    "ListEvaluatorsResponseResultsItemCategoricalChoicesItemValue",
-    "ListEvaluatorsResponseResultsItemCreatedBy",
-    "ListEvaluatorsResponseResultsItemUpdatedBy",
+    "ListEvaluatorsResponseItem",
     "RetrieveEvaluatorResponse",
     "RetrieveEvaluatorResponseCategoricalChoicesItem",
     "RetrieveEvaluatorResponseCategoricalChoicesItemValue",
@@ -151,6 +140,7 @@ __all__ = [
     "RunEvaluatorResponseInputsMetadata",
     "RunEvaluatorResponseInputsMetrics",
     "RunEvaluatorResponseInputsOutput",
+    "UpdateEvaluatorRequestScoreValueType",
     "UpdateEvaluatorResponse",
     "UpdateEvaluatorResponseCategoricalChoicesItem",
     "UpdateEvaluatorResponseCategoricalChoicesItemValue",

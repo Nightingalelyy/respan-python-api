@@ -8,23 +8,25 @@ from importlib import import_module
 if typing.TYPE_CHECKING:
     from .types import (
         RetrieveUserResponse,
-        RetrieveUserResponseTopModels,
+        RetrieveUserResponseBudgetDuration,
+        RetrieveUserResponseEnvironment,
+        UpdateUserRequestBudgetDuration,
         UpdateUserResponse,
         UpdateUserResponseMetadata,
         UpdateUserResponseTopModels,
-        UsersListResponse,
-        UsersListResponseResultsItem,
+        UsersSearchRequestFilters,
         UsersSearchResponse,
         UsersSearchResponseResultsItem,
     )
 _dynamic_imports: typing.Dict[str, str] = {
     "RetrieveUserResponse": ".types",
-    "RetrieveUserResponseTopModels": ".types",
+    "RetrieveUserResponseBudgetDuration": ".types",
+    "RetrieveUserResponseEnvironment": ".types",
+    "UpdateUserRequestBudgetDuration": ".types",
     "UpdateUserResponse": ".types",
     "UpdateUserResponseMetadata": ".types",
     "UpdateUserResponseTopModels": ".types",
-    "UsersListResponse": ".types",
-    "UsersListResponseResultsItem": ".types",
+    "UsersSearchRequestFilters": ".types",
     "UsersSearchResponse": ".types",
     "UsersSearchResponseResultsItem": ".types",
 }
@@ -53,12 +55,13 @@ def __dir__():
 
 __all__ = [
     "RetrieveUserResponse",
-    "RetrieveUserResponseTopModels",
+    "RetrieveUserResponseBudgetDuration",
+    "RetrieveUserResponseEnvironment",
+    "UpdateUserRequestBudgetDuration",
     "UpdateUserResponse",
     "UpdateUserResponseMetadata",
     "UpdateUserResponseTopModels",
-    "UsersListResponse",
-    "UsersListResponseResultsItem",
+    "UsersSearchRequestFilters",
     "UsersSearchResponse",
     "UsersSearchResponseResultsItem",
 ]

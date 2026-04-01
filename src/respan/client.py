@@ -7,33 +7,27 @@ import typing
 import httpx
 from .core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from .core.logging import LogConfig, Logger
-from .core.request_options import RequestOptions
 from .environment import RespanClientEnvironment
-from .raw_client import AsyncRawRespanClient, RawRespanClient
-from .types.text_generation_response import TextGenerationResponse
 
 if typing.TYPE_CHECKING:
     from .automations.client import AsyncAutomationsClient, AutomationsClient
-    from .conditions.client import AsyncConditionsClient, ConditionsClient
     from .credit_transactions.client import AsyncCreditTransactionsClient, CreditTransactionsClient
     from .datasets.client import AsyncDatasetsClient, DatasetsClient
     from .evaluators.client import AsyncEvaluatorsClient, EvaluatorsClient
     from .experiments.client import AsyncExperimentsClient, ExperimentsClient
     from .gateway.client import AsyncGatewayClient, GatewayClient
-    from .log_scores.client import AsyncLogScoresClient, LogScoresClient
-    from .logs.client import AsyncLogsClient, LogsClient
+    from .health.client import AsyncHealthClient, HealthClient
     from .models.client import AsyncModelsClient, ModelsClient
     from .multimodal.client import AsyncMultimodalClient, MultimodalClient
     from .open_ai_batch.client import AsyncOpenAiBatchClient, OpenAiBatchClient
     from .prompts.client import AsyncPromptsClient, PromptsClient
     from .scores.client import AsyncScoresClient, ScoresClient
+    from .spans.client import AsyncSpansClient, SpansClient
     from .temporary_api_keys.client import AsyncTemporaryApiKeysClient, TemporaryApiKeysClient
     from .testsets.client import AsyncTestsetsClient, TestsetsClient
     from .threads.client import AsyncThreadsClient, ThreadsClient
     from .traces.client import AsyncTracesClient, TracesClient
     from .users.client import AsyncUsersClient, UsersClient
-# this is used as the default value for optional parameters
-OMIT = typing.cast(typing.Any, ...)
 
 
 class RespanClient:
@@ -54,7 +48,6 @@ class RespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -74,9 +67,7 @@ class RespanClient:
     --------
     from respan import RespanClient
 
-    client = RespanClient(
-        token="YOUR_TOKEN",
-    )
+    client = RespanClient()
     """
 
     def __init__(
@@ -84,7 +75,6 @@ class RespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -96,7 +86,6 @@ class RespanClient:
         )
         self._client_wrapper = SyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
-            token=token,
             headers=headers,
             httpx_client=httpx_client
             if httpx_client is not None
@@ -106,9 +95,9 @@ class RespanClient:
             timeout=_defaulted_timeout,
             logging=logging,
         )
-        self._raw_client = RawRespanClient(client_wrapper=self._client_wrapper)
-        self._logs: typing.Optional[LogsClient] = None
+        self._spans: typing.Optional[SpansClient] = None
         self._traces: typing.Optional[TracesClient] = None
+        self._health: typing.Optional[HealthClient] = None
         self._threads: typing.Optional[ThreadsClient] = None
         self._users: typing.Optional[UsersClient] = None
         self._gateway: typing.Optional[GatewayClient] = None
@@ -120,426 +109,18 @@ class RespanClient:
         self._evaluators: typing.Optional[EvaluatorsClient] = None
         self._datasets: typing.Optional[DatasetsClient] = None
         self._scores: typing.Optional[ScoresClient] = None
-        self._log_scores: typing.Optional[LogScoresClient] = None
         self._models: typing.Optional[ModelsClient] = None
         self._temporary_api_keys: typing.Optional[TemporaryApiKeysClient] = None
         self._credit_transactions: typing.Optional[CreditTransactionsClient] = None
-        self._conditions: typing.Optional[ConditionsClient] = None
         self._automations: typing.Optional[AutomationsClient] = None
 
     @property
-    def with_raw_response(self) -> RawRespanClient:
-        """
-        Retrieves a raw implementation of this client that returns raw responses.
+    def spans(self):
+        if self._spans is None:
+            from .spans.client import SpansClient  # noqa: E402
 
-        Returns
-        -------
-        RawRespanClient
-        """
-        return self._raw_client
-
-    def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> TextGenerationResponse:
-        """
-        <Note>Make sure you add **Bearer** prefix to your token</Note>
-        
-        You can paste the command below into your terminal to run your first API request. Make sure to replace `YOUR_RESPAN_API_KEY` with your actual Respan API key.
-        
-        ## Example Call
-        
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/generate/" \\
-        -H "Content-Type: application/json" \\
-        -H "Authorization: Bearer {YOUR_RESPAN_API_KEY}" \\
-        -d '{
-          "messages": [
-            {
-              "role": "user",
-              "content": "Hello"
-            }
-          ],
-          "models": ["gpt-3.5-turbo", "gpt-3.5-turbo-16k"],
-          "stream": false,
-          "max_tokens": 100
-        }'
-        ```
-        
-        ```python Python
-        
-        def demo_call(input,
-                      model="claude-2" ,
-                      token="a4EUZEcl.RmrDVwbTI8yOFZNuKwSwYnrdCc03Qn6Z",
-                      stream=False
-                      ):
-            headers = {
-                'Content-Type': 'application/json',
-                'Authorization': f'Bearer {token}',
-            }
-        
-            data = {
-                'model': model,
-                'messages': [{'role': 'user', 'content': input}],
-                "stream": stream,
-                "models": ["gpt-3.5-turbo", "gpt-3.5-turbo-16k"],
-            }
-        
-            response = requests.post('https://api.respan.ai/api/generate/', headers=headers, json=data, stream=stream)
-            return response
-        
-        messages = "Say 'Hello World'"
-        print(demo_call(messages).json())
-        ```
-        
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-        fetch('https://api.respan.ai/api/generate/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer a4EUZEcl.RmrDVwbTI8yOFZNuKwSwYnrdCc03Qn6Z'
-          }
-            body: JSON.stringify({
-                models: ['gpt-3.5-turbo', 'gpt-3.5-turbo-16k'],
-                messages: [{role: 'user', content: "Say 'Hello World'"}]
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
-        
-        
-        ## OpenAI Parameters
-        
-        
-        - `model` *string*: Specify which model to use. See the list of model
-          [here](/integrations/overview/overview)
-        
-        
-        - `messages` *array* **required**: List of messages to send to the endpoint in the [OpenAI style](https://platform.openai.com/docs/api-reference/chat/create#chat-create-messages), each of them following this format:
-          ```json
-          {
-            "role": "user", // Available choices are user, system or assistant
-            "content": "Hello?"
-          }
-          ```
-        
-          <strong>Image Processing</strong> If you want to use the image processing feature, you need to use the following format to upload the image
-          ```json
-        {
-          "role": "user",
-          "content": [
-            {
-                "type": "text",
-                "text": "What’s in this image?"
-            },
-            {
-                "type": "image_url",
-                "image_url": {
-                "url": "https://as1.ftcdn.net/v2/jpg/01/34/53/74/1000_F_134537443_VendrqyXIWyHrZgxdIsfyKUost734JDP.jpg"
-                }
-            }
-          ]
-        }
-          ```
-        
-        
-        - `max_tokens` *number*: Maximum number of tokens to generate in the response
-        
-        
-        - `temperature` *number*: Controls randomness in the output in the range of 0-2, higher temperature will
-          a more random response.
-        
-        
-        - `n` *number*: Specify many completion choices to generate for each prompt.
-        
-          <strong>Caveat!</strong> While this can help improve generation quality by picking the optimal choice, this could also lead to more token usage.
-        
-        
-        - `stream` *boolean*: Whether to stream back partial progress token by token
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `logprobs` *boolean*: Include the log probabilities on each token being selected.
-        
-        
-        - `echo` *boolean*: Echo back the prompt in addition to the completion
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `stop` *array[string]*: Stop sequence
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `presence_penalty` *number*: Specify how much to penalize new tokens based on whether they appear in the
-          text so far. Increases the model's likelihood of talking about new topics
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `frequency_penalty` *number*: Specify how much to penalize new tokens based on their existing frequency in
-          the text so far. Decreases the model's likelihood of repeating the same line
-          verbatim
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `logit_bias` *dict*: Used to modify the probability of tokens appearing in the response
-        
-        
-        - `tools` *array[dict]*: A list of tools the model may call. Currently, only functions are supported as a tool. Use this to provide an array of functions the model may generate JSON inputs for.
-          ```json
-          {
-              "type": "function",
-              "function": {
-                "name": "get_current_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    },
-                    "unit": {
-                      "type": "string",
-                      "enum": ["celsius", "fahrenheit"]
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ```
-        
-        
-        - `tool_choice` *dict*: Manually picking the choice of tool for the model to use. This will force the model to make a function call every time a function is passed in.
-          ```json
-          {
-            "type": "function",
-            "function": {"name": "name_of_the_function"},
-          }
-          ```
-        
-        
-        ## Respan Parameters
-        
-        
-        - `request_breakdown` *boolean*: Adding this returns the summarization of the response in the response body. If streaming is on, the metrics will be streamed as the last chunk
-        
-        <strong>Regular Response</strong>
-        ```json
-        {
-          "id": "chatcmpl-7476cf3f-fcc9-4902-a548-a12489856d8a",
-          //... main part of the response body ...
-          "request_breakdown": {
-            "prompt_tokens": 6,
-            "completion_tokens": 9,
-            "cost": 4.8e-5,
-            "prompt_messages": [
-              {
-                "role": "user",
-                "content": "How are you doing today?"
-              }
-            ],
-            "completion_message": {
-              "content": " I'm doing well, thanks for asking!",
-              "role": "assistant"
-            },
-            "model": "claude-2",
-            "cached": false,
-            "timestamp": "2024-02-20T01:23:39.329729Z",
-            "status_code": 200,
-            "stream": false,
-            "latency": 1.8415491580963135,
-            "scores": {},
-            "category": "Questions",
-            "metadata": {},
-            "routing_time": 0.18612787732854486,
-            "full_request": {
-              "messages": [
-                {
-                  "role": "user",
-                  "content": "How are you doing today?"
-                }
-              ],
-              "model": "claude-2",
-              "logprobs": true
-            },
-            "sentiment_score": 0
-          }
-        }
-        ```
-        
-        <strong>Streaming Response</strong>
-        
-        ```json
-        //... other chunks ...
-        // The following is the last chunk
-        {
-          "id": "request_breakdown",
-          "choices": [
-            {
-              "delta": { "content": null, "role": "assistant" },
-              "finish_reason": "stop",
-              "request_breakdown": {
-                "prompt_tokens": 6,
-                "completion_tokens": 9,
-                "cost": 4.8e-5, //  In usd
-                "prompt_messages": [
-                  {
-                    "role": "user",
-                    "content": "How are you doing today?"
-                  }
-                ],
-                "completion_message": {
-                  "content": " I'm doing well, thanks for asking!",
-                  "role": "assistant"
-                },
-                "model": "claude-2",
-                "cached": false,
-                "timestamp": "2024-02-20T01:23:39.329729Z",
-                "status_code": 200,
-                "stream": false,
-                "latency": 1.8415491580963135, // in seconds
-                "scores": {},
-                "category": "Questions",
-                "metadata": {},
-                "routing_time": 0.18612787732854486, // in seconds
-                "full_request": {
-                  "messages": [
-                    {
-                      "role": "user",
-                      "content": "How are you doing today?"
-                    }
-                  ],
-                  "model": "claude-2",
-                  "logprobs": true
-                },
-                "sentiment_score": 0
-              },
-              "index": 0,
-              "message": { "content": null, "role": "assistant" }
-            }
-          ],
-          "created": 1706100589,
-          "model": "extra_parameter",
-          "object": "chat.completion.chunk",
-          "system_fingerprint": null,
-          "usage": {}
-        }
-        ```
-        
-        
-        - `models` *array*: Specify the list of models for the router to choose between. If not specified,{" "}
-          <strong>all models</strong> will be used. See the list of models
-          [here](/integrations/overview/overview)
-        
-          If only one model is specified, it will be treated as if `model` parameter is used and the router will not trigger.
-        
-        
-        - `fallback_models` *array*: Specify the list of backup models (ranked by priority) to respond in case of a
-          failure in the primary model. See the list of models
-          [here](/integrations/overview/overview)
-        
-        
-        - `customer_credentials` *object*: You can pass in a dictionary of your customer's credentials and deployment variables for [supported providers](/integrations/overview/overview) and use their credits when the router is calling models from those providers.
-        ```json
-        {
-          "openai": {
-            "api_key": "sk-DEacrWTDndFYhdcLYKF6T3BlbkdfghuyTj4sYL2v1EDhg3iz5",
-            "some_vars": "some_values"
-          },
-          "provider_id": {
-            "some_provider_var_names": "some_provider_var_values"
-          }
-        }
-        ```
-        
-        
-        - `customer_identifier` *string*: Use this as a tag to identify the user associated with the API call.
-        
-        
-        - `metadata` *dict*: You can add any key-value pair to this metadata field for your reference, contact team@respan.ai if you need extra parameter support for your use case.
-        
-        Example:
-        
-        ```json
-        {
-          "my_value_key": "my_value"
-        }
-        ```
-        
-        
-        - `disable_log` *boolean*: When set to true, only the request and the [performance
-          metrics](/documentation/features/monitoring/metrics) will be recorded, input
-          and output messages will be omitted from the log.
-        
-        
-        - `exclude_models` *array*: The list of models to exclude from the router's selection. See the list of models [here](/integrations/overview/overview)
-        
-          This only excludes models in the router, if `model` parameter will take precedence over this parameter, and`fallback_models` and [safety net](/documentation/features/monitoring/notifications/subscribe-alerts) will still use the excluded models to catch failures.
-        
-        
-        - `exclude_providers` *array*: The list of providers to exclude from the router's selection. All models under the provider will be excluded. See the list of providers [here](/integrations/overview/overview)
-        
-          This only excludes models in the router, if `model` parameter will take precedence over this parameter, and`fallback_models` and [safety net](/documentation/features/monitoring/notifications/subscribe-alerts) will still use the excluded models to catch failures.
-        
-        
-        ## Deprecated Parameters
-        
-        
-        - `customer_api_keys` *object*: You can pass in a dictionary of your customer's API keys for specific models. If the router selects a model that is in the dictionary, it will attempt to use the customer's API key for calling the model before using your [integration API key](/documentation/admin/llm-provider-keys) or Respan's default API key.
-        
-        ```json
-        {
-          "gpt-3.5-turbo": "your_customer_api_key",
-          "gpt-4": "your_customer_api_key",
-        }
-        ```
-        
-        Parameters
-        ----------
-        request : typing.Dict[str, typing.Any]
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        TextGenerationResponse
-            Successful response for Text Generation
-        
-        Examples
-        --------
-        from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
-        client.text_generation(
-            request={"key": "value"},
-        )
-        """
-        _response = self._raw_client.text_generation(request=request, request_options=request_options)
-        return _response.data
-
-    @property
-    def logs(self):
-        if self._logs is None:
-            from .logs.client import LogsClient  # noqa: E402
-
-            self._logs = LogsClient(client_wrapper=self._client_wrapper)
-        return self._logs
+            self._spans = SpansClient(client_wrapper=self._client_wrapper)
+        return self._spans
 
     @property
     def traces(self):
@@ -548,6 +129,14 @@ class RespanClient:
 
             self._traces = TracesClient(client_wrapper=self._client_wrapper)
         return self._traces
+
+    @property
+    def health(self):
+        if self._health is None:
+            from .health.client import HealthClient  # noqa: E402
+
+            self._health = HealthClient(client_wrapper=self._client_wrapper)
+        return self._health
 
     @property
     def threads(self):
@@ -638,14 +227,6 @@ class RespanClient:
         return self._scores
 
     @property
-    def log_scores(self):
-        if self._log_scores is None:
-            from .log_scores.client import LogScoresClient  # noqa: E402
-
-            self._log_scores = LogScoresClient(client_wrapper=self._client_wrapper)
-        return self._log_scores
-
-    @property
     def models(self):
         if self._models is None:
             from .models.client import ModelsClient  # noqa: E402
@@ -668,14 +249,6 @@ class RespanClient:
 
             self._credit_transactions = CreditTransactionsClient(client_wrapper=self._client_wrapper)
         return self._credit_transactions
-
-    @property
-    def conditions(self):
-        if self._conditions is None:
-            from .conditions.client import ConditionsClient  # noqa: E402
-
-            self._conditions = ConditionsClient(client_wrapper=self._client_wrapper)
-        return self._conditions
 
     @property
     def automations(self):
@@ -704,7 +277,6 @@ class AsyncRespanClient:
 
 
 
-    token : typing.Union[str, typing.Callable[[], str]]
     headers : typing.Optional[typing.Dict[str, str]]
         Additional headers to send with every request.
 
@@ -724,9 +296,7 @@ class AsyncRespanClient:
     --------
     from respan import AsyncRespanClient
 
-    client = AsyncRespanClient(
-        token="YOUR_TOKEN",
-    )
+    client = AsyncRespanClient()
     """
 
     def __init__(
@@ -734,7 +304,6 @@ class AsyncRespanClient:
         *,
         base_url: typing.Optional[str] = None,
         environment: RespanClientEnvironment = RespanClientEnvironment.DEFAULT,
-        token: typing.Union[str, typing.Callable[[], str]],
         headers: typing.Optional[typing.Dict[str, str]] = None,
         timeout: typing.Optional[float] = None,
         follow_redirects: typing.Optional[bool] = True,
@@ -746,7 +315,6 @@ class AsyncRespanClient:
         )
         self._client_wrapper = AsyncClientWrapper(
             base_url=_get_base_url(base_url=base_url, environment=environment),
-            token=token,
             headers=headers,
             httpx_client=httpx_client
             if httpx_client is not None
@@ -756,9 +324,9 @@ class AsyncRespanClient:
             timeout=_defaulted_timeout,
             logging=logging,
         )
-        self._raw_client = AsyncRawRespanClient(client_wrapper=self._client_wrapper)
-        self._logs: typing.Optional[AsyncLogsClient] = None
+        self._spans: typing.Optional[AsyncSpansClient] = None
         self._traces: typing.Optional[AsyncTracesClient] = None
+        self._health: typing.Optional[AsyncHealthClient] = None
         self._threads: typing.Optional[AsyncThreadsClient] = None
         self._users: typing.Optional[AsyncUsersClient] = None
         self._gateway: typing.Optional[AsyncGatewayClient] = None
@@ -770,434 +338,18 @@ class AsyncRespanClient:
         self._evaluators: typing.Optional[AsyncEvaluatorsClient] = None
         self._datasets: typing.Optional[AsyncDatasetsClient] = None
         self._scores: typing.Optional[AsyncScoresClient] = None
-        self._log_scores: typing.Optional[AsyncLogScoresClient] = None
         self._models: typing.Optional[AsyncModelsClient] = None
         self._temporary_api_keys: typing.Optional[AsyncTemporaryApiKeysClient] = None
         self._credit_transactions: typing.Optional[AsyncCreditTransactionsClient] = None
-        self._conditions: typing.Optional[AsyncConditionsClient] = None
         self._automations: typing.Optional[AsyncAutomationsClient] = None
 
     @property
-    def with_raw_response(self) -> AsyncRawRespanClient:
-        """
-        Retrieves a raw implementation of this client that returns raw responses.
+    def spans(self):
+        if self._spans is None:
+            from .spans.client import AsyncSpansClient  # noqa: E402
 
-        Returns
-        -------
-        AsyncRawRespanClient
-        """
-        return self._raw_client
-
-    async def text_generation(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
-    ) -> TextGenerationResponse:
-        """
-        <Note>Make sure you add **Bearer** prefix to your token</Note>
-        
-        You can paste the command below into your terminal to run your first API request. Make sure to replace `YOUR_RESPAN_API_KEY` with your actual Respan API key.
-        
-        ## Example Call
-        
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/generate/" \\
-        -H "Content-Type: application/json" \\
-        -H "Authorization: Bearer {YOUR_RESPAN_API_KEY}" \\
-        -d '{
-          "messages": [
-            {
-              "role": "user",
-              "content": "Hello"
-            }
-          ],
-          "models": ["gpt-3.5-turbo", "gpt-3.5-turbo-16k"],
-          "stream": false,
-          "max_tokens": 100
-        }'
-        ```
-        
-        ```python Python
-        
-        def demo_call(input,
-                      model="claude-2" ,
-                      token="a4EUZEcl.RmrDVwbTI8yOFZNuKwSwYnrdCc03Qn6Z",
-                      stream=False
-                      ):
-            headers = {
-                'Content-Type': 'application/json',
-                'Authorization': f'Bearer {token}',
-            }
-        
-            data = {
-                'model': model,
-                'messages': [{'role': 'user', 'content': input}],
-                "stream": stream,
-                "models": ["gpt-3.5-turbo", "gpt-3.5-turbo-16k"],
-            }
-        
-            response = requests.post('https://api.respan.ai/api/generate/', headers=headers, json=data, stream=stream)
-            return response
-        
-        messages = "Say 'Hello World'"
-        print(demo_call(messages).json())
-        ```
-        
-        ```TypeScript TypeScript
-        // Define the function with TypeScript
-        fetch('https://api.respan.ai/api/generate/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer a4EUZEcl.RmrDVwbTI8yOFZNuKwSwYnrdCc03Qn6Z'
-          }
-            body: JSON.stringify({
-                models: ['gpt-3.5-turbo', 'gpt-3.5-turbo-16k'],
-                messages: [{role: 'user', content: "Say 'Hello World'"}]
-            })
-        })
-        .then(response => response.json())
-        .then(data => console.log(data));
-        ```
-        
-        
-        ## OpenAI Parameters
-        
-        
-        - `model` *string*: Specify which model to use. See the list of model
-          [here](/integrations/overview/overview)
-        
-        
-        - `messages` *array* **required**: List of messages to send to the endpoint in the [OpenAI style](https://platform.openai.com/docs/api-reference/chat/create#chat-create-messages), each of them following this format:
-          ```json
-          {
-            "role": "user", // Available choices are user, system or assistant
-            "content": "Hello?"
-          }
-          ```
-        
-          <strong>Image Processing</strong> If you want to use the image processing feature, you need to use the following format to upload the image
-          ```json
-        {
-          "role": "user",
-          "content": [
-            {
-                "type": "text",
-                "text": "What’s in this image?"
-            },
-            {
-                "type": "image_url",
-                "image_url": {
-                "url": "https://as1.ftcdn.net/v2/jpg/01/34/53/74/1000_F_134537443_VendrqyXIWyHrZgxdIsfyKUost734JDP.jpg"
-                }
-            }
-          ]
-        }
-          ```
-        
-        
-        - `max_tokens` *number*: Maximum number of tokens to generate in the response
-        
-        
-        - `temperature` *number*: Controls randomness in the output in the range of 0-2, higher temperature will
-          a more random response.
-        
-        
-        - `n` *number*: Specify many completion choices to generate for each prompt.
-        
-          <strong>Caveat!</strong> While this can help improve generation quality by picking the optimal choice, this could also lead to more token usage.
-        
-        
-        - `stream` *boolean*: Whether to stream back partial progress token by token
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `logprobs` *boolean*: Include the log probabilities on each token being selected.
-        
-        
-        - `echo` *boolean*: Echo back the prompt in addition to the completion
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `stop` *array[string]*: Stop sequence
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `presence_penalty` *number*: Specify how much to penalize new tokens based on whether they appear in the
-          text so far. Increases the model's likelihood of talking about new topics
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `frequency_penalty` *number*: Specify how much to penalize new tokens based on their existing frequency in
-          the text so far. Decreases the model's likelihood of repeating the same line
-          verbatim
-        
-        
-        {/* Add this to the concept page * /}
-        
-        
-        - `logit_bias` *dict*: Used to modify the probability of tokens appearing in the response
-        
-        
-        - `tools` *array[dict]*: A list of tools the model may call. Currently, only functions are supported as a tool. Use this to provide an array of functions the model may generate JSON inputs for.
-          ```json
-          {
-              "type": "function",
-              "function": {
-                "name": "get_current_weather",
-                "description": "Get the current weather in a given location",
-                "parameters": {
-                  "type": "object",
-                  "properties": {
-                    "location": {
-                      "type": "string",
-                      "description": "The city and state, e.g. San Francisco, CA"
-                    },
-                    "unit": {
-                      "type": "string",
-                      "enum": ["celsius", "fahrenheit"]
-                    }
-                  },
-                  "required": ["location"]
-                }
-              }
-            }
-          ```
-        
-        
-        - `tool_choice` *dict*: Manually picking the choice of tool for the model to use. This will force the model to make a function call every time a function is passed in.
-          ```json
-          {
-            "type": "function",
-            "function": {"name": "name_of_the_function"},
-          }
-          ```
-        
-        
-        ## Respan Parameters
-        
-        
-        - `request_breakdown` *boolean*: Adding this returns the summarization of the response in the response body. If streaming is on, the metrics will be streamed as the last chunk
-        
-        <strong>Regular Response</strong>
-        ```json
-        {
-          "id": "chatcmpl-7476cf3f-fcc9-4902-a548-a12489856d8a",
-          //... main part of the response body ...
-          "request_breakdown": {
-            "prompt_tokens": 6,
-            "completion_tokens": 9,
-            "cost": 4.8e-5,
-            "prompt_messages": [
-              {
-                "role": "user",
-                "content": "How are you doing today?"
-              }
-            ],
-            "completion_message": {
-              "content": " I'm doing well, thanks for asking!",
-              "role": "assistant"
-            },
-            "model": "claude-2",
-            "cached": false,
-            "timestamp": "2024-02-20T01:23:39.329729Z",
-            "status_code": 200,
-            "stream": false,
-            "latency": 1.8415491580963135,
-            "scores": {},
-            "category": "Questions",
-            "metadata": {},
-            "routing_time": 0.18612787732854486,
-            "full_request": {
-              "messages": [
-                {
-                  "role": "user",
-                  "content": "How are you doing today?"
-                }
-              ],
-              "model": "claude-2",
-              "logprobs": true
-            },
-            "sentiment_score": 0
-          }
-        }
-        ```
-        
-        <strong>Streaming Response</strong>
-        
-        ```json
-        //... other chunks ...
-        // The following is the last chunk
-        {
-          "id": "request_breakdown",
-          "choices": [
-            {
-              "delta": { "content": null, "role": "assistant" },
-              "finish_reason": "stop",
-              "request_breakdown": {
-                "prompt_tokens": 6,
-                "completion_tokens": 9,
-                "cost": 4.8e-5, //  In usd
-                "prompt_messages": [
-                  {
-                    "role": "user",
-                    "content": "How are you doing today?"
-                  }
-                ],
-                "completion_message": {
-                  "content": " I'm doing well, thanks for asking!",
-                  "role": "assistant"
-                },
-                "model": "claude-2",
-                "cached": false,
-                "timestamp": "2024-02-20T01:23:39.329729Z",
-                "status_code": 200,
-                "stream": false,
-                "latency": 1.8415491580963135, // in seconds
-                "scores": {},
-                "category": "Questions",
-                "metadata": {},
-                "routing_time": 0.18612787732854486, // in seconds
-                "full_request": {
-                  "messages": [
-                    {
-                      "role": "user",
-                      "content": "How are you doing today?"
-                    }
-                  ],
-                  "model": "claude-2",
-                  "logprobs": true
-                },
-                "sentiment_score": 0
-              },
-              "index": 0,
-              "message": { "content": null, "role": "assistant" }
-            }
-          ],
-          "created": 1706100589,
-          "model": "extra_parameter",
-          "object": "chat.completion.chunk",
-          "system_fingerprint": null,
-          "usage": {}
-        }
-        ```
-        
-        
-        - `models` *array*: Specify the list of models for the router to choose between. If not specified,{" "}
-          <strong>all models</strong> will be used. See the list of models
-          [here](/integrations/overview/overview)
-        
-          If only one model is specified, it will be treated as if `model` parameter is used and the router will not trigger.
-        
-        
-        - `fallback_models` *array*: Specify the list of backup models (ranked by priority) to respond in case of a
-          failure in the primary model. See the list of models
-          [here](/integrations/overview/overview)
-        
-        
-        - `customer_credentials` *object*: You can pass in a dictionary of your customer's credentials and deployment variables for [supported providers](/integrations/overview/overview) and use their credits when the router is calling models from those providers.
-        ```json
-        {
-          "openai": {
-            "api_key": "sk-DEacrWTDndFYhdcLYKF6T3BlbkdfghuyTj4sYL2v1EDhg3iz5",
-            "some_vars": "some_values"
-          },
-          "provider_id": {
-            "some_provider_var_names": "some_provider_var_values"
-          }
-        }
-        ```
-        
-        
-        - `customer_identifier` *string*: Use this as a tag to identify the user associated with the API call.
-        
-        
-        - `metadata` *dict*: You can add any key-value pair to this metadata field for your reference, contact team@respan.ai if you need extra parameter support for your use case.
-        
-        Example:
-        
-        ```json
-        {
-          "my_value_key": "my_value"
-        }
-        ```
-        
-        
-        - `disable_log` *boolean*: When set to true, only the request and the [performance
-          metrics](/documentation/features/monitoring/metrics) will be recorded, input
-          and output messages will be omitted from the log.
-        
-        
-        - `exclude_models` *array*: The list of models to exclude from the router's selection. See the list of models [here](/integrations/overview/overview)
-        
-          This only excludes models in the router, if `model` parameter will take precedence over this parameter, and`fallback_models` and [safety net](/documentation/features/monitoring/notifications/subscribe-alerts) will still use the excluded models to catch failures.
-        
-        
-        - `exclude_providers` *array*: The list of providers to exclude from the router's selection. All models under the provider will be excluded. See the list of providers [here](/integrations/overview/overview)
-        
-          This only excludes models in the router, if `model` parameter will take precedence over this parameter, and`fallback_models` and [safety net](/documentation/features/monitoring/notifications/subscribe-alerts) will still use the excluded models to catch failures.
-        
-        
-        ## Deprecated Parameters
-        
-        
-        - `customer_api_keys` *object*: You can pass in a dictionary of your customer's API keys for specific models. If the router selects a model that is in the dictionary, it will attempt to use the customer's API key for calling the model before using your [integration API key](/documentation/admin/llm-provider-keys) or Respan's default API key.
-        
-        ```json
-        {
-          "gpt-3.5-turbo": "your_customer_api_key",
-          "gpt-4": "your_customer_api_key",
-        }
-        ```
-        
-        Parameters
-        ----------
-        request : typing.Dict[str, typing.Any]
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        TextGenerationResponse
-            Successful response for Text Generation
-        
-        Examples
-        --------
-        import asyncio
-        
-        from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
-        async def main() -> None:
-            await client.text_generation(
-                request={"key": "value"},
-            )
-        
-        
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.text_generation(request=request, request_options=request_options)
-        return _response.data
-
-    @property
-    def logs(self):
-        if self._logs is None:
-            from .logs.client import AsyncLogsClient  # noqa: E402
-
-            self._logs = AsyncLogsClient(client_wrapper=self._client_wrapper)
-        return self._logs
+            self._spans = AsyncSpansClient(client_wrapper=self._client_wrapper)
+        return self._spans
 
     @property
     def traces(self):
@@ -1206,6 +358,14 @@ class AsyncRespanClient:
 
             self._traces = AsyncTracesClient(client_wrapper=self._client_wrapper)
         return self._traces
+
+    @property
+    def health(self):
+        if self._health is None:
+            from .health.client import AsyncHealthClient  # noqa: E402
+
+            self._health = AsyncHealthClient(client_wrapper=self._client_wrapper)
+        return self._health
 
     @property
     def threads(self):
@@ -1296,14 +456,6 @@ class AsyncRespanClient:
         return self._scores
 
     @property
-    def log_scores(self):
-        if self._log_scores is None:
-            from .log_scores.client import AsyncLogScoresClient  # noqa: E402
-
-            self._log_scores = AsyncLogScoresClient(client_wrapper=self._client_wrapper)
-        return self._log_scores
-
-    @property
     def models(self):
         if self._models is None:
             from .models.client import AsyncModelsClient  # noqa: E402
@@ -1326,14 +478,6 @@ class AsyncRespanClient:
 
             self._credit_transactions = AsyncCreditTransactionsClient(client_wrapper=self._client_wrapper)
         return self._credit_transactions
-
-    @property
-    def conditions(self):
-        if self._conditions is None:
-            from .conditions.client import AsyncConditionsClient  # noqa: E402
-
-            self._conditions = AsyncConditionsClient(client_wrapper=self._client_wrapper)
-        return self._conditions
 
     @property
     def automations(self):
