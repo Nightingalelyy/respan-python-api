@@ -35,6 +35,7 @@ class UsersClient:
     def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -128,6 +129,9 @@ class UsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -152,10 +156,10 @@ class UsersClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        response = client.users.list(
+            authorization="Bearer sk_live_xxxxx",
         )
-        response = client.users.list()
         for item in response:
             yield item
         # alternatively, you can paginate page-by-page
@@ -163,12 +167,18 @@ class UsersClient:
             yield page
         """
         return self._raw_client.list(
-            page=page, page_size=page_size, sort_by=sort_by, environment=environment, request_options=request_options
+            authorization=authorization,
+            page=page,
+            page_size=page_size,
+            sort_by=sort_by,
+            environment=environment,
+            request_options=request_options,
         )
 
     def search(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -297,6 +307,9 @@ class UsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -324,10 +337,10 @@ class UsersClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        response = client.users.search(
+            authorization="Bearer sk_live_xxxxx",
         )
-        response = client.users.search()
         for item in response:
             yield item
         # alternatively, you can paginate page-by-page
@@ -335,6 +348,7 @@ class UsersClient:
             yield page
         """
         return self._raw_client.search(
+            authorization=authorization,
             page=page,
             page_size=page_size,
             sort_by=sort_by,
@@ -347,6 +361,7 @@ class UsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         environment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> RetrieveUserResponse:
@@ -437,6 +452,9 @@ class UsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
         
@@ -452,19 +470,20 @@ class UsersClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.users.retrieve_user(
             customer_identifier="customer_identifier",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.retrieve_user(
-            customer_identifier, environment=environment, request_options=request_options
+            customer_identifier, authorization=authorization, environment=environment, request_options=request_options
         )
         return _response.data
 
-    def delete_user(self, customer_identifier: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+    def delete_user(
+        self, customer_identifier: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> None:
         """
         Deletes a customer and all associated data.
         
@@ -519,6 +538,9 @@ class UsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -530,20 +552,22 @@ class UsersClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.users.delete_user(
             customer_identifier="customer_identifier",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.delete_user(customer_identifier, request_options=request_options)
+        _response = self._raw_client.delete_user(
+            customer_identifier, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def update_user(
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         email: typing.Optional[str] = OMIT,
         name: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -685,6 +709,9 @@ class UsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         email : typing.Optional[str]
             Customer email address.
         
@@ -718,15 +745,15 @@ class UsersClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.users.update_user(
             customer_identifier="customer_identifier",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.update_user(
             customer_identifier,
+            authorization=authorization,
             email=email,
             name=name,
             metadata=metadata,
@@ -757,6 +784,7 @@ class AsyncUsersClient:
     async def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -850,6 +878,9 @@ class AsyncUsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -876,13 +907,13 @@ class AsyncUsersClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            response = await client.users.list()
+            response = await client.users.list(
+                authorization="Bearer sk_live_xxxxx",
+            )
             async for item in response:
                 yield item
         
@@ -894,12 +925,18 @@ class AsyncUsersClient:
         asyncio.run(main())
         """
         return await self._raw_client.list(
-            page=page, page_size=page_size, sort_by=sort_by, environment=environment, request_options=request_options
+            authorization=authorization,
+            page=page,
+            page_size=page_size,
+            sort_by=sort_by,
+            environment=environment,
+            request_options=request_options,
         )
 
     async def search(
         self,
         *,
+        authorization: str,
         page: typing.Optional[float] = None,
         page_size: typing.Optional[float] = None,
         sort_by: typing.Optional[str] = None,
@@ -1028,6 +1065,9 @@ class AsyncUsersClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         page : typing.Optional[float]
             Page number.
         
@@ -1057,13 +1097,13 @@ class AsyncUsersClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
-            response = await client.users.search()
+            response = await client.users.search(
+                authorization="Bearer sk_live_xxxxx",
+            )
             async for item in response:
                 yield item
         
@@ -1075,6 +1115,7 @@ class AsyncUsersClient:
         asyncio.run(main())
         """
         return await self._raw_client.search(
+            authorization=authorization,
             page=page,
             page_size=page_size,
             sort_by=sort_by,
@@ -1087,6 +1128,7 @@ class AsyncUsersClient:
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         environment: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> RetrieveUserResponse:
@@ -1177,6 +1219,9 @@ class AsyncUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         environment : typing.Optional[str]
             Specify environment if you are not using the default. Options: prod, test.
         
@@ -1194,26 +1239,25 @@ class AsyncUsersClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.users.retrieve_user(
                 customer_identifier="customer_identifier",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
         _response = await self._raw_client.retrieve_user(
-            customer_identifier, environment=environment, request_options=request_options
+            customer_identifier, authorization=authorization, environment=environment, request_options=request_options
         )
         return _response.data
 
     async def delete_user(
-        self, customer_identifier: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, customer_identifier: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> None:
         """
         Deletes a customer and all associated data.
@@ -1269,6 +1313,9 @@ class AsyncUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1282,26 +1329,28 @@ class AsyncUsersClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.users.delete_user(
                 customer_identifier="customer_identifier",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.delete_user(customer_identifier, request_options=request_options)
+        _response = await self._raw_client.delete_user(
+            customer_identifier, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def update_user(
         self,
         customer_identifier: str,
         *,
+        authorization: str,
         email: typing.Optional[str] = OMIT,
         name: typing.Optional[str] = OMIT,
         metadata: typing.Optional[typing.Dict[str, typing.Any]] = OMIT,
@@ -1443,6 +1492,9 @@ class AsyncUsersClient:
         customer_identifier : str
             Your unique identifier for this customer.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         email : typing.Optional[str]
             Customer email address.
         
@@ -1478,14 +1530,13 @@ class AsyncUsersClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.users.update_user(
                 customer_identifier="customer_identifier",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
@@ -1493,6 +1544,7 @@ class AsyncUsersClient:
         """
         _response = await self._raw_client.update_user(
             customer_identifier,
+            authorization=authorization,
             email=email,
             name=name,
             metadata=metadata,

@@ -22,7 +22,7 @@ class RawOpenAiBatchClient:
         self._client_wrapper = client_wrapper
 
     def list_files(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a list of all files uploaded to your OpenAI account through Respan. This is useful for checking existing files before uploading new ones or for cleanup purposes.
@@ -101,6 +101,9 @@ class RawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -112,6 +115,9 @@ class RawOpenAiBatchClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/files/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -141,7 +147,12 @@ class RawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def upload_file(
-        self, *, file: core.File, purpose: str, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        file: core.File,
+        purpose: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Upload a file for use with OpenAI Batch API. The uploaded file is stored on OpenAI's servers and can be used to create batch jobs for asynchronous LLM request processing.
@@ -253,6 +264,9 @@ class RawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         file : core.File
             See core.File for more documentation
         
@@ -275,6 +289,9 @@ class RawOpenAiBatchClient:
             },
             files={
                 "file": file,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -307,7 +324,7 @@ class RawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Get information about a specific file by its ID. Returns metadata including filename, size, creation time, and purpose.
@@ -400,6 +417,9 @@ class RawOpenAiBatchClient:
         file_id : str
             The unique identifier of the file to retrieve. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -411,6 +431,9 @@ class RawOpenAiBatchClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/files/{jsonable_encoder(file_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -440,7 +463,7 @@ class RawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def delete_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
         Delete a file from OpenAI's storage. This is useful for cleanup and managing storage costs.
@@ -534,6 +557,9 @@ class RawOpenAiBatchClient:
         file_id : str
             The unique identifier of the file to delete. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -544,6 +570,9 @@ class RawOpenAiBatchClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/files/{jsonable_encoder(file_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -566,7 +595,7 @@ class RawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_file_content(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Download the raw contents of a file. This is particularly useful for downloading batch output files after a batch job completes.
@@ -662,6 +691,9 @@ class RawOpenAiBatchClient:
         file_id : str
             The unique identifier of the file whose content you want to download. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -673,6 +705,9 @@ class RawOpenAiBatchClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/files/{jsonable_encoder(file_id)}/content/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -704,6 +739,7 @@ class RawOpenAiBatchClient:
     def list_batches(
         self,
         *,
+        authorization: str,
         limit: typing.Optional[int] = None,
         after: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -836,6 +872,9 @@ class RawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         limit : typing.Optional[int]
             Maximum number of batches to return.
         
@@ -856,6 +895,9 @@ class RawOpenAiBatchClient:
             params={
                 "limit": limit,
                 "after": after,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -888,6 +930,7 @@ class RawOpenAiBatchClient:
     def create_batch(
         self,
         *,
+        authorization: str,
         input_file_id: str,
         endpoint: str,
         completion_window: str,
@@ -1113,6 +1156,9 @@ class RawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input_file_id : str
             ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint.
         
@@ -1144,6 +1190,7 @@ class RawOpenAiBatchClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1175,7 +1222,7 @@ class RawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_batch(
-        self, batch_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, batch_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve the status and details of a specific batch job. Use this to monitor batch progress and get the output file ID when the batch completes.
@@ -1313,6 +1360,9 @@ class RawOpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to retrieve. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1324,6 +1374,9 @@ class RawOpenAiBatchClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/v1/batches/{jsonable_encoder(batch_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1356,6 +1409,7 @@ class RawOpenAiBatchClient:
         self,
         batch_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
@@ -1496,6 +1550,9 @@ class RawOpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to cancel. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1512,6 +1569,7 @@ class RawOpenAiBatchClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1548,7 +1606,7 @@ class AsyncRawOpenAiBatchClient:
         self._client_wrapper = client_wrapper
 
     async def list_files(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve a list of all files uploaded to your OpenAI account through Respan. This is useful for checking existing files before uploading new ones or for cleanup purposes.
@@ -1627,6 +1685,9 @@ class AsyncRawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1638,6 +1699,9 @@ class AsyncRawOpenAiBatchClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/files/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1667,7 +1731,12 @@ class AsyncRawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def upload_file(
-        self, *, file: core.File, purpose: str, request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        file: core.File,
+        purpose: str,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Upload a file for use with OpenAI Batch API. The uploaded file is stored on OpenAI's servers and can be used to create batch jobs for asynchronous LLM request processing.
@@ -1779,6 +1848,9 @@ class AsyncRawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         file : core.File
             See core.File for more documentation
         
@@ -1801,6 +1873,9 @@ class AsyncRawOpenAiBatchClient:
             },
             files={
                 "file": file,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -1833,7 +1908,7 @@ class AsyncRawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Get information about a specific file by its ID. Returns metadata including filename, size, creation time, and purpose.
@@ -1926,6 +2001,9 @@ class AsyncRawOpenAiBatchClient:
         file_id : str
             The unique identifier of the file to retrieve. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1937,6 +2015,9 @@ class AsyncRawOpenAiBatchClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/files/{jsonable_encoder(file_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -1966,7 +2047,7 @@ class AsyncRawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_file(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Delete a file from OpenAI's storage. This is useful for cleanup and managing storage costs.
@@ -2060,6 +2141,9 @@ class AsyncRawOpenAiBatchClient:
         file_id : str
             The unique identifier of the file to delete. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2070,6 +2154,9 @@ class AsyncRawOpenAiBatchClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/files/{jsonable_encoder(file_id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2092,7 +2179,7 @@ class AsyncRawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_file_content(
-        self, file_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, file_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Download the raw contents of a file. This is particularly useful for downloading batch output files after a batch job completes.
@@ -2188,6 +2275,9 @@ class AsyncRawOpenAiBatchClient:
         file_id : str
             The unique identifier of the file whose content you want to download. Format: file-xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2199,6 +2289,9 @@ class AsyncRawOpenAiBatchClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/files/{jsonable_encoder(file_id)}/content/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2230,6 +2323,7 @@ class AsyncRawOpenAiBatchClient:
     async def list_batches(
         self,
         *,
+        authorization: str,
         limit: typing.Optional[int] = None,
         after: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2362,6 +2456,9 @@ class AsyncRawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         limit : typing.Optional[int]
             Maximum number of batches to return.
         
@@ -2382,6 +2479,9 @@ class AsyncRawOpenAiBatchClient:
             params={
                 "limit": limit,
                 "after": after,
+            },
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
         )
@@ -2414,6 +2514,7 @@ class AsyncRawOpenAiBatchClient:
     async def create_batch(
         self,
         *,
+        authorization: str,
         input_file_id: str,
         endpoint: str,
         completion_window: str,
@@ -2639,6 +2740,9 @@ class AsyncRawOpenAiBatchClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         input_file_id : str
             ID of the uploaded JSONL file containing batch requests. Get this from the upload file endpoint.
         
@@ -2670,6 +2774,7 @@ class AsyncRawOpenAiBatchClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -2701,7 +2806,7 @@ class AsyncRawOpenAiBatchClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_batch(
-        self, batch_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, batch_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieve the status and details of a specific batch job. Use this to monitor batch progress and get the output file ID when the batch completes.
@@ -2839,6 +2944,9 @@ class AsyncRawOpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to retrieve. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -2850,6 +2958,9 @@ class AsyncRawOpenAiBatchClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/v1/batches/{jsonable_encoder(batch_id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -2882,6 +2993,7 @@ class AsyncRawOpenAiBatchClient:
         self,
         batch_id: str,
         *,
+        authorization: str,
         request: typing.Dict[str, typing.Any],
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
@@ -3022,6 +3134,9 @@ class AsyncRawOpenAiBatchClient:
         batch_id : str
             The unique identifier of the batch to cancel. Format: batch_xxxxx
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -3038,6 +3153,7 @@ class AsyncRawOpenAiBatchClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,

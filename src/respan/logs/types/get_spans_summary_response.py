@@ -7,7 +7,45 @@ from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 
 class GetSpansSummaryResponse(UniversalBaseModel):
-    start_time: typing.Optional[str] = None
+    total_cost: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    Total cost in USD for all matching spans.
+    """
+
+    total_tokens: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Total tokens across all matching spans.
+    """
+
+    total_prompt_tokens: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Total prompt/input tokens.
+    """
+
+    total_completion_tokens: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Total completion/output tokens.
+    """
+
+    average_latency: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    Average latency in seconds.
+    """
+
+    average_cost: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    Average cost per span in USD.
+    """
+
+    total_requests: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Total number of matching spans.
+    """
+
+    error_count: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Number of spans with errors.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
