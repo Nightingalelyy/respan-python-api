@@ -30,6 +30,7 @@ class ThreadsClient:
     def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         environment: typing.Optional[str] = None,
@@ -160,6 +161,9 @@ class ThreadsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             The page number to retrieve.
 
@@ -184,10 +188,10 @@ class ThreadsClient:
         --------
         from respan import RespanClient
 
-        client = RespanClient(
-            token="YOUR_TOKEN",
+        client = RespanClient()
+        response = client.threads.list(
+            authorization="Bearer sk_live_xxxxx",
         )
-        response = client.threads.list()
         for item in response:
             yield item
         # alternatively, you can paginate page-by-page
@@ -195,7 +199,12 @@ class ThreadsClient:
             yield page
         """
         return self._raw_client.list(
-            page=page, page_size=page_size, environment=environment, filters=filters, request_options=request_options
+            authorization=authorization,
+            page=page,
+            page_size=page_size,
+            environment=environment,
+            filters=filters,
+            request_options=request_options,
         )
 
 
@@ -217,6 +226,7 @@ class AsyncThreadsClient:
     async def list(
         self,
         *,
+        authorization: str,
         page: typing.Optional[int] = None,
         page_size: typing.Optional[int] = None,
         environment: typing.Optional[str] = None,
@@ -347,6 +357,9 @@ class AsyncThreadsClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         page : typing.Optional[int]
             The page number to retrieve.
 
@@ -373,13 +386,13 @@ class AsyncThreadsClient:
 
         from respan import AsyncRespanClient
 
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
 
 
         async def main() -> None:
-            response = await client.threads.list()
+            response = await client.threads.list(
+                authorization="Bearer sk_live_xxxxx",
+            )
             async for item in response:
                 yield item
 
@@ -391,5 +404,10 @@ class AsyncThreadsClient:
         asyncio.run(main())
         """
         return await self._raw_client.list(
-            page=page, page_size=page_size, environment=environment, filters=filters, request_options=request_options
+            authorization=authorization,
+            page=page,
+            page_size=page_size,
+            environment=environment,
+            filters=filters,
+            request_options=request_options,
         )

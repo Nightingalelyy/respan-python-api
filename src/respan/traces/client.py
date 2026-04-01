@@ -27,8 +27,266 @@ class TracesClient:
         """
         return self._raw_client
 
+    def ingest_traces_via_otlp(
+        self,
+        *,
+        authorization: str,
+        resource_spans: typing.Sequence[str],
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
+        
+        <Note>
+        For the easiest setup, use the [Respan tracing SDK](/documentation/features/tracing/traces/tracing-sdk) or the [OpenTelemetry integration](/integrations/tracing/native/open-telemetry) which auto-configures the exporter. This endpoint is for direct OTLP/HTTP access.
+        </Note>
+        
+        ## Authentication
+        
+        ```
+        Authorization: Bearer YOUR_API_KEY
+        ```
+        
+        ## Content types
+        
+        | Content-Type | Format | Description |
+        |---|---|---|
+        | `application/json` | OTLP/HTTP JSON | Standard OTLP JSON encoding |
+        | `application/x-protobuf` | OTLP/HTTP Protobuf | Binary protobuf encoding (`ExportTraceServiceRequest`) |
+        
+        ## Body
+        
+        The request body follows the standard [OTLP `ExportTraceServiceRequest`](https://opentelemetry.io/docs/specs/otlp/#otlphttp-request) schema.
+        
+        
+        - `resourceSpans` *array* **required**: Array of resource spans. Each element represents spans from a single resource (service).
+        
+        
+        - `resource` *object*: Resource metadata for the spans.
+        
+        
+        - `attributes` *array*: Key-value attributes identifying the resource. Set `service.name` to identify your application.
+        
+        
+        - `scopeSpans` *array* **required**: Array of instrumentation scope spans.
+        
+        
+        - `scope` *object*: Instrumentation scope metadata (library name and version).
+        
+        
+        - `spans` *array* **required**: Array of span objects.
+        
+        
+        - `traceId` *string* **required**: Hex-encoded trace identifier (16 bytes / 32 hex chars).
+        
+        
+        - `spanId` *string* **required**: Hex-encoded span identifier (8 bytes / 16 hex chars).
+        
+        
+        - `parentSpanId` *string*: Hex-encoded parent span ID. Empty for root spans.
+        
+        
+        - `name` *string* **required**: Name of the span operation.
+        
+        
+        - `startTimeUnixNano` *string* **required**: Start time as nanoseconds since Unix epoch (string).
+        
+        
+        - `endTimeUnixNano` *string* **required**: End time as nanoseconds since Unix epoch (string).
+        
+        
+        - `status` *object*: Span status. `code`: `1` (OK) or `2` (ERROR). `message`: error description.
+        
+        
+        - `attributes` *array*: Span attributes as key-value pairs. See [Recognized attributes](#recognized-attributes) below.
+        
+        
+        - `events` *array*: Span events (e.g., exceptions). Each event has `name`, `timeUnixNano`, and `attributes`.
+        
+        
+        ## Recognized attributes
+        
+        ### Gen AI semantic conventions
+        
+        | Attribute key | Description |
+        |---|---|
+        | `gen_ai.request.model` | Requested model name |
+        | `gen_ai.response.model` | Model that actually responded |
+        | `gen_ai.request.temperature` | Temperature setting |
+        | `gen_ai.request.max_tokens` | Max token limit |
+        | `gen_ai.usage.prompt_tokens` | Input token count |
+        | `gen_ai.usage.completion_tokens` | Output token count |
+        | `gen_ai.usage.total_tokens` | Total token count |
+        | `gen_ai.prompt.{N}.role` | Message role (user, assistant, system) |
+        | `gen_ai.prompt.{N}.content` | Message content |
+        | `gen_ai.completion.{N}.role` | Response role |
+        | `gen_ai.completion.{N}.content` | Response content |
+        
+        ### Respan extensions
+        
+        | Attribute key | Description |
+        |---|---|
+        | `respan.customer.identifier` | Customer/user identifier for filtering |
+        | `respan.customer.email` | Customer email |
+        | `respan.customer.name` | Customer display name |
+        | `respan.thread.id` | Thread/conversation identifier |
+        | `respan.trace_group.id` | Trace group for linking related traces |
+        | `respan.metadata` | JSON object merged into span metadata |
+        | `respan.entity.log_type` | Explicit span type override |
+        
+        All other attributes are stored in the span's `metadata` and are queryable via the metadata filter in the Respan UI.
+        
+        ## OTLP value types
+        
+        Attribute values are wrapped in typed objects per the OTLP spec:
+        
+        | Wrapper key | Type | Example |
+        |---|---|---|
+        | `stringValue` | string | `{"stringValue": "hello"}` |
+        | `intValue` | int | `{"intValue": "42"}` |
+        | `doubleValue` | float | `{"doubleValue": 3.14}` |
+        | `boolValue` | bool | `{"boolValue": true}` |
+        | `arrayValue` | list | `{"arrayValue": {"values": [...]}}` |
+        | `kvlistValue` | dict | `{"kvlistValue": {"values": [{"key": "k", "value": {...}}]}}` |
+        
+        
+        ```python Python
+        from opentelemetry import trace
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+        
+        exporter = OTLPSpanExporter(
+            endpoint="https://api.respan.ai/api/v2/traces",
+            headers={"Authorization": "Bearer YOUR_API_KEY"},
+        )
+        
+        provider = TracerProvider()
+        provider.add_span_processor(BatchSpanProcessor(exporter))
+        trace.set_tracer_provider(provider)
+        
+        tracer = trace.get_tracer("my-service")
+        with tracer.start_as_current_span("my-operation") as span:
+            span.set_attribute("gen_ai.request.model", "gpt-4")
+            span.set_attribute("respan.customer.identifier", "user_123")
+        ```
+        
+        ```typescript TypeScript
+        
+        
+        const exporter = new OTLPTraceExporter({
+            url: 'https://api.respan.ai/api/v2/traces',
+            headers: {
+                'Authorization': 'Bearer YOUR_API_KEY',
+            },
+        });
+        
+        const sdk = new NodeSDK({
+            traceExporter: exporter,
+        });
+        
+        sdk.start();
+        ```
+        
+        ```bash cURL
+        curl -X POST "https://api.respan.ai/api/v2/traces" \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "Content-Type: application/json" \\
+          -d '{
+            "resourceSpans": [
+              {
+                "resource": {
+                  "attributes": [
+                    {"key": "service.name", "value": {"stringValue": "my-service"}}
+                  ]
+                },
+                "scopeSpans": [
+                  {
+                    "scope": {"name": "manual"},
+                    "spans": [
+                      {
+                        "traceId": "0af7651916cd43dd8448eb211c80319c",
+                        "spanId": "b7ad6b7169203332",
+                        "name": "my-operation",
+                        "startTimeUnixNano": "1700000000000000000",
+                        "endTimeUnixNano": "1700000001000000000",
+                        "status": {"code": 1},
+                        "attributes": [
+                          {"key": "gen_ai.request.model", "value": {"stringValue": "gpt-4"}},
+                          {"key": "respan.customer.identifier", "value": {"stringValue": "user_123"}}
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }'
+        ```
+        
+        
+        ```json 200 OK
+        {
+          "partialSuccess": {
+            "rejectedSpans": 0,
+            "errorMessage": ""
+          }
+        }
+        ```
+        
+        
+        ### Response fields
+        
+        | Field | Type | Description |
+        |---|---|---|
+        | `partialSuccess.rejectedSpans` | integer | Number of spans that failed to ingest |
+        | `partialSuccess.errorMessage` | string | Error description (empty on success) |
+        
+        ### Error responses
+        
+        | Code | Description |
+        |---|---|
+        | `200 OK` | All spans accepted |
+        | `400 Bad Request` | Malformed payload |
+        | `401 Unauthorized` | Invalid or missing API key |
+        
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
+        resource_spans : typing.Sequence[str]
+            Array of resource spans. Each element represents spans from a single resource (service).
+        
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+        
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Successful response for Ingest traces via OTLP
+        
+        Examples
+        --------
+        from respan import RespanClient
+        
+        client = RespanClient()
+        client.traces.ingest_traces_via_otlp(
+            authorization="Bearer sk_live_xxxxx",
+            resource_spans=["resourceSpans"],
+        )
+        """
+        _response = self._raw_client.ingest_traces_via_otlp(
+            authorization=authorization, resource_spans=resource_spans, request_options=request_options
+        )
+        return _response.data
+
     def list(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a paginated list of traces matching your filters. This endpoint supports both `POST` (recommended for complex filters) and `GET` for simple queries.
@@ -210,6 +468,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -224,18 +485,17 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.list(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.list(request=request, request_options=request_options)
+        _response = self._raw_client.list(authorization=authorization, request=request, request_options=request_options)
         return _response.data
 
     def retrieve_trace(
-        self, trace_unique_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, trace_unique_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves detailed information about a specific trace, including the complete span tree with full input/output for all spans. Supports both `GET` and `POST` methods.
@@ -407,6 +667,9 @@ class TracesClient:
         trace_unique_id : str
             Trace Unique Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -419,20 +682,22 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.retrieve_trace(
             trace_unique_id="trace_unique_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
-        _response = self._raw_client.retrieve_trace(trace_unique_id, request_options=request_options)
+        _response = self._raw_client.retrieve_trace(
+            trace_unique_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     def delete_trace(
         self,
         trace_unique_id: str,
         *,
+        authorization: str,
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -534,6 +799,9 @@ class TracesClient:
         trace_unique_id : str
             Unique identifier of the trace to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         start_time : typing.Optional[str]
             ISO 8601 start of time range for efficient lookup. Defaults to end_time minus 1 hour.
         
@@ -551,20 +819,27 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.delete_trace(
             trace_unique_id="trace_unique_id",
+            authorization="Bearer sk_live_xxxxx",
         )
         """
         _response = self._raw_client.delete_trace(
-            trace_unique_id, start_time=start_time, end_time=end_time, request_options=request_options
+            trace_unique_id,
+            authorization=authorization,
+            start_time=start_time,
+            end_time=end_time,
+            request_options=request_options,
         )
         return _response.data
 
     def retrieve_traces_summary(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves aggregated summary statistics for traces matching your filters.
@@ -671,6 +946,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -685,19 +963,21 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.retrieve_traces_summary(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.retrieve_traces_summary(request=request, request_options=request_options)
+        _response = self._raw_client.retrieve_traces_summary(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     def bulk_delete_traces(
         self,
         *,
+        authorization: str,
         filters: typing.Dict[str, typing.Any],
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
@@ -900,6 +1180,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         filters : typing.Dict[str, typing.Any]
             Filter object to select traces for deletion. Must be non-empty. Uses the same format as the List Traces endpoint. Available filter fields: - trace_unique_id, customer_identifier, environment - span_count, llm_call_count, error_count - total_cost, total_tokens, total_prompt_tokens, total_completion_tokens - Custom metadata: metadata__your_field See the Filters API Reference for complete operators and format documentation.
         
@@ -924,14 +1207,14 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.bulk_delete_traces(
+            authorization="Bearer sk_live_xxxxx",
             filters={"key": "value"},
         )
         """
         _response = self._raw_client.bulk_delete_traces(
+            authorization=authorization,
             filters=filters,
             start_time=start_time,
             end_time=end_time,
@@ -941,7 +1224,11 @@ class TracesClient:
         return _response.data
 
     def ingest_traces_from_logs(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> IngestTracesFromLogsResponse:
         """
         Ingest a batch of spans to construct one or more traces. Use this to import historical data or programmatically build traces when SDK instrumentation isn't feasible.
@@ -1243,6 +1530,9 @@ class TracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1257,261 +1547,14 @@ class TracesClient:
         --------
         from respan import RespanClient
         
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = RespanClient()
         client.traces.ingest_traces_from_logs(
+            authorization="Bearer sk_live_xxxxx",
             request={"key": "value"},
         )
         """
-        _response = self._raw_client.ingest_traces_from_logs(request=request, request_options=request_options)
-        return _response.data
-
-    def ingest_traces_via_otlp(
-        self, *, resource_spans: typing.Sequence[str], request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
-        
-        <Note>
-        For the easiest setup, use the [Respan tracing SDK](/documentation/features/tracing/traces/tracing-sdk) or the [OpenTelemetry integration](/integrations/tracing/native/open-telemetry) which auto-configures the exporter. This endpoint is for direct OTLP/HTTP access.
-        </Note>
-        
-        ## Authentication
-        
-        ```
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Content types
-        
-        | Content-Type | Format | Description |
-        |---|---|---|
-        | `application/json` | OTLP/HTTP JSON | Standard OTLP JSON encoding |
-        | `application/x-protobuf` | OTLP/HTTP Protobuf | Binary protobuf encoding (`ExportTraceServiceRequest`) |
-        
-        ## Body
-        
-        The request body follows the standard [OTLP `ExportTraceServiceRequest`](https://opentelemetry.io/docs/specs/otlp/#otlphttp-request) schema.
-        
-        
-        - `resourceSpans` *array* **required**: Array of resource spans. Each element represents spans from a single resource (service).
-        
-        
-        - `resource` *object*: Resource metadata for the spans.
-        
-        
-        - `attributes` *array*: Key-value attributes identifying the resource. Set `service.name` to identify your application.
-        
-        
-        - `scopeSpans` *array* **required**: Array of instrumentation scope spans.
-        
-        
-        - `scope` *object*: Instrumentation scope metadata (library name and version).
-        
-        
-        - `spans` *array* **required**: Array of span objects.
-        
-        
-        - `traceId` *string* **required**: Hex-encoded trace identifier (16 bytes / 32 hex chars).
-        
-        
-        - `spanId` *string* **required**: Hex-encoded span identifier (8 bytes / 16 hex chars).
-        
-        
-        - `parentSpanId` *string*: Hex-encoded parent span ID. Empty for root spans.
-        
-        
-        - `name` *string* **required**: Name of the span operation.
-        
-        
-        - `startTimeUnixNano` *string* **required**: Start time as nanoseconds since Unix epoch (string).
-        
-        
-        - `endTimeUnixNano` *string* **required**: End time as nanoseconds since Unix epoch (string).
-        
-        
-        - `status` *object*: Span status. `code`: `1` (OK) or `2` (ERROR). `message`: error description.
-        
-        
-        - `attributes` *array*: Span attributes as key-value pairs. See [Recognized attributes](#recognized-attributes) below.
-        
-        
-        - `events` *array*: Span events (e.g., exceptions). Each event has `name`, `timeUnixNano`, and `attributes`.
-        
-        
-        ## Recognized attributes
-        
-        ### Gen AI semantic conventions
-        
-        | Attribute key | Description |
-        |---|---|
-        | `gen_ai.request.model` | Requested model name |
-        | `gen_ai.response.model` | Model that actually responded |
-        | `gen_ai.request.temperature` | Temperature setting |
-        | `gen_ai.request.max_tokens` | Max token limit |
-        | `gen_ai.usage.prompt_tokens` | Input token count |
-        | `gen_ai.usage.completion_tokens` | Output token count |
-        | `gen_ai.usage.total_tokens` | Total token count |
-        | `gen_ai.prompt.{N}.role` | Message role (user, assistant, system) |
-        | `gen_ai.prompt.{N}.content` | Message content |
-        | `gen_ai.completion.{N}.role` | Response role |
-        | `gen_ai.completion.{N}.content` | Response content |
-        
-        ### Respan extensions
-        
-        | Attribute key | Description |
-        |---|---|
-        | `respan.customer.identifier` | Customer/user identifier for filtering |
-        | `respan.customer.email` | Customer email |
-        | `respan.customer.name` | Customer display name |
-        | `respan.thread.id` | Thread/conversation identifier |
-        | `respan.trace_group.id` | Trace group for linking related traces |
-        | `respan.metadata` | JSON object merged into span metadata |
-        | `respan.entity.log_type` | Explicit span type override |
-        
-        All other attributes are stored in the span's `metadata` and are queryable via the metadata filter in the Respan UI.
-        
-        ## OTLP value types
-        
-        Attribute values are wrapped in typed objects per the OTLP spec:
-        
-        | Wrapper key | Type | Example |
-        |---|---|---|
-        | `stringValue` | string | `{"stringValue": "hello"}` |
-        | `intValue` | int | `{"intValue": "42"}` |
-        | `doubleValue` | float | `{"doubleValue": 3.14}` |
-        | `boolValue` | bool | `{"boolValue": true}` |
-        | `arrayValue` | list | `{"arrayValue": {"values": [...]}}` |
-        | `kvlistValue` | dict | `{"kvlistValue": {"values": [{"key": "k", "value": {...}}]}}` |
-        
-        
-        ```python Python
-        from opentelemetry import trace
-        from opentelemetry.sdk.trace import TracerProvider
-        from opentelemetry.sdk.trace.export import BatchSpanProcessor
-        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-        
-        exporter = OTLPSpanExporter(
-            endpoint="https://api.respan.ai/api/v2/traces",
-            headers={"Authorization": "Bearer YOUR_API_KEY"},
-        )
-        
-        provider = TracerProvider()
-        provider.add_span_processor(BatchSpanProcessor(exporter))
-        trace.set_tracer_provider(provider)
-        
-        tracer = trace.get_tracer("my-service")
-        with tracer.start_as_current_span("my-operation") as span:
-            span.set_attribute("gen_ai.request.model", "gpt-4")
-            span.set_attribute("respan.customer.identifier", "user_123")
-        ```
-        
-        ```typescript TypeScript
-        
-        
-        const exporter = new OTLPTraceExporter({
-            url: 'https://api.respan.ai/api/v2/traces',
-            headers: {
-                'Authorization': 'Bearer YOUR_API_KEY',
-            },
-        });
-        
-        const sdk = new NodeSDK({
-            traceExporter: exporter,
-        });
-        
-        sdk.start();
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/v2/traces" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "resourceSpans": [
-              {
-                "resource": {
-                  "attributes": [
-                    {"key": "service.name", "value": {"stringValue": "my-service"}}
-                  ]
-                },
-                "scopeSpans": [
-                  {
-                    "scope": {"name": "manual"},
-                    "spans": [
-                      {
-                        "traceId": "0af7651916cd43dd8448eb211c80319c",
-                        "spanId": "b7ad6b7169203332",
-                        "name": "my-operation",
-                        "startTimeUnixNano": "1700000000000000000",
-                        "endTimeUnixNano": "1700000001000000000",
-                        "status": {"code": 1},
-                        "attributes": [
-                          {"key": "gen_ai.request.model", "value": {"stringValue": "gpt-4"}},
-                          {"key": "respan.customer.identifier", "value": {"stringValue": "user_123"}}
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }'
-        ```
-        
-        
-        ```json 200 OK
-        {
-          "partialSuccess": {
-            "rejectedSpans": 0,
-            "errorMessage": ""
-          }
-        }
-        ```
-        
-        
-        ### Response fields
-        
-        | Field | Type | Description |
-        |---|---|---|
-        | `partialSuccess.rejectedSpans` | integer | Number of spans that failed to ingest |
-        | `partialSuccess.errorMessage` | string | Error description (empty on success) |
-        
-        ### Error responses
-        
-        | Code | Description |
-        |---|---|
-        | `200 OK` | All spans accepted |
-        | `400 Bad Request` | Malformed payload |
-        | `401 Unauthorized` | Invalid or missing API key |
-        
-        Parameters
-        ----------
-        resource_spans : typing.Sequence[str]
-            Array of resource spans. Each element represents spans from a single resource (service).
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for Ingest traces via OTLP
-        
-        Examples
-        --------
-        from respan import RespanClient
-        
-        client = RespanClient(
-            token="YOUR_TOKEN",
-        )
-        client.traces.ingest_traces_via_otlp(
-            resource_spans=["resourceSpans"],
-        )
-        """
-        _response = self._raw_client.ingest_traces_via_otlp(
-            resource_spans=resource_spans, request_options=request_options
+        _response = self._raw_client.ingest_traces_from_logs(
+            authorization=authorization, request=request, request_options=request_options
         )
         return _response.data
 
@@ -1531,8 +1574,274 @@ class AsyncTracesClient:
         """
         return self._raw_client
 
+    async def ingest_traces_via_otlp(
+        self,
+        *,
+        authorization: str,
+        resource_spans: typing.Sequence[str],
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> typing.Dict[str, typing.Any]:
+        """
+        Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
+        
+        <Note>
+        For the easiest setup, use the [Respan tracing SDK](/documentation/features/tracing/traces/tracing-sdk) or the [OpenTelemetry integration](/integrations/tracing/native/open-telemetry) which auto-configures the exporter. This endpoint is for direct OTLP/HTTP access.
+        </Note>
+        
+        ## Authentication
+        
+        ```
+        Authorization: Bearer YOUR_API_KEY
+        ```
+        
+        ## Content types
+        
+        | Content-Type | Format | Description |
+        |---|---|---|
+        | `application/json` | OTLP/HTTP JSON | Standard OTLP JSON encoding |
+        | `application/x-protobuf` | OTLP/HTTP Protobuf | Binary protobuf encoding (`ExportTraceServiceRequest`) |
+        
+        ## Body
+        
+        The request body follows the standard [OTLP `ExportTraceServiceRequest`](https://opentelemetry.io/docs/specs/otlp/#otlphttp-request) schema.
+        
+        
+        - `resourceSpans` *array* **required**: Array of resource spans. Each element represents spans from a single resource (service).
+        
+        
+        - `resource` *object*: Resource metadata for the spans.
+        
+        
+        - `attributes` *array*: Key-value attributes identifying the resource. Set `service.name` to identify your application.
+        
+        
+        - `scopeSpans` *array* **required**: Array of instrumentation scope spans.
+        
+        
+        - `scope` *object*: Instrumentation scope metadata (library name and version).
+        
+        
+        - `spans` *array* **required**: Array of span objects.
+        
+        
+        - `traceId` *string* **required**: Hex-encoded trace identifier (16 bytes / 32 hex chars).
+        
+        
+        - `spanId` *string* **required**: Hex-encoded span identifier (8 bytes / 16 hex chars).
+        
+        
+        - `parentSpanId` *string*: Hex-encoded parent span ID. Empty for root spans.
+        
+        
+        - `name` *string* **required**: Name of the span operation.
+        
+        
+        - `startTimeUnixNano` *string* **required**: Start time as nanoseconds since Unix epoch (string).
+        
+        
+        - `endTimeUnixNano` *string* **required**: End time as nanoseconds since Unix epoch (string).
+        
+        
+        - `status` *object*: Span status. `code`: `1` (OK) or `2` (ERROR). `message`: error description.
+        
+        
+        - `attributes` *array*: Span attributes as key-value pairs. See [Recognized attributes](#recognized-attributes) below.
+        
+        
+        - `events` *array*: Span events (e.g., exceptions). Each event has `name`, `timeUnixNano`, and `attributes`.
+        
+        
+        ## Recognized attributes
+        
+        ### Gen AI semantic conventions
+        
+        | Attribute key | Description |
+        |---|---|
+        | `gen_ai.request.model` | Requested model name |
+        | `gen_ai.response.model` | Model that actually responded |
+        | `gen_ai.request.temperature` | Temperature setting |
+        | `gen_ai.request.max_tokens` | Max token limit |
+        | `gen_ai.usage.prompt_tokens` | Input token count |
+        | `gen_ai.usage.completion_tokens` | Output token count |
+        | `gen_ai.usage.total_tokens` | Total token count |
+        | `gen_ai.prompt.{N}.role` | Message role (user, assistant, system) |
+        | `gen_ai.prompt.{N}.content` | Message content |
+        | `gen_ai.completion.{N}.role` | Response role |
+        | `gen_ai.completion.{N}.content` | Response content |
+        
+        ### Respan extensions
+        
+        | Attribute key | Description |
+        |---|---|
+        | `respan.customer.identifier` | Customer/user identifier for filtering |
+        | `respan.customer.email` | Customer email |
+        | `respan.customer.name` | Customer display name |
+        | `respan.thread.id` | Thread/conversation identifier |
+        | `respan.trace_group.id` | Trace group for linking related traces |
+        | `respan.metadata` | JSON object merged into span metadata |
+        | `respan.entity.log_type` | Explicit span type override |
+        
+        All other attributes are stored in the span's `metadata` and are queryable via the metadata filter in the Respan UI.
+        
+        ## OTLP value types
+        
+        Attribute values are wrapped in typed objects per the OTLP spec:
+        
+        | Wrapper key | Type | Example |
+        |---|---|---|
+        | `stringValue` | string | `{"stringValue": "hello"}` |
+        | `intValue` | int | `{"intValue": "42"}` |
+        | `doubleValue` | float | `{"doubleValue": 3.14}` |
+        | `boolValue` | bool | `{"boolValue": true}` |
+        | `arrayValue` | list | `{"arrayValue": {"values": [...]}}` |
+        | `kvlistValue` | dict | `{"kvlistValue": {"values": [{"key": "k", "value": {...}}]}}` |
+        
+        
+        ```python Python
+        from opentelemetry import trace
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+        
+        exporter = OTLPSpanExporter(
+            endpoint="https://api.respan.ai/api/v2/traces",
+            headers={"Authorization": "Bearer YOUR_API_KEY"},
+        )
+        
+        provider = TracerProvider()
+        provider.add_span_processor(BatchSpanProcessor(exporter))
+        trace.set_tracer_provider(provider)
+        
+        tracer = trace.get_tracer("my-service")
+        with tracer.start_as_current_span("my-operation") as span:
+            span.set_attribute("gen_ai.request.model", "gpt-4")
+            span.set_attribute("respan.customer.identifier", "user_123")
+        ```
+        
+        ```typescript TypeScript
+        
+        
+        const exporter = new OTLPTraceExporter({
+            url: 'https://api.respan.ai/api/v2/traces',
+            headers: {
+                'Authorization': 'Bearer YOUR_API_KEY',
+            },
+        });
+        
+        const sdk = new NodeSDK({
+            traceExporter: exporter,
+        });
+        
+        sdk.start();
+        ```
+        
+        ```bash cURL
+        curl -X POST "https://api.respan.ai/api/v2/traces" \\
+          -H "Authorization: Bearer YOUR_API_KEY" \\
+          -H "Content-Type: application/json" \\
+          -d '{
+            "resourceSpans": [
+              {
+                "resource": {
+                  "attributes": [
+                    {"key": "service.name", "value": {"stringValue": "my-service"}}
+                  ]
+                },
+                "scopeSpans": [
+                  {
+                    "scope": {"name": "manual"},
+                    "spans": [
+                      {
+                        "traceId": "0af7651916cd43dd8448eb211c80319c",
+                        "spanId": "b7ad6b7169203332",
+                        "name": "my-operation",
+                        "startTimeUnixNano": "1700000000000000000",
+                        "endTimeUnixNano": "1700000001000000000",
+                        "status": {"code": 1},
+                        "attributes": [
+                          {"key": "gen_ai.request.model", "value": {"stringValue": "gpt-4"}},
+                          {"key": "respan.customer.identifier", "value": {"stringValue": "user_123"}}
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }'
+        ```
+        
+        
+        ```json 200 OK
+        {
+          "partialSuccess": {
+            "rejectedSpans": 0,
+            "errorMessage": ""
+          }
+        }
+        ```
+        
+        
+        ### Response fields
+        
+        | Field | Type | Description |
+        |---|---|---|
+        | `partialSuccess.rejectedSpans` | integer | Number of spans that failed to ingest |
+        | `partialSuccess.errorMessage` | string | Error description (empty on success) |
+        
+        ### Error responses
+        
+        | Code | Description |
+        |---|---|
+        | `200 OK` | All spans accepted |
+        | `400 Bad Request` | Malformed payload |
+        | `401 Unauthorized` | Invalid or missing API key |
+        
+        Parameters
+        ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
+        resource_spans : typing.Sequence[str]
+            Array of resource spans. Each element represents spans from a single resource (service).
+        
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+        
+        Returns
+        -------
+        typing.Dict[str, typing.Any]
+            Successful response for Ingest traces via OTLP
+        
+        Examples
+        --------
+        import asyncio
+        
+        from respan import AsyncRespanClient
+        
+        client = AsyncRespanClient()
+        
+        
+        async def main() -> None:
+            await client.traces.ingest_traces_via_otlp(
+                authorization="Bearer sk_live_xxxxx",
+                resource_spans=["resourceSpans"],
+            )
+        
+        
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.ingest_traces_via_otlp(
+            authorization=authorization, resource_spans=resource_spans, request_options=request_options
+        )
+        return _response.data
+
     async def list(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves a paginated list of traces matching your filters. This endpoint supports both `POST` (recommended for complex filters) and `GET` for simple queries.
@@ -1714,6 +2023,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1730,24 +2042,25 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.list(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.list(request=request, request_options=request_options)
+        _response = await self._raw_client.list(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def retrieve_trace(
-        self, trace_unique_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, trace_unique_id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves detailed information about a specific trace, including the complete span tree with full input/output for all spans. Supports both `GET` and `POST` methods.
@@ -1919,6 +2232,9 @@ class AsyncTracesClient:
         trace_unique_id : str
             Trace Unique Id
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -1933,26 +2249,28 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.retrieve_trace(
                 trace_unique_id="trace_unique_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_trace(trace_unique_id, request_options=request_options)
+        _response = await self._raw_client.retrieve_trace(
+            trace_unique_id, authorization=authorization, request_options=request_options
+        )
         return _response.data
 
     async def delete_trace(
         self,
         trace_unique_id: str,
         *,
+        authorization: str,
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2054,6 +2372,9 @@ class AsyncTracesClient:
         trace_unique_id : str
             Unique identifier of the trace to delete.
         
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         start_time : typing.Optional[str]
             ISO 8601 start of time range for efficient lookup. Defaults to end_time minus 1 hour.
         
@@ -2073,26 +2394,33 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.delete_trace(
                 trace_unique_id="trace_unique_id",
+                authorization="Bearer sk_live_xxxxx",
             )
         
         
         asyncio.run(main())
         """
         _response = await self._raw_client.delete_trace(
-            trace_unique_id, start_time=start_time, end_time=end_time, request_options=request_options
+            trace_unique_id,
+            authorization=authorization,
+            start_time=start_time,
+            end_time=end_time,
+            request_options=request_options,
         )
         return _response.data
 
     async def retrieve_traces_summary(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Dict[str, typing.Any]:
         """
         Retrieves aggregated summary statistics for traces matching your filters.
@@ -2199,6 +2527,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2215,25 +2546,27 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.retrieve_traces_summary(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.retrieve_traces_summary(request=request, request_options=request_options)
+        _response = await self._raw_client.retrieve_traces_summary(
+            authorization=authorization, request=request, request_options=request_options
+        )
         return _response.data
 
     async def bulk_delete_traces(
         self,
         *,
+        authorization: str,
         filters: typing.Dict[str, typing.Any],
         start_time: typing.Optional[str] = None,
         end_time: typing.Optional[str] = None,
@@ -2436,6 +2769,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         filters : typing.Dict[str, typing.Any]
             Filter object to select traces for deletion. Must be non-empty. Uses the same format as the List Traces endpoint. Available filter fields: - trace_unique_id, customer_identifier, environment - span_count, llm_call_count, error_count - total_cost, total_tokens, total_prompt_tokens, total_completion_tokens - Custom metadata: metadata__your_field See the Filters API Reference for complete operators and format documentation.
         
@@ -2462,13 +2798,12 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.bulk_delete_traces(
+                authorization="Bearer sk_live_xxxxx",
                 filters={"key": "value"},
             )
         
@@ -2476,6 +2811,7 @@ class AsyncTracesClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.bulk_delete_traces(
+            authorization=authorization,
             filters=filters,
             start_time=start_time,
             end_time=end_time,
@@ -2485,7 +2821,11 @@ class AsyncTracesClient:
         return _response.data
 
     async def ingest_traces_from_logs(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> IngestTracesFromLogsResponse:
         """
         Ingest a batch of spans to construct one or more traces. Use this to import historical data or programmatically build traces when SDK instrumentation isn't feasible.
@@ -2787,6 +3127,9 @@ class AsyncTracesClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -2803,274 +3146,19 @@ class AsyncTracesClient:
         
         from respan import AsyncRespanClient
         
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
+        client = AsyncRespanClient()
         
         
         async def main() -> None:
             await client.traces.ingest_traces_from_logs(
+                authorization="Bearer sk_live_xxxxx",
                 request={"key": "value"},
             )
         
         
         asyncio.run(main())
         """
-        _response = await self._raw_client.ingest_traces_from_logs(request=request, request_options=request_options)
-        return _response.data
-
-    async def ingest_traces_via_otlp(
-        self, *, resource_spans: typing.Sequence[str], request_options: typing.Optional[RequestOptions] = None
-    ) -> typing.Dict[str, typing.Any]:
-        """
-        Send traces to Respan using the standard [OTLP/HTTP](https://opentelemetry.io/docs/specs/otlp/) protocol. Any OpenTelemetry-compatible SDK can export directly to this endpoint.
-        
-        <Note>
-        For the easiest setup, use the [Respan tracing SDK](/documentation/features/tracing/traces/tracing-sdk) or the [OpenTelemetry integration](/integrations/tracing/native/open-telemetry) which auto-configures the exporter. This endpoint is for direct OTLP/HTTP access.
-        </Note>
-        
-        ## Authentication
-        
-        ```
-        Authorization: Bearer YOUR_API_KEY
-        ```
-        
-        ## Content types
-        
-        | Content-Type | Format | Description |
-        |---|---|---|
-        | `application/json` | OTLP/HTTP JSON | Standard OTLP JSON encoding |
-        | `application/x-protobuf` | OTLP/HTTP Protobuf | Binary protobuf encoding (`ExportTraceServiceRequest`) |
-        
-        ## Body
-        
-        The request body follows the standard [OTLP `ExportTraceServiceRequest`](https://opentelemetry.io/docs/specs/otlp/#otlphttp-request) schema.
-        
-        
-        - `resourceSpans` *array* **required**: Array of resource spans. Each element represents spans from a single resource (service).
-        
-        
-        - `resource` *object*: Resource metadata for the spans.
-        
-        
-        - `attributes` *array*: Key-value attributes identifying the resource. Set `service.name` to identify your application.
-        
-        
-        - `scopeSpans` *array* **required**: Array of instrumentation scope spans.
-        
-        
-        - `scope` *object*: Instrumentation scope metadata (library name and version).
-        
-        
-        - `spans` *array* **required**: Array of span objects.
-        
-        
-        - `traceId` *string* **required**: Hex-encoded trace identifier (16 bytes / 32 hex chars).
-        
-        
-        - `spanId` *string* **required**: Hex-encoded span identifier (8 bytes / 16 hex chars).
-        
-        
-        - `parentSpanId` *string*: Hex-encoded parent span ID. Empty for root spans.
-        
-        
-        - `name` *string* **required**: Name of the span operation.
-        
-        
-        - `startTimeUnixNano` *string* **required**: Start time as nanoseconds since Unix epoch (string).
-        
-        
-        - `endTimeUnixNano` *string* **required**: End time as nanoseconds since Unix epoch (string).
-        
-        
-        - `status` *object*: Span status. `code`: `1` (OK) or `2` (ERROR). `message`: error description.
-        
-        
-        - `attributes` *array*: Span attributes as key-value pairs. See [Recognized attributes](#recognized-attributes) below.
-        
-        
-        - `events` *array*: Span events (e.g., exceptions). Each event has `name`, `timeUnixNano`, and `attributes`.
-        
-        
-        ## Recognized attributes
-        
-        ### Gen AI semantic conventions
-        
-        | Attribute key | Description |
-        |---|---|
-        | `gen_ai.request.model` | Requested model name |
-        | `gen_ai.response.model` | Model that actually responded |
-        | `gen_ai.request.temperature` | Temperature setting |
-        | `gen_ai.request.max_tokens` | Max token limit |
-        | `gen_ai.usage.prompt_tokens` | Input token count |
-        | `gen_ai.usage.completion_tokens` | Output token count |
-        | `gen_ai.usage.total_tokens` | Total token count |
-        | `gen_ai.prompt.{N}.role` | Message role (user, assistant, system) |
-        | `gen_ai.prompt.{N}.content` | Message content |
-        | `gen_ai.completion.{N}.role` | Response role |
-        | `gen_ai.completion.{N}.content` | Response content |
-        
-        ### Respan extensions
-        
-        | Attribute key | Description |
-        |---|---|
-        | `respan.customer.identifier` | Customer/user identifier for filtering |
-        | `respan.customer.email` | Customer email |
-        | `respan.customer.name` | Customer display name |
-        | `respan.thread.id` | Thread/conversation identifier |
-        | `respan.trace_group.id` | Trace group for linking related traces |
-        | `respan.metadata` | JSON object merged into span metadata |
-        | `respan.entity.log_type` | Explicit span type override |
-        
-        All other attributes are stored in the span's `metadata` and are queryable via the metadata filter in the Respan UI.
-        
-        ## OTLP value types
-        
-        Attribute values are wrapped in typed objects per the OTLP spec:
-        
-        | Wrapper key | Type | Example |
-        |---|---|---|
-        | `stringValue` | string | `{"stringValue": "hello"}` |
-        | `intValue` | int | `{"intValue": "42"}` |
-        | `doubleValue` | float | `{"doubleValue": 3.14}` |
-        | `boolValue` | bool | `{"boolValue": true}` |
-        | `arrayValue` | list | `{"arrayValue": {"values": [...]}}` |
-        | `kvlistValue` | dict | `{"kvlistValue": {"values": [{"key": "k", "value": {...}}]}}` |
-        
-        
-        ```python Python
-        from opentelemetry import trace
-        from opentelemetry.sdk.trace import TracerProvider
-        from opentelemetry.sdk.trace.export import BatchSpanProcessor
-        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-        
-        exporter = OTLPSpanExporter(
-            endpoint="https://api.respan.ai/api/v2/traces",
-            headers={"Authorization": "Bearer YOUR_API_KEY"},
-        )
-        
-        provider = TracerProvider()
-        provider.add_span_processor(BatchSpanProcessor(exporter))
-        trace.set_tracer_provider(provider)
-        
-        tracer = trace.get_tracer("my-service")
-        with tracer.start_as_current_span("my-operation") as span:
-            span.set_attribute("gen_ai.request.model", "gpt-4")
-            span.set_attribute("respan.customer.identifier", "user_123")
-        ```
-        
-        ```typescript TypeScript
-        
-        
-        const exporter = new OTLPTraceExporter({
-            url: 'https://api.respan.ai/api/v2/traces',
-            headers: {
-                'Authorization': 'Bearer YOUR_API_KEY',
-            },
-        });
-        
-        const sdk = new NodeSDK({
-            traceExporter: exporter,
-        });
-        
-        sdk.start();
-        ```
-        
-        ```bash cURL
-        curl -X POST "https://api.respan.ai/api/v2/traces" \\
-          -H "Authorization: Bearer YOUR_API_KEY" \\
-          -H "Content-Type: application/json" \\
-          -d '{
-            "resourceSpans": [
-              {
-                "resource": {
-                  "attributes": [
-                    {"key": "service.name", "value": {"stringValue": "my-service"}}
-                  ]
-                },
-                "scopeSpans": [
-                  {
-                    "scope": {"name": "manual"},
-                    "spans": [
-                      {
-                        "traceId": "0af7651916cd43dd8448eb211c80319c",
-                        "spanId": "b7ad6b7169203332",
-                        "name": "my-operation",
-                        "startTimeUnixNano": "1700000000000000000",
-                        "endTimeUnixNano": "1700000001000000000",
-                        "status": {"code": 1},
-                        "attributes": [
-                          {"key": "gen_ai.request.model", "value": {"stringValue": "gpt-4"}},
-                          {"key": "respan.customer.identifier", "value": {"stringValue": "user_123"}}
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }'
-        ```
-        
-        
-        ```json 200 OK
-        {
-          "partialSuccess": {
-            "rejectedSpans": 0,
-            "errorMessage": ""
-          }
-        }
-        ```
-        
-        
-        ### Response fields
-        
-        | Field | Type | Description |
-        |---|---|---|
-        | `partialSuccess.rejectedSpans` | integer | Number of spans that failed to ingest |
-        | `partialSuccess.errorMessage` | string | Error description (empty on success) |
-        
-        ### Error responses
-        
-        | Code | Description |
-        |---|---|
-        | `200 OK` | All spans accepted |
-        | `400 Bad Request` | Malformed payload |
-        | `401 Unauthorized` | Invalid or missing API key |
-        
-        Parameters
-        ----------
-        resource_spans : typing.Sequence[str]
-            Array of resource spans. Each element represents spans from a single resource (service).
-        
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-        
-        Returns
-        -------
-        typing.Dict[str, typing.Any]
-            Successful response for Ingest traces via OTLP
-        
-        Examples
-        --------
-        import asyncio
-        
-        from respan import AsyncRespanClient
-        
-        client = AsyncRespanClient(
-            token="YOUR_TOKEN",
-        )
-        
-        
-        async def main() -> None:
-            await client.traces.ingest_traces_via_otlp(
-                resource_spans=["resourceSpans"],
-            )
-        
-        
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.ingest_traces_via_otlp(
-            resource_spans=resource_spans, request_options=request_options
+        _response = await self._raw_client.ingest_traces_from_logs(
+            authorization=authorization, request=request, request_options=request_options
         )
         return _response.data

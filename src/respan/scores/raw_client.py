@@ -20,7 +20,7 @@ class RawScoresClient:
         self._client_wrapper = client_wrapper
 
     def list_scores(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves a list of all evaluation scores.
@@ -83,6 +83,9 @@ class RawScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -94,6 +97,9 @@ class RawScoresClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/scores/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -125,6 +131,7 @@ class RawScoresClient:
     def create_score(
         self,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -201,6 +208,9 @@ class RawScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan platform
 
@@ -236,6 +246,7 @@ class RawScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -267,7 +278,7 @@ class RawScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves a specific evaluation score by ID.
@@ -311,6 +322,9 @@ class RawScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -322,6 +336,9 @@ class RawScoresClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -350,7 +367,9 @@ class RawScoresClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-    def delete_score(self, id: str, *, request_options: typing.Optional[RequestOptions] = None) -> HttpResponse[None]:
+    def delete_score(
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[None]:
         """
         Deletes an evaluation score.
 
@@ -379,6 +398,9 @@ class RawScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -389,6 +411,9 @@ class RawScoresClient:
         _response = self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -414,6 +439,7 @@ class RawScoresClient:
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -481,6 +507,9 @@ class RawScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value
 
@@ -508,6 +537,7 @@ class RawScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -544,7 +574,7 @@ class AsyncRawScoresClient:
         self._client_wrapper = client_wrapper
 
     async def list_scores(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves a list of all evaluation scores.
@@ -607,6 +637,9 @@ class AsyncRawScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -618,6 +651,9 @@ class AsyncRawScoresClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/scores/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -649,6 +685,7 @@ class AsyncRawScoresClient:
     async def create_score(
         self,
         *,
+        authorization: str,
         evaluator_id: typing.Optional[str] = OMIT,
         evaluator_slug: typing.Optional[str] = OMIT,
         numerical_value: typing.Optional[float] = OMIT,
@@ -725,6 +762,9 @@ class AsyncRawScoresClient:
 
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         evaluator_id : typing.Optional[str]
             UUID of evaluator created in Respan platform
 
@@ -760,6 +800,7 @@ class AsyncRawScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -791,7 +832,7 @@ class AsyncRawScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def retrieve_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[typing.Dict[str, typing.Any]]:
         """
         Retrieves a specific evaluation score by ID.
@@ -835,6 +876,9 @@ class AsyncRawScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -846,6 +890,9 @@ class AsyncRawScoresClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -875,7 +922,7 @@ class AsyncRawScoresClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def delete_score(
-        self, id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self, id: str, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
         Deletes an evaluation score.
@@ -905,6 +952,9 @@ class AsyncRawScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -915,6 +965,9 @@ class AsyncRawScoresClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"api/scores/{jsonable_encoder(id)}/",
             method="DELETE",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -940,6 +993,7 @@ class AsyncRawScoresClient:
         self,
         id: str,
         *,
+        authorization: str,
         numerical_value: typing.Optional[float] = OMIT,
         string_value: typing.Optional[str] = OMIT,
         boolean_value: typing.Optional[bool] = OMIT,
@@ -1007,6 +1061,9 @@ class AsyncRawScoresClient:
         id : str
             Id
 
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+
         numerical_value : typing.Optional[float]
             Optional updated numerical score value
 
@@ -1034,6 +1091,7 @@ class AsyncRawScoresClient:
             },
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,

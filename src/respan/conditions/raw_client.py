@@ -21,7 +21,7 @@ class RawConditionsClient:
         self._client_wrapper = client_wrapper
 
     def list_conditions(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[ListConditionsResponse]:
         """
         Returns a paginated list of automation conditions for your organization.
@@ -190,6 +190,9 @@ class RawConditionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -201,6 +204,9 @@ class RawConditionsClient:
         _response = self._client_wrapper.httpx_client.request(
             "api/conditions/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -230,7 +236,11 @@ class RawConditionsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def create_condition(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CreateConditionResponse]:
         """
         Creates a new automation condition that defines which spans should trigger evaluations.
@@ -533,6 +543,9 @@ class RawConditionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -549,6 +562,7 @@ class RawConditionsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
@@ -585,7 +599,7 @@ class AsyncRawConditionsClient:
         self._client_wrapper = client_wrapper
 
     async def list_conditions(
-        self, *, request_options: typing.Optional[RequestOptions] = None
+        self, *, authorization: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[ListConditionsResponse]:
         """
         Returns a paginated list of automation conditions for your organization.
@@ -754,6 +768,9 @@ class AsyncRawConditionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
         
@@ -765,6 +782,9 @@ class AsyncRawConditionsClient:
         _response = await self._client_wrapper.httpx_client.request(
             "api/conditions/",
             method="GET",
+            headers={
+                "Authorization": str(authorization) if authorization is not None else None,
+            },
             request_options=request_options,
         )
         try:
@@ -794,7 +814,11 @@ class AsyncRawConditionsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def create_condition(
-        self, *, request: typing.Dict[str, typing.Any], request_options: typing.Optional[RequestOptions] = None
+        self,
+        *,
+        authorization: str,
+        request: typing.Dict[str, typing.Any],
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CreateConditionResponse]:
         """
         Creates a new automation condition that defines which spans should trigger evaluations.
@@ -1097,6 +1121,9 @@ class AsyncRawConditionsClient:
         
         Parameters
         ----------
+        authorization : str
+            Bearer token. Use `Bearer YOUR_API_KEY`.
+        
         request : typing.Dict[str, typing.Any]
         
         request_options : typing.Optional[RequestOptions]
@@ -1113,6 +1140,7 @@ class AsyncRawConditionsClient:
             json=request,
             headers={
                 "content-type": "application/json",
+                "Authorization": str(authorization) if authorization is not None else None,
             },
             request_options=request_options,
             omit=OMIT,
